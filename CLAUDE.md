@@ -3,7 +3,8 @@
 ## Contexto
 Marketplace de locaciones y servicios audiovisuales en Miami. Fase 1: Host y Cliente, más el panel de administración.
 - Alcance: docs/alcance-fase-1.md (el 5% del cliente no tiene tope)
-- Plan de entornos: docs/plan-entornos.md
+- Plan de entornos: docs/plan-entornos.md (construcción cerrada el 28 de noviembre de 2026)
+- Plan de negocio: docs/plan-negocio.md (etapas N1 a N13; al empezar una etapa, haz primero sus preguntas abiertas)
 - Interfaz de referencia: docs/prototipo-fase-1.html (una sola web responsive) · Marca: docs/manual-marca.html
 - Si el alcance no resuelve una duda de negocio, pregunta. No inventes reglas, plazos ni porcentajes.
 

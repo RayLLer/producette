@@ -1,13 +1,13 @@
 ---
 name: producette-sentry
-description: Configuración de Sentry (@sentry/nextjs) en Producette con Next.js 16 - instrumentation-client.ts, sentry.server.config.ts, sentry.edge.config.ts, instrumentation.ts con onRequestError, global-error.tsx, withSentryConfig y mapas de código, etiqueta de entorno desde lib/app-env.ts, activo solo en staging y producción y sin datos personales (sendDefaultPii en false y beforeSend que limpia). Úsala al instalar o tocar Sentry, al capturar errores a mano, al revisar qué datos salen hacia terceros o cuando un error no aparezca en Sentry.
+description: Configuración de Sentry (@sentry/nextjs) en Producette con Next.js 16 - instrumentation-client.ts, sentry.server.config.ts, sentry.edge.config.ts, instrumentation.ts con onRequestError, global-error.tsx, withSentryConfig y mapas de código, etiqueta de entorno desde lib/app-env.ts, activo solo en staging y producción y sin datos personales (dataCollection apagado en Sentry 11, antes sendDefaultPii, y beforeSend que limpia). Úsala al instalar o tocar Sentry, al capturar errores a mano, al revisar qué datos salen hacia terceros o cuando un error no aparezca en Sentry.
 ---
 
 # Sentry
 
 ## Reglas
 
-- **Sin datos personales**: `sendDefaultPii: false` (el asistente de instalación lo pone en `true`: cámbialo), sin Session Replay y un `beforeSend` que borra emails, nombres, direcciones, cuerpos de petición y cookies.
+- **Sin datos personales**: en Sentry 11 `sendDefaultPii` ya no existe; lo reemplaza `dataCollection`, cuyos valores por defecto recogen usuario, cookies, cabeceras, query, cuerpos y variables. Usa `SENTRY_DATA_COLLECTION` de `lib/sentry-scrub.ts`, que lo apaga todo. No uses el asistente de instalación (sobrescribe esto y agrega Session Replay). Sin Session Replay y un `beforeSend` que borra emails, nombres, direcciones, cuerpos de petición y cookies.
 - **Solo en staging y producción**: en local queda apagado salvo que `SENTRY_LOCAL=1` (para la prueba del Paso 8). El plan Developer da 5,000 errores al mes.
 - **Etiqueta de entorno** desde `lib/app-env.ts` (`local`, `staging`, `production`), no desde `NODE_ENV`.
 - **Usuario**: si hace falta, solo `{ id }` del usuario; nunca email ni nombre.
@@ -47,7 +47,7 @@ Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
   enabled: process.env.NEXT_PUBLIC_APP_ENV !== 'local' || process.env.NEXT_PUBLIC_SENTRY_LOCAL === '1',
   environment: process.env.NEXT_PUBLIC_APP_ENV,
-  sendDefaultPii: false,
+  dataCollection: SENTRY_DATA_COLLECTION, // lib/sentry-scrub.ts
   tracesSampleRate: 0.1,
   beforeSend: scrub,
 });
@@ -68,7 +68,7 @@ Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
   enabled: appEnv !== 'local' || process.env.SENTRY_LOCAL === '1',
   environment: appEnv,
-  sendDefaultPii: false,
+  dataCollection: SENTRY_DATA_COLLECTION, // lib/sentry-scrub.ts
   tracesSampleRate: 0.1,
   beforeSend: scrub,
 });
