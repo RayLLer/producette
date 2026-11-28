@@ -22,7 +22,8 @@
     "sweep:watch": "node scripts/sweep.mjs --watch",
     "prepare": "npx simple-git-hooks",
     "db:pull": "node scripts/drizzle-pull.mjs",
-    "email:test": "node scripts/email-test.mjs"
+    "email:test": "node scripts/email-test.mjs",
+    "sentry:test": "node scripts/sweep.mjs --path /api/internal/sentry-test"
   },
   "simple-git-hooks": {
     "pre-push": "while read l s r v; do case \"$r\" in refs/heads/main) echo 'Push to main blocked — use a feat/* branch and PR.' >&2; exit 1;; esac; done"
@@ -33,6 +34,7 @@
     "@radix-ui/react-label": "^2.1.6",
     "@radix-ui/react-slot": "^1.2.2",
     "@react-email/components": "^1.0.12",
+    "@sentry/nextjs": "^11.20.0",
     "@stripe/react-stripe-js": "^7.1.0",
     "@stripe/stripe-js": "^10.4.0",
     "@supabase/ssr": "latest",
