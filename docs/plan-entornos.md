@@ -386,13 +386,13 @@ Google, Resend, Sentry y Mapbox quedan conectados y probados en localhost; sus c
 
 ### Login con Google
 
-- [ ] **\[Persona\]** En Google Cloud, crea un cliente OAuth web para dev y staging, con las URLs de callback de ambos proyectos de Supabase, y activa el proveedor Google en esos dos proyectos. El cliente de producción se crea en el Paso 9.
+- [x] **\[Persona\]** En Google Cloud, crea un cliente OAuth web para dev y staging, con las URLs de callback de ambos proyectos de Supabase, y activa el proveedor Google en esos dos proyectos. El cliente de producción se crea en el Paso 9.
 
 * **\[Claude Code\]** Conecta el bloque de login social a los botones de Google. En la ruta de retorno llama a `ensureStripeCustomer`. La aceptación de Términos y Privacidad (con fecha, hora, versión e IP) y la casilla de mayor de 18 años se resuelven en un onboarding común a email y Google.
 
 ### Emails con Resend Free
 
-- [ ] **\[Persona\]** Verifica producette.com en Resend (registros DNS) y crea una clave para lo que no es producción. Configura Resend como servidor SMTP de Auth en producette-dev y producette-staging.
+- [x] **\[Persona\]** Verifica producette.com en Resend (registros DNS) y crea una clave para lo que no es producción. Configura Resend como servidor SMTP de Auth en producette-dev y producette-staging. *(Hecho con el subdominio verificado `contact.producette.com`.)*
 
 * **\[Claude Code\]** Crea `lib/server/email.ts` como única vía de envío, con plantillas de React Email en `emails/` en español e inglés y una clave de idempotencia por email (`<evento>/<id>`). Fuera de producción, todo destinatario fuera de `EMAIL_ALLOWLIST` queda en el log y no se envía.
 * **\[Claude Code\]** Crea la tabla `email_outbox` y un proceso de `sweep` que la envía. Los emails que no pueden perderse (contrato, pago, liberación, reembolso y disputa) se escriben ahí dentro de la misma transacción que el cambio de estado.
@@ -402,13 +402,13 @@ El plan gratuito permite 100 emails al día entre todos los entornos. Al lanzar,
 
 ### Errores con Sentry Developer
 
-- [ ] **\[Persona\]** Entrega el DSN y un token para subir los mapas de código.
+- [ ] **\[Persona\]** Entrega el DSN y un token para subir los mapas de código. *(DSN entregado; el token se carga en Vercel en el Paso 9.)*
 
-* **\[Claude Code\]** Instala `@sentry/nextjs` en servidor y navegador, con `onRequestError` en `instrumentation.ts`. Etiqueta cada error con el entorno de `lib/app-env.ts` y no envíes datos personales (emails, nombres, direcciones): `sendDefaultPii` en `false`, sin Session Replay y un `beforeSend` que los limpia. Queda activo solo en staging y producción, para no gastar los 5,000 errores del mes. Agrega una ruta de prueba que lance un error, disponible solo fuera de producción, y pruébala una vez activando Sentry en local.
+* **\[Claude Code\]** Instala `@sentry/nextjs` en servidor y navegador, con `onRequestError` en `instrumentation.ts`. Etiqueta cada error con el entorno de `lib/app-env.ts` y no envíes datos personales (emails, nombres, direcciones): `dataCollection` con todas las categorías apagadas (en Sentry 11 reemplaza a `sendDefaultPii`), sin Session Replay y un `beforeSend` que los limpia. Queda activo solo en staging y producción, para no gastar los 5,000 errores del mes. Agrega una ruta de prueba que lance un error, disponible solo fuera de producción, y pruébala una vez activando Sentry en local.
 
 ### Mapa con Mapbox Free
 
-- [ ] **\[Persona\]** Crea un token público restringido a localhost y staging. El de producción se crea en el Paso 9.
+- [x] **\[Persona\]** Crea un token público restringido a localhost y staging. El de producción se crea en el Paso 9.
 
 * **\[Claude Code\]** Crea un componente de mapa centrado en Miami que muestre un área aproximada, nunca un punto exacto.
 
@@ -659,17 +659,19 @@ Cada fase termina cuando tú, no Claude Code, compruebas sus puntos a mano. El d
 
 ### Al cerrar la construcción (Pasos 0 a 8)
 
-- [ ] Localhost usa producette-dev y la sandbox dev de Stripe. Verificado registrando un usuario de prueba.
-- [ ] Tu máquina no tiene credenciales de staging ni de producción: ni en `.env.local`, ni en el enlace del CLI de Supabase, ni en el CLI de Stripe.
-- [ ] Con una clave live de Stripe o con la URL de staging en `.env.local`, la aplicación no arranca.
-- [ ] Registro con email y con Google funcionan en localhost y crean la cuenta, el perfil Cliente y el cliente de Stripe.
-- [ ] Los webhooks reenviados por Stripe CLI se guardan una sola vez.
-- [ ] `npm run sweep:watch` registra ejecuciones en `job_runs` de dev.
-- [ ] Un email a una dirección fuera de la lista permitida no se envía.
-- [ ] El hook rechaza un push a main, y Claude Code no puede hacer merge, crear etiquetas ni desplegar.
-- [ ] Un merge a main aplica sus migraciones a staging, y un push directo que salta el hook no migra nada.
-- [ ] Los tests de RLS pasan, y `audit_log` no admite cambios.
-- [ ] Claude Code carga `producette-base` al empezar una tarea y las skills `producette-*` aparecen en `/skills`.
+Cerrada el 28 de noviembre de 2026. El desarrollo de negocio sigue en `docs/plan-negocio.md`.
+
+- [x] Localhost usa producette-dev y la sandbox dev de Stripe. Verificado registrando un usuario de prueba. *(registros de prueba en dev con cliente en la sandbox (Pasos 5 y 8).)*
+- [x] Tu máquina no tiene credenciales de staging ni de producción: ni en `.env.local`, ni en el enlace del CLI de Supabase, ni en el CLI de Stripe. *(`.env.local` solo con dev y sin claves live; CLI de Supabase enlazado a dev; Stripe CLI solo con la sandbox.)*
+- [x] Con una clave live de Stripe o con la URL de staging en `.env.local`, la aplicación no arranca. *(comprobado con las protecciones de `lib/env.ts`.)*
+- [x] Registro con email y con Google funcionan en localhost y crean la cuenta, el perfil Cliente y el cliente de Stripe. *(PR #11 (email) y PR #12 (Google).)*
+- [x] Los webhooks reenviados por Stripe CLI se guardan una sola vez. *(Paso 5, PR #8.)*
+- [x] `npm run sweep:watch` registra ejecuciones en `job_runs` de dev. *(Paso 6, PR #9.)*
+- [x] Un email a una dirección fuera de la lista permitida no se envía. *(PR #11.)*
+- [x] El hook rechaza un push a main, y Claude Code no puede hacer merge, crear etiquetas ni desplegar. *(hook probado con un push simulado a main; reglas `deny` en `.claude/settings.json`.)*
+- [x] Un merge a main aplica sus migraciones a staging, y un push directo que salta el hook no migra nada. *(PRs #10 a #14 migraron staging; la verificación del merge rechaza commits subidos directo.)*
+- [x] Los tests de RLS pasan, y `audit_log` no admite cambios. *(`npm run test:rls` 47/47.)*
+- [x] Claude Code carga `producette-base` al empezar una tarea y las skills `producette-*` aparecen en `/skills`. *(las 12 skills están instaladas.)*
 
 ### Al cerrar la preparación del lanzamiento (Paso 9)
 
