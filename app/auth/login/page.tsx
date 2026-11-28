@@ -18,7 +18,7 @@ export default async function Page({
             {t("confirmedNotice")}
           </p>
         )}
-        <LoginForm />
+        <LoginForm googleLabel={t("google")} orLabel={t("or")} />
       </div>
     </div>
   );

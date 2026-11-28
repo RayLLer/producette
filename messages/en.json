@@ -18,7 +18,8 @@
       "link_expired": "The link expired or was already used. If you opened it before, your email may already be confirmed: try logging in. Otherwise, request a new email.",
       "rate_limited": "Too many emails were sent in a short time. Wait a few minutes and try again.",
       "missing_token": "The link is incomplete. Open it from the email or request a new one.",
-      "unknown": "Something went wrong. Try logging in or request a new email."
+      "unknown": "Something went wrong. Try logging in or request a new email.",
+      "oauth_failed": "We could not sign you in with Google. Try again or use your email and password."
     },
     "goToLogin": "Go to login",
     "resend": {
@@ -29,7 +30,9 @@
       "sending": "Sending…",
       "sent": "If the account needs confirmation, we sent you a new email. Open it in this same browser.",
       "wait": "You can request another in {seconds} s"
-    }
+    },
+    "google": "Continue with Google",
+    "or": "or"
   },
   "Emails": {
     "layout": {
@@ -42,5 +45,37 @@
       "heading": "Email sending works",
       "body": "This email confirms that Producette can send emails with Resend from this environment. You do not need to do anything."
     }
+  },
+  "Onboarding": {
+    "meta": {
+      "title": "Complete your account"
+    },
+    "title": "Complete your account",
+    "intro": "Before you continue, we need your name and your acceptance.",
+    "updatedIntro": "We updated our Terms or our Privacy Policy. Review and accept them to continue.",
+    "nameLabel": "Your name",
+    "nameHint": "This is how Hosts will see you. 60 characters at most.",
+    "acceptLegal": "I accept the <terms>Terms and Conditions</terms> and the <privacy>Privacy Policy</privacy>.",
+    "adult": "I confirm that I am 18 or older.",
+    "submit": "Continue",
+    "submitting": "Saving…",
+    "errors": {
+      "nameInvalid": "Enter a name between 1 and 60 characters.",
+      "acceptRequired": "To use Producette you must accept the Terms and the Privacy Policy.",
+      "adultRequired": "Producette is only for people 18 or older.",
+      "versionChanged": "The documents changed while you were filling in the form. Reload the page and review them.",
+      "generic": "We could not save your details. Please try again."
+    }
+  },
+  "Legal": {
+    "terms": {
+      "title": "Terms and Conditions"
+    },
+    "privacy": {
+      "title": "Privacy Policy"
+    },
+    "inPreparation": "Document in preparation",
+    "version": "Version {version}",
+    "placeholder": "The final text of this document is under legal review and will be published on this page before launch. When it changes, we will ask you to accept it again."
   }
 }

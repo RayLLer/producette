@@ -2,12 +2,11 @@ import { createClient } from '@/lib/supabase/server';
 import { safeNextPath } from '@/lib/domain/safe-redirect';
 import { authErrorReason } from '@/lib/domain/auth-errors';
 import { type EmailOtpType, type User } from '@supabase/supabase-js';
-import { ensureStripeCustomer } from '@/lib/server/stripe/customers';
-import { stripeErrorCode } from '@/lib/server/stripe';
+import { postSignInDestination } from '@/lib/server/onboarding';
 import { redirect } from 'next/navigation';
 import { type NextRequest } from 'next/server';
 
-// Handles both email link styles: token_hash (custom template, works on any device)
+// Handles both email link styles: token_hash (our Auth templates, works on any device)
 // and code (default Supabase template with PKCE; only works in the browser that signed up).
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -27,8 +26,9 @@ export async function GET(request: NextRequest) {
   if (tokenHash && type) {
     const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
     if (error) redirect(`/auth/error?reason=${authErrorReason(error.code)}`);
-    await tryEnsureStripeCustomer(data.user);
-    redirect(next);
+    // Password recovery goes straight to choosing the new password.
+    if (type === 'recovery') redirect(next);
+    redirect(await destination(data.user, next));
   }
 
   if (code) {
@@ -36,19 +36,14 @@ export async function GET(request: NextRequest) {
     // Supabase only issues the code after verifying the email, so the address is already
     // confirmed; the exchange fails when the link is opened in another browser or device.
     if (error) redirect('/auth/login?confirmed=1');
-    await tryEnsureStripeCustomer(data.user);
-    redirect(next);
+    redirect(await destination(data.user, next));
   }
 
   redirect('/auth/error?reason=missing_token');
 }
 
-// A Stripe outage must not block sign-in: ensureStripeCustomer runs again before any money action.
-async function tryEnsureStripeCustomer(user: User | null) {
-  if (!user) return;
-  try {
-    await ensureStripeCustomer({ id: user.id, email: user.email });
-  } catch (err) {
-    console.error(`[stripe] ensureStripeCustomer failed on confirm (${stripeErrorCode(err)})`);
-  }
+// Stripe customer + onboarding when incomplete (lib/server/onboarding.ts).
+async function destination(user: User | null, next: string): Promise<string> {
+  if (!user) return next;
+  return postSignInDestination({ id: user.id, email: user.email }, next);
 }

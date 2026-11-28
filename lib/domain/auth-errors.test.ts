@@ -23,6 +23,7 @@ describe('parseAuthErrorReason', () => {
   it('solo acepta motivos conocidos de la URL', () => {
     expect(parseAuthErrorReason('link_expired')).toBe('link_expired');
     expect(parseAuthErrorReason('missing_token')).toBe('missing_token');
+    expect(parseAuthErrorReason('oauth_failed')).toBe('oauth_failed');
     expect(parseAuthErrorReason('<script>')).toBe('unknown');
     expect(parseAuthErrorReason(undefined)).toBe('unknown');
   });
