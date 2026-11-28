@@ -45,6 +45,7 @@
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^0.511.0",
+    "mapbox-gl": "^3.36.0",
     "next": "latest",
     "next-intl": "^4.16.0",
     "pg": "^8.23.1",

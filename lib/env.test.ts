@@ -90,3 +90,25 @@ describe('DEADLINE_SCALE al arrancar', () => {
     await expect(import('./env')).rejects.toThrow(/DEADLINE_SCALE/);
   });
 });
+
+describe('token de Mapbox', () => {
+  const staging = {
+    NEXT_PUBLIC_APP_ENV: 'staging',
+    VERCEL_TARGET_ENV: 'staging',
+    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_test_x',
+    STRIPE_SECRET_KEY: 'sk_test_x',
+  };
+
+  it('un token secreto (sk.) no puede ir al navegador: la aplicación no arranca', async () => {
+    setEnv({ ...staging, NEXT_PUBLIC_MAPBOX_TOKEN: 'sk.eyJfake' });
+    await expect(import('./env')).rejects.toThrow(/NEXT_PUBLIC_MAPBOX_TOKEN/);
+  });
+
+  it('un token público (pk.) o ninguno se aceptan', async () => {
+    setEnv({ ...staging, NEXT_PUBLIC_MAPBOX_TOKEN: 'pk.eyJfake' });
+    await expect(import('./env')).resolves.toBeDefined();
+    vi.resetModules();
+    setEnv(staging);
+    await expect(import('./env')).resolves.toBeDefined();
+  });
+});

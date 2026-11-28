@@ -77,5 +77,20 @@
     "inPreparation": "Documento en preparación",
     "version": "Versión {version}",
     "placeholder": "El texto definitivo de este documento está en revisión legal y se publicará en esta página antes del lanzamiento. Cuando cambie, te pediremos que lo aceptes de nuevo."
+  },
+  "Map": {
+    "approximateArea": "Área aproximada",
+    "areaOf": "Área aproximada en {place}",
+    "unavailable": "El mapa no está disponible en este momento.",
+    "loading": "Cargando mapa…",
+    "exactAfterPayment": "La dirección exacta se muestra después del pago."
+  },
+  "MapPreview": {
+    "meta": {
+      "title": "Vista previa del mapa"
+    },
+    "title": "Vista previa del mapa",
+    "description": "Página de desarrollo: muestra cómo se ve el área aproximada de una locación. No existe en producción.",
+    "place": "Miami Beach"
   }
 }
