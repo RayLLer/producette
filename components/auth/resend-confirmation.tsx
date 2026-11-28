@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
 import { authErrorReason } from '@/lib/domain/auth-errors';
 import { Button } from '@/components/ui/button';
@@ -20,19 +21,19 @@ function readSavedEmail(): string {
   }
 }
 
-export interface ResendConfirmationLabels {
-  title: string;
-  description: string;
-  email: string;
-  button: string;
-  sending: string;
-  sent: string;
-  wait: string;
-  rateLimited: string;
-  unknown: string;
-}
-
-export function ResendConfirmation({ labels }: { labels: ResendConfirmationLabels }) {
+export function ResendConfirmation() {
+  const t = useTranslations('Auth');
+  const locale = useLocale();
+  const labels = {
+    title: t('resend.title'),
+    description: t('resend.description'),
+    email: t('resend.email'),
+    button: t('resend.button'),
+    sending: t('resend.sending'),
+    sent: t('resend.sent'),
+    rateLimited: t('errors.rate_limited'),
+    unknown: t('errors.unknown'),
+  };
   const savedEmail = useSyncExternalStore(noopSubscribe, readSavedEmail, () => '');
   const [typedEmail, setTypedEmail] = useState<string | null>(null);
   const email = typedEmail ?? savedEmail;
@@ -52,7 +53,7 @@ export function ResendConfirmation({ labels }: { labels: ResendConfirmationLabel
     const { error } = await createClient().auth.resend({
       type: 'signup',
       email,
-      options: { emailRedirectTo: `${window.location.origin}/auth/confirm?next=/` },
+      options: { emailRedirectTo: `${window.location.origin}/auth/confirm?next=/${locale}` },
     });
     if (error) {
       setStatus('error');
@@ -87,7 +88,7 @@ export function ResendConfirmation({ labels }: { labels: ResendConfirmationLabel
         {status === 'sent' && <p className="text-muted-foreground">{labels.sent}</p>}
         {status === 'error' && <p className="text-destructive">{errorText}</p>}
         {cooldown > 0 && (
-          <p className="text-muted-foreground">{labels.wait.replace('{seconds}', String(cooldown))}</p>
+          <p className="text-muted-foreground">{t('resend.wait', { seconds: cooldown })}</p>
         )}
       </div>
     </form>

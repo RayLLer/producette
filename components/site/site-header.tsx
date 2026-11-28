@@ -1,4 +1,3 @@
-import NextLink from 'next/link';
 import { Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
@@ -56,15 +55,15 @@ export async function SiteHeader() {
             </>
           ) : (
             <>
-              <NextLink href="/auth/login" className="hidden px-2 py-2 text-sm font-medium tablet:inline">
+              <Link href="/login" className="hidden px-2 py-2 text-sm font-medium tablet:inline">
                 {t('login')}
-              </NextLink>
-              <NextLink
-                href="/auth/sign-up"
+              </Link>
+              <Link
+                href="/sign-up"
                 className="hidden h-10 items-center rounded-md bg-secondary px-4 text-sm font-medium text-secondary-foreground tablet:inline-flex"
               >
                 {t('signUp')}
-              </NextLink>
+              </Link>
               <PublicMenu links={links} />
             </>
           )}

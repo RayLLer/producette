@@ -28,11 +28,72 @@
       "email": "Correo",
       "button": "Reenviar correo de confirmación",
       "sending": "Enviando…",
-      "sent": "Si la cuenta necesita confirmación, te enviamos un correo nuevo. Ábrelo en este mismo navegador.",
+      "sent": "Si la cuenta necesita confirmación, te enviamos un correo nuevo.",
       "wait": "Puedes pedir otro en {seconds} s"
     },
     "google": "Continuar con Google",
-    "or": "o"
+    "or": "o",
+    "email": "Email",
+    "password": "Contraseña",
+    "repeatPassword": "Repite la contraseña",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "emailPlaceholder": "tu@email.com",
+    "login": {
+      "title": "Entrar",
+      "description": "Entra con tu email o con Google.",
+      "forgot": "¿Olvidaste tu contraseña?",
+      "submit": "Entrar",
+      "submitting": "Entrando…",
+      "noAccount": "¿No tienes cuenta?",
+      "signUpLink": "Crear cuenta"
+    },
+    "signUp": {
+      "title": "Crear cuenta",
+      "description": "Con tu email o con Google, en un minuto.",
+      "mismatch": "Las contraseñas no coinciden.",
+      "submit": "Crear cuenta",
+      "submitting": "Creando la cuenta…",
+      "haveAccount": "¿Ya tienes cuenta?",
+      "loginLink": "Entrar"
+    },
+    "signUpSuccess": {
+      "title": "Revisa tu correo",
+      "description": "Te enviamos un enlace para confirmar tu cuenta.",
+      "body": "Abre el enlace del correo para activar tu cuenta. Puedes abrirlo en cualquier navegador o en tu teléfono."
+    },
+    "forgot": {
+      "title": "Recupera tu contraseña",
+      "description": "Escribe tu email y te enviamos un enlace para elegir una contraseña nueva.",
+      "submit": "Enviar el enlace",
+      "submitting": "Enviando…",
+      "sentTitle": "Revisa tu correo",
+      "sentBody": "Si hay una cuenta con ese email, te enviamos un enlace para elegir una contraseña nueva. Vence en 1 hora.",
+      "backToLogin": "Volver a entrar"
+    },
+    "update": {
+      "title": "Elige una contraseña nueva",
+      "description": "Escribe la contraseña que usarás a partir de ahora.",
+      "newPassword": "Contraseña nueva",
+      "submit": "Guardar la contraseña",
+      "submitting": "Guardando…"
+    },
+    "formErrors": {
+      "invalidCredentials": "El email o la contraseña no son correctos.",
+      "emailNotConfirmed": "Todavía no confirmaste tu email. Revisa tu correo o pide un enlace nuevo.",
+      "weakPassword": "Esa contraseña es demasiado débil. Usa una más larga, con letras y números.",
+      "samePassword": "La contraseña nueva debe ser distinta de la anterior.",
+      "rateLimited": "Demasiados intentos en poco tiempo. Espera unos minutos y vuelve a intentarlo.",
+      "generic": "Algo salió mal. Vuelve a intentarlo."
+    },
+    "meta": {
+      "login": "Entrar · Producette",
+      "signUp": "Crear cuenta · Producette",
+      "signUpSuccess": "Revisa tu correo · Producette",
+      "forgot": "Recupera tu contraseña · Producette",
+      "update": "Contraseña nueva · Producette",
+      "error": "No pudimos confirmar tu correo · Producette"
+    }
   },
   "Emails": {
     "layout": {

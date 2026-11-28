@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test.describe('onboarding y páginas legales', () => {
   test('sin sesión, el onboarding manda al login y conserva el destino', async ({ page }) => {
     await page.goto('/es/onboarding');
-    await expect(page).toHaveURL(/\/auth\/login\?next=%2Fes%2Fonboarding/);
+    await expect(page).toHaveURL(/\/es\/login\?next=%2Fes%2Fonboarding/);
   });
 
   for (const locale of ['es', 'en'] as const) {
@@ -27,9 +27,12 @@ test.describe('onboarding y páginas legales', () => {
   });
 
   test('login y registro ofrecen Google', async ({ page }) => {
-    for (const path of ['/auth/login', '/auth/sign-up']) {
+    for (const [path, label] of [
+      ['/es/login', 'Continuar con Google'],
+      ['/en/sign-up', 'Continue with Google'],
+    ] as const) {
       await page.goto(path);
-      await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+      await expect(page.getByRole('button', { name: label })).toBeVisible();
     }
   });
 });

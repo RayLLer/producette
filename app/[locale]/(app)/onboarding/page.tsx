@@ -26,7 +26,7 @@ export default async function OnboardingPage({
   const next = safeNextPath((await searchParams).next ?? `/${locale}`);
 
   const viewer = await getViewer();
-  if (!viewer) redirect(`/auth/login?next=${encodeURIComponent(`/${locale}/onboarding`)}`);
+  if (!viewer) redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/onboarding`)}`);
 
   const state = await getOnboardingState(viewer.id);
   if (state.complete) redirect(next);

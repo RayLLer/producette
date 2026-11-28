@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { routing } from '@/i18n/routing';
 import { updateSession } from '@/lib/supabase/proxy';
 import { appEnv } from '@/lib/app-env';
+import { legacyAuthPath, localeFrom } from '@/lib/domain/auth-errors';
 
 const handleI18nRouting = createIntlMiddleware(routing);
 
@@ -23,11 +24,20 @@ export async function proxy(request: NextRequest) {
 
   // Paso 9: contraseña de staging se añade aquí.
 
+  // Old English account pages (/auth/login…) now live under /es and /en (N1).
+  const legacy = legacyAuthPath(pathname);
+  if (legacy) {
+    const locale = localeFrom(request.cookies.get('NEXT_LOCALE')?.value, request.headers.get('accept-language'));
+    const url = request.nextUrl.clone();
+    url.pathname = `/${locale}${legacy}`;
+    return noindex(carrySupabase(supabaseResponse, NextResponse.redirect(url, 308)));
+  }
+
   // Rutas sin idioma: panel admin y auth del servidor.
   if (pathname.startsWith('/admin') || pathname.startsWith('/auth/')) {
     if (pathname.startsWith('/admin') && !claims) {
       const url = request.nextUrl.clone();
-      url.pathname = '/auth/login';
+      url.pathname = '/es/login'; // the panel is in Spanish
       url.searchParams.set('next', pathname);
       return noindex(carrySupabase(supabaseResponse, NextResponse.redirect(url)));
     }

@@ -57,12 +57,13 @@ test.describe('barra con sesión', () => {
     test.setTimeout(120_000); // login + first compile of several pages in dev
     const phone = testInfo.project.name === 'telefono';
     const [local, domain] = process.env.SEED_EMAIL!.split('@');
-    await page.goto('/auth/login');
+    await page.goto('/es/login');
     // One seed user per project, so parallel runs never share a session.
     await page.locator('#email').fill(`${local}+${phone ? 'cliente2' : 'cliente1'}@${domain}`);
     await page.locator('#password').fill(process.env.SEED_PASSWORD!);
-    await page.getByRole('button', { name: 'Login' }).click();
-    await page.waitForURL(/\/(es|en)(\/|$)/, { timeout: 60_000 });
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    // Wait until the login finished and left /es/login (continue → onboarding or home).
+    await page.waitForURL((url) => !url.pathname.endsWith('/login'), { timeout: 60_000 });
 
     await page.goto('/es/pricing');
     await page.waitForLoadState('networkidle');

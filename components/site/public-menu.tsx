@@ -1,6 +1,5 @@
 'use client';
 
-import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import {
@@ -29,10 +28,10 @@ export function PublicMenu({ links }: { links: { href: string; label: string }[]
         <div className="tablet:hidden">
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild className="min-h-11">
-            <NextLink href="/auth/login">{t('login')}</NextLink>
+            <Link href="/login">{t('login')}</Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild className="min-h-11">
-            <NextLink href="/auth/sign-up">{t('signUp')}</NextLink>
+            <Link href="/sign-up">{t('signUp')}</Link>
           </DropdownMenuItem>
         </div>
       </DropdownMenuContent>

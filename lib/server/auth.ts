@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { and, eq, inArray } from 'drizzle-orm';
 import { createClient } from '@/lib/supabase/server';
+import { requestLocale } from '@/lib/server/request-locale';
 import { db } from '@/lib/server/db';
 import { auditLog, panelUsers } from '@/lib/server/db/generated/schema';
 
@@ -33,7 +34,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
 
 export async function requireUser(): Promise<Viewer> {
   const viewer = await getViewer();
-  if (!viewer) redirect('/auth/login');
+  if (!viewer) redirect(`/${await requestLocale()}/login`);
   return viewer;
 }
 
