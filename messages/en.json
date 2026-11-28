@@ -28,11 +28,72 @@
       "email": "Email",
       "button": "Resend confirmation email",
       "sending": "Sending…",
-      "sent": "If the account needs confirmation, we sent you a new email. Open it in this same browser.",
+      "sent": "If the account needs confirmation, we sent you a new email.",
       "wait": "You can request another in {seconds} s"
     },
     "google": "Continue with Google",
-    "or": "or"
+    "or": "or",
+    "email": "Email",
+    "password": "Password",
+    "repeatPassword": "Repeat the password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "emailPlaceholder": "you@email.com",
+    "login": {
+      "title": "Log in",
+      "description": "Log in with your email or with Google.",
+      "forgot": "Forgot your password?",
+      "submit": "Log in",
+      "submitting": "Logging in…",
+      "noAccount": "Don’t have an account?",
+      "signUpLink": "Sign up"
+    },
+    "signUp": {
+      "title": "Sign up",
+      "description": "With your email or with Google, in a minute.",
+      "mismatch": "The passwords do not match.",
+      "submit": "Sign up",
+      "submitting": "Creating your account…",
+      "haveAccount": "Already have an account?",
+      "loginLink": "Log in"
+    },
+    "signUpSuccess": {
+      "title": "Check your email",
+      "description": "We sent you a link to confirm your account.",
+      "body": "Open the link in the email to activate your account. You can open it in any browser or on your phone."
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "description": "Enter your email and we will send you a link to choose a new password.",
+      "submit": "Send the link",
+      "submitting": "Sending…",
+      "sentTitle": "Check your email",
+      "sentBody": "If there is an account with that email, we sent you a link to choose a new password. It expires in 1 hour.",
+      "backToLogin": "Back to log in"
+    },
+    "update": {
+      "title": "Choose a new password",
+      "description": "Enter the password you will use from now on.",
+      "newPassword": "New password",
+      "submit": "Save the password",
+      "submitting": "Saving…"
+    },
+    "formErrors": {
+      "invalidCredentials": "The email or the password is not correct.",
+      "emailNotConfirmed": "You have not confirmed your email yet. Check your inbox or ask for a new link.",
+      "weakPassword": "That password is too weak. Use a longer one with letters and numbers.",
+      "samePassword": "The new password must be different from the old one.",
+      "rateLimited": "Too many attempts in a short time. Wait a few minutes and try again.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "meta": {
+      "login": "Log in · Producette",
+      "signUp": "Sign up · Producette",
+      "signUpSuccess": "Check your email · Producette",
+      "forgot": "Reset your password · Producette",
+      "update": "New password · Producette",
+      "error": "We could not confirm your email · Producette"
+    }
   },
   "Emails": {
     "layout": {

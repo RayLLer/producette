@@ -3,6 +3,7 @@ import { safeNextPath } from '@/lib/domain/safe-redirect';
 import { authErrorReason } from '@/lib/domain/auth-errors';
 import { type EmailOtpType, type User } from '@supabase/supabase-js';
 import { postSignInDestination } from '@/lib/server/onboarding';
+import { requestLocale } from '@/lib/server/request-locale';
 import { redirect } from 'next/navigation';
 import { type NextRequest } from 'next/server';
 
@@ -10,11 +11,12 @@ import { type NextRequest } from 'next/server';
 // and code (default Supabase template with PKCE; only works in the browser that signed up).
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
+  const locale = await requestLocale();
 
   // Supabase rejected the link before redirecting here (expired or already used).
   const supabaseError = searchParams.get('error_code');
   if (supabaseError) {
-    redirect(`/auth/error?reason=${authErrorReason(supabaseError)}`);
+    redirect(`/${locale}/auth-error?reason=${authErrorReason(supabaseError)}`);
   }
 
   const tokenHash = searchParams.get('token_hash');
@@ -25,7 +27,7 @@ export async function GET(request: NextRequest) {
 
   if (tokenHash && type) {
     const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
-    if (error) redirect(`/auth/error?reason=${authErrorReason(error.code)}`);
+    if (error) redirect(`/${locale}/auth-error?reason=${authErrorReason(error.code)}`);
     // Password recovery goes straight to choosing the new password.
     if (type === 'recovery') redirect(next);
     redirect(await destination(data.user, next));
@@ -35,11 +37,11 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     // Supabase only issues the code after verifying the email, so the address is already
     // confirmed; the exchange fails when the link is opened in another browser or device.
-    if (error) redirect('/auth/login?confirmed=1');
+    if (error) redirect(`/${locale}/login?confirmed=1`);
     redirect(await destination(data.user, next));
   }
 
-  redirect('/auth/error?reason=missing_token');
+  redirect(`/${locale}/auth-error?reason=missing_token`);
 }
 
 // Stripe customer + onboarding when incomplete (lib/server/onboarding.ts).

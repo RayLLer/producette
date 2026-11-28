@@ -1,4 +1,3 @@
-import NextLink from 'next/link';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
@@ -81,12 +80,12 @@ export default async function HowItWorksPage({
           </>
         ) : (
           !viewer && (
-            <NextLink
-              href="/auth/sign-up"
+            <Link
+              href="/sign-up"
               className="inline-flex h-11 items-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground"
             >
               {t('ctaClient')}
-            </NextLink>
+            </Link>
           )
         )}
       </div>

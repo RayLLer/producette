@@ -16,7 +16,9 @@ Los tres terminan en el mismo paso, `postSignInDestination` (`lib/server/onboard
 2. Si el onboarding está incompleto, lleva a `/<idioma>/onboarding?next=…`.
 3. Si está completo, lleva a `next`, validado como ruta interna.
 
-La recuperación de contraseña es la excepción: va directa a `/auth/update-password`.
+La recuperación de contraseña es la excepción: va directa a elegir la contraseña nueva (`/<idioma>/update-password`).
+
+**Páginas de cuenta** (N1): `/<idioma>/login`, `/sign-up`, `/sign-up/success`, `/forgot-password`, `/update-password` y `/auth-error`. Las direcciones viejas de la plantilla (`/auth/login`, `/auth/update-password`, etc.) redirigen a la página nueva en el idioma de la persona (cookie del sitio o idioma del navegador). Por eso la plantilla de recuperación de Supabase, que apunta a `/auth/update-password`, no necesita cambios.
 
 **Idioma**: con email, el formulario de registro lo guarda en los metadatos del usuario. Con Google, `/auth/callback` lo guarda en el primer login. En ambos casos sale de la cookie `NEXT_LOCALE` (la que pone el sitio al visitar `/es` o `/en`) o, si no existe, del idioma del navegador; por defecto, español.
 

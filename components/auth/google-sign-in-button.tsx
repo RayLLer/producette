@@ -2,30 +2,33 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useLocale, useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 
 // Starts Google OAuth (PKCE). Supabase returns to /auth/callback, which creates the Stripe
 // customer and sends the user to the common onboarding when it is incomplete.
 // `next` is read from the current URL and validated again on the server.
-export function GoogleSignInButton({ label }: { label: string }) {
+export function GoogleSignInButton() {
+  const t = useTranslations('Auth');
+  const locale = useLocale();
   const [pending, setPending] = useState(false);
   const router = useRouter();
 
   async function signIn() {
     setPending(true);
-    const next = new URLSearchParams(window.location.search).get('next') ?? '/';
+    const next = new URLSearchParams(window.location.search).get('next') ?? `/${locale}`;
     const { error } = await createClient().auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
     });
-    if (error) router.push('/auth/error?reason=oauth_failed');
+    if (error) router.push(`/${locale}/auth-error?reason=oauth_failed`);
   }
 
   return (
     <Button type="button" variant="outline" className="h-11 w-full gap-3" onClick={signIn} disabled={pending}>
       <GoogleLogo />
-      {label}
+      {t('google')}
     </Button>
   );
 }
