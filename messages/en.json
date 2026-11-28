@@ -92,5 +92,256 @@
     "title": "Map preview",
     "description": "Development page: shows how the approximate area of a location looks. It does not exist in production.",
     "place": "Miami Beach"
+  },
+  "Nav": {
+    "home": "Producette home",
+    "howItWorks": "How it works",
+    "pricing": "Pricing",
+    "becomeHost": "List your space",
+    "login": "Log in",
+    "signUp": "Sign up",
+    "menu": "Menu",
+    "accountMenu": "Account menu",
+    "modeSwitch": "Switch mode",
+    "client": "Client",
+    "host": "Host",
+    "clientMode": "Client mode",
+    "hostMode": "Host mode",
+    "switchToClient": "Switch to Client mode",
+    "switchToHost": "Switch to Host mode",
+    "activateHost": "Become a Host",
+    "logout": "Log out",
+    "language": "Language",
+    "languages": {
+      "es": "Español",
+      "en": "English"
+    }
+  },
+  "Footer": {
+    "tagline": "Everything you need to turn your idea into reality, with verified people, a clear contract and Protected Payment. Bilingual, made for Miami.",
+    "clients": "Clients",
+    "howItWorks": "How it works",
+    "protectedPayment": "Protected Payment",
+    "hosts": "Hosts",
+    "becomeHost": "List your space or service",
+    "pricing": "Pricing and fees",
+    "founders": "Founders offer",
+    "company": "Producette",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "legal": "© {year} Producette. A technology platform that facilitates contracts between clients and independent providers."
+  },
+  "HowItWorks": {
+    "meta": {
+      "title": "How it works · Producette",
+      "description": "Request, sign and pay in one place: verified people, a clear contract and Protected Payment until the work is done."
+    },
+    "eyebrow": "How it works",
+    "title": "One place to request, sign and pay",
+    "intro": "Locations and services in Miami, with verified people, a clear contract and Protected Payment until the work is done. Every booking has a contract and Protected Payment, with no membership fee for clients.",
+    "tabClient": "I'm a client",
+    "tabHost": "I'm a Host",
+    "client": {
+      "s1": {
+        "title": "Browse without an account",
+        "body": "Explore locations and services in Miami with filters by type, area, price, capacity and date, and with a map."
+      },
+      "s2": {
+        "title": "Create your account",
+        "body": "With email or Google, in a minute. You accept the Terms and the Privacy Policy and confirm that you are 18 or older."
+      },
+      "s3": {
+        "title": "Ask for a quote",
+        "body": "Pick a free date, the time, the number of people and the type of production. The Host has 24 hours to answer; otherwise the request expires."
+      },
+      "s4": {
+        "title": "Verify and sign",
+        "body": "Before your first payment you verify your identity and add your card. The accepted quote becomes a contract."
+      },
+      "s5": {
+        "title": "Pay protected",
+        "body": "You pay the price plus {clientFee}% Protected Payment. Producette holds the money while the work happens."
+      },
+      "s6": {
+        "title": "Confirm and release",
+        "body": "The Host marks the work as completed. You have 48 hours to confirm with one click or report a problem."
+      }
+    },
+    "host": {
+      "s1": {
+        "title": "List for free",
+        "body": "Unlimited listings with an hourly price and minimum hours, an optional daily price, overtime, a cleaning fee and a calendar."
+      },
+      "s2": {
+        "title": "Get verified",
+        "body": "Your identity with Stripe Identity and your bank account with Stripe Connect. You declare that the space is yours or that you are authorized to rent it."
+      },
+      "s3": {
+        "title": "Pass the review",
+        "body": "The Producette team approves every listing before it goes live."
+      },
+      "s4": {
+        "title": "Answer within 24 hours",
+        "body": "Accept at the listed price, send a quote or decline. If you do not answer within 24 hours, the request expires."
+      },
+      "s5": {
+        "title": "Sign and work",
+        "body": "The contract is generated from the quote. The client has already paid and Producette holds the money."
+      },
+      "s6": {
+        "title": "Get paid",
+        "body": "You mark the work as completed. When the client confirms, or 48 hours later without a claim, you receive {hostShare}% in your account."
+      }
+    },
+    "ctaClient": "Sign up",
+    "ctaHost": "List my space",
+    "seePricing": "See pricing",
+    "faqTitle": "Frequently asked questions",
+    "faq": {
+      "protected": {
+        "q": "What is Protected Payment?",
+        "a": "Producette charges the client when the contract is signed and holds the money in its Stripe account. It transfers it to the Host when the client taps \"Confirm and release\" or 48 hours after the Host marked the work as completed without a claim."
+      },
+      "cost": {
+        "q": "How much does Producette cost?",
+        "a": "For clients, {clientFee}% of the price of each booking, with no cap. For Hosts, a {hostFee}% fee: {founderFee}% for founders and {referralFee}% on bookings from new clients who come through their own link."
+      },
+      "noShow": {
+        "q": "What if the Host does not show up?",
+        "a": "Report it within 48 hours. If the Host does not answer with evidence within 48 hours, we automatically refund 100% of the price and of the Protected Payment."
+      },
+      "kyc": {
+        "q": "Why do I have to verify my identity?",
+        "a": "So both sides know who they are dealing with. It is asked only once, before the first action involving money: paying, getting paid, publishing a listing or sending a quote."
+      },
+      "extras": {
+        "q": "What about damages or overtime?",
+        "a": "The Host declares them when marking the work as completed. An extra charge needs your authorization; if you disagree, a dispute is opened and the initial payment is released separately."
+      },
+      "outside": {
+        "q": "Can I talk to the Host outside the platform?",
+        "a": "Before the contract, the chat hides phone numbers, emails and social handles to protect you. After signing and paying, the chat is free."
+      }
+    }
+  },
+  "Pricing": {
+    "meta": {
+      "title": "Pricing · Producette",
+      "description": "Listing and searching are free. Producette only charges when a booking is paid."
+    },
+    "eyebrow": "Pricing",
+    "title": "You pay when there is a booking",
+    "intro": "Listing and searching are free. Producette only charges when a booking is paid: a {hostFee}% fee to the Host and a {clientFee}% Protected Payment to the client.",
+    "noMembership": "No memberships. A client account always costs $0.",
+    "client": {
+      "badge": "Always free",
+      "title": "Client",
+      "price": "$0",
+      "per": "always",
+      "fee": "{clientFee}% Protected Payment on the price of each booking",
+      "f1": "Search and contact without limits",
+      "f2": "Digital contract for every booking",
+      "f3": "Money held until you confirm",
+      "f4": "48 hours to report a problem",
+      "f5": "Verified reviews"
+    },
+    "host": {
+      "title": "Host",
+      "price": "{hostFee}%",
+      "per": "per booking",
+      "founder": "{founderFee}% for life for the first 100 Hosts to publish",
+      "referral": "{referralFee}% on bookings from new clients who sign up with your link",
+      "f1": "Unlimited free listings",
+      "f2": "Digital contract and Protected Payment",
+      "f3": "Payouts to your bank with Stripe Connect",
+      "f4": "Verified reviews",
+      "cta": "List my space"
+    },
+    "calculator": {
+      "title": "Calculate your Protected Payment",
+      "price": "Booking price (USD)",
+      "fee": "Protected Payment ({clientFee}%)",
+      "total": "Total you pay",
+      "note": "It is always {clientFee}% of the price, with no cap."
+    },
+    "founders": {
+      "title": "Founders offer",
+      "body": "The first 100 Hosts to publish pay a {founderFee}% fee for life, and will get 6 months of the Pro plan free when it exists.",
+      "left": "{left} of 100 spots left"
+    },
+    "faqTitle": "Pricing questions",
+    "faq": {
+      "membership": {
+        "q": "Do I have to pay a membership to publish?",
+        "a": "No. There are no memberships. Publishing is free and unlimited; you only pay the fee when you get paid for a booking."
+      },
+      "referral": {
+        "q": "What is the own link?",
+        "a": "Every Host gets their own link for Instagram or WhatsApp. On bookings from new clients who sign up with that link, the Host fee is {referralFee}%. If the client already had a Producette account, the regular fee applies."
+      },
+      "when": {
+        "q": "When do I pay the Protected Payment as a client?",
+        "a": "Together with the price, when you sign the contract. It is only refunded in full if you cancel more than 7 days in advance or if the Host cancels."
+      },
+      "receipt": {
+        "q": "What does my receipt say?",
+        "a": "The Host sees \"Platform fee: {hostFee}%\" and the client \"Protected Payment: {clientFee}%\". Producette does not sell a service of its own."
+      }
+    }
+  },
+  "BecomeHost": {
+    "meta": {
+      "title": "List your space or service · Producette",
+      "description": "List for free in Miami, with a digital contract and Protected Payment on every booking."
+    },
+    "badge": "Founders offer · {left} spots left",
+    "title": "Earn with your space in Miami, with a contract and Protected Payment",
+    "intro": "List for free. You get {hostShare}% of every booking, the client pays before arriving and the money is released when they confirm the work is done.",
+    "activate": "Become a Host",
+    "activateSoon": "You will soon be able to switch on Host mode from here.",
+    "signUpToPublish": "Sign up to publish",
+    "seePricing": "See pricing",
+    "earnings": {
+      "title": "How much can you earn?",
+      "rate": "Hourly rate (USD)",
+      "hours": "Hours booked per month",
+      "result": "You receive per month",
+      "founder": "As a founder ({founderFee}%)",
+      "note": "Estimate before taxes. It does not include the cleaning fee or overtime."
+    },
+    "whyTitle": "Why list here",
+    "why": {
+      "share": {
+        "title": "You keep {hostShare}%",
+        "body": "Of every booking. If you are one of the first 100 Hosts, {founderShare}% for life."
+      },
+      "paid": {
+        "title": "The client has already paid",
+        "body": "When they arrive at your space, the payment is already held by Producette."
+      },
+      "link": {
+        "title": "Your clients, {referralFee}%",
+        "body": "Share your link on Instagram or WhatsApp. On bookings from new clients who sign up with it, your fee drops to {referralFee}%."
+      }
+    },
+    "stepsTitle": "List in 4 steps",
+    "steps": {
+      "s1": {
+        "title": "Choose the type",
+        "body": "A location or a service."
+      },
+      "s2": {
+        "title": "Details and rates",
+        "body": "Hourly price with a minimum, optional daily price, overtime, cleaning and rules."
+      },
+      "s3": {
+        "title": "Photos",
+        "body": "Well-lit photos of your space or your service."
+      },
+      "s4": {
+        "title": "Verification and review",
+        "body": "You verify your identity and your bank account, declare that the space is yours or that you are authorized, and the Producette team approves the listing before it goes live."
+      }
+    }
   }
 }

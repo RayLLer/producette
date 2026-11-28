@@ -75,6 +75,7 @@ export const accounts = pgTable("accounts", {
 	anonymizedAt: timestamp("anonymized_at", { withTimezone: true, mode: 'string' }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	activeMode: text("active_mode").default('client').notNull(),
 }, (table) => [
 	index("accounts_referred_by_host_id_idx").using("btree", table.referredByHostId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
@@ -88,8 +89,9 @@ export const accounts = pgTable("accounts", {
 			name: "accounts_referred_by_host_id_fkey"
 		}).onDelete("restrict"),
 	unique("accounts_stripe_customer_id_key").on(table.stripeCustomerId),
-	pgPolicy("accounts: cada usuario actualiza la suya", { as: "permissive", for: "update", to: ["authenticated"], using: sql`(id = ( SELECT auth.uid() AS uid))`, withCheck: sql`(id = ( SELECT auth.uid() AS uid))`  }),
-	pgPolicy("accounts: cada usuario lee la suya", { as: "permissive", for: "select", to: ["authenticated"] }),
+	pgPolicy("accounts: cada usuario lee la suya", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(id = ( SELECT auth.uid() AS uid))` }),
+	pgPolicy("accounts: cada usuario actualiza la suya", { as: "permissive", for: "update", to: ["authenticated"] }),
+	check("accounts_active_mode_check", sql`active_mode = ANY (ARRAY['client'::text, 'host'::text])`),
 	check("accounts_preferred_locale_check", sql`preferred_locale = ANY (ARRAY['es'::text, 'en'::text])`),
 ]);
 
@@ -112,8 +114,8 @@ export const profiles = pgTable("profiles", {
 		}).onDelete("restrict"),
 	unique("profiles_user_id_segment_key").on(table.userId, table.segment),
 	unique("profiles_founder_number_key").on(table.founderNumber),
-	pgPolicy("profiles: cada usuario actualiza los suyos", { as: "permissive", for: "update", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))`, withCheck: sql`(user_id = ( SELECT auth.uid() AS uid))`  }),
-	pgPolicy("profiles: cada usuario lee los suyos", { as: "permissive", for: "select", to: ["authenticated"] }),
+	pgPolicy("profiles: cada usuario lee los suyos", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
+	pgPolicy("profiles: cada usuario actualiza los suyos", { as: "permissive", for: "update", to: ["authenticated"] }),
 	check("profiles_check", sql`(segment = 'host'::text) OR ((host_fee_bps IS NULL) AND (founder_number IS NULL))`),
 	check("profiles_founder_number_check", sql`founder_number > 0`),
 	check("profiles_host_fee_bps_check", sql`(host_fee_bps >= 0) AND (host_fee_bps <= 10000)`),

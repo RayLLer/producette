@@ -32,5 +32,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Add more paths as features are built (Explorar, listados, etc.)
   return [
     ...localizedEntries('/', 1.0, 'weekly'),
+    ...localizedEntries('/how-it-works', 0.8, 'monthly'),
+    ...localizedEntries('/pricing', 0.8, 'monthly'),
+    ...localizedEntries('/become-a-host', 0.8, 'monthly'),
   ];
 }

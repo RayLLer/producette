@@ -6,6 +6,8 @@ import { Geist } from 'next/font/google';
 import { routing } from '@/i18n/routing';
 import type { Metadata } from 'next';
 import { EnvBanner } from '@/components/env-banner';
+import { SiteHeader } from '@/components/site/site-header';
+import { SiteFooter } from '@/components/site/site-footer';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -37,7 +39,11 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} className={geistSans.variable}>
       <body className="antialiased">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider>
+          <SiteHeader />
+          {children}
+          <SiteFooter />
+        </NextIntlClientProvider>
         <EnvBanner />
       </body>
     </html>

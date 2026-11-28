@@ -32,6 +32,11 @@ describe('accounts', () => {
     expect(error?.code).toBe(PERMISSION_DENIED);
   });
 
+  it('un usuario no puede cambiar su modo activo desde el navegador (solo la acción del servidor)', async () => {
+    const { error } = await c1.from('accounts').update({ active_mode: 'host' }).eq('id', c1Id);
+    expect(error?.code).toBe(PERMISSION_DENIED);
+  });
+
   it('anon no tiene permiso sobre accounts', async () => {
     const { error } = await anonClient().from('accounts').select('id').limit(1);
     expect(error?.code).toBe(PERMISSION_DENIED);
