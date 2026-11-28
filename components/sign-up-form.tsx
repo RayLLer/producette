@@ -14,6 +14,13 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { SIGNUP_EMAIL_KEY } from "@/components/resend-confirmation";
+import { pickSignupLocale } from "@/lib/domain/email-rules";
+
+// NEXT_LOCALE is the cookie next-intl sets when the visitor browses /es or /en.
+function signupLocale() {
+  const cookie = document.cookie.match(/(?:^|;\s*)NEXT_LOCALE=([^;]+)/)?.[1];
+  return pickSignupLocale(cookie, navigator.languages ?? []);
+}
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -47,6 +54,8 @@ export function SignUpForm({
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/auth/confirm?next=/`,
+          // Read by accounts.preferred_locale (trigger) and the Auth email templates.
+          data: { locale: signupLocale() },
         },
       });
       if (error) throw error;

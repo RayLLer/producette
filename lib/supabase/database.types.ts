@@ -121,6 +121,68 @@ export type Database = {
           },
         ]
       }
+      email_outbox: {
+        Row: {
+          attempts: number
+          created_at: string
+          dedupe_key: string | null
+          id: string
+          last_error: string | null
+          lease_until: string | null
+          next_attempt_at: string
+          props: Json
+          resend_id: string | null
+          sent_at: string | null
+          skip_reason: string | null
+          status: string
+          template: string
+          to_user_id: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          dedupe_key?: string | null
+          id?: string
+          last_error?: string | null
+          lease_until?: string | null
+          next_attempt_at?: string
+          props?: Json
+          resend_id?: string | null
+          sent_at?: string | null
+          skip_reason?: string | null
+          status?: string
+          template: string
+          to_user_id: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          dedupe_key?: string | null
+          id?: string
+          last_error?: string | null
+          lease_until?: string | null
+          next_attempt_at?: string
+          props?: Json
+          resend_id?: string | null
+          sent_at?: string | null
+          skip_reason?: string | null
+          status?: string
+          template?: string
+          to_user_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_outbox_to_user_id_fkey"
+            columns: ["to_user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fee_settings: {
         Row: {
           client_bps: number

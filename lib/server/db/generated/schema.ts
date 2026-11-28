@@ -236,3 +236,34 @@ export const jobRuns = pgTable("job_runs", {
 	check("job_runs_check", sql`(finished_at IS NOT NULL) OR ((processed IS NULL) AND (error IS NULL))`),
 	check("job_runs_processed_check", sql`processed >= 0`),
 ]);
+
+export const emailOutbox = pgTable("email_outbox", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	template: text().notNull(),
+	toUserId: uuid("to_user_id").notNull(),
+	props: jsonb().default({}).notNull(),
+	dedupeKey: text("dedupe_key"),
+	status: text().default('pending').notNull(),
+	attempts: integer().default(0).notNull(),
+	nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	leaseUntil: timestamp("lease_until", { withTimezone: true, mode: 'string' }),
+	lastError: text("last_error"),
+	skipReason: text("skip_reason"),
+	resendId: text("resend_id"),
+	sentAt: timestamp("sent_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("email_outbox_pending_idx").using("btree", table.nextAttemptAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = 'pending'::text)`),
+	index("email_outbox_to_user_id_idx").using("btree", table.toUserId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.toUserId],
+			foreignColumns: [accounts.id],
+			name: "email_outbox_to_user_id_fkey"
+		}).onDelete("restrict"),
+	unique("email_outbox_dedupe_key_key").on(table.dedupeKey),
+	check("email_outbox_attempts_check", sql`attempts >= 0`),
+	check("email_outbox_check", sql`(status = 'sent'::text) = (sent_at IS NOT NULL)`),
+	check("email_outbox_check1", sql`(status = 'skipped'::text) = (skip_reason IS NOT NULL)`),
+	check("email_outbox_status_check", sql`status = ANY (ARRAY['pending'::text, 'sent'::text, 'skipped'::text, 'failed'::text])`),
+]);

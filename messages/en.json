@@ -30,5 +30,17 @@
       "sent": "If the account needs confirmation, we sent you a new email. Open it in this same browser.",
       "wait": "You can request another in {seconds} s"
     }
+  },
+  "Emails": {
+    "layout": {
+      "tagline": "Audiovisual locations and services in Miami",
+      "footer": "You are receiving this email because of your Producette account.",
+      "nonProduction": "Test email sent from a non-production environment."
+    },
+    "testEmail": {
+      "subject": "Producette email test",
+      "heading": "Email sending works",
+      "body": "This email confirms that Producette can send emails with Resend from this environment. You do not need to do anything."
+    }
   }
 }

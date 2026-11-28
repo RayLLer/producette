@@ -132,4 +132,11 @@ if (appEnv !== 'production') {
       `[env] DEADLINE_SCALE=${scale} in production. Only 1 is allowed.`,
     );
   }
+  // Guard: production must be able to send email (contracts, payments… go through
+  // email_outbox and would silently pile up otherwise). Paso 8.
+  for (const name of ['RESEND_API_KEY', 'EMAIL_FROM'] as const) {
+    if (!serverEnv[name]) {
+      throw new Error(`[env] ${name} is required in production.`);
+    }
+  }
 }
