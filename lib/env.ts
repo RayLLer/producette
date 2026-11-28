@@ -22,7 +22,11 @@ const PublicSchema = z.object({
     error: 'NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY must start with pk_test_ or pk_live_',
   }),
   NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
-  NEXT_PUBLIC_MAPBOX_TOKEN: z.string().optional(),
+  // Public token only (pk.): it reaches the browser. A secret token (sk.) must never be here.
+  NEXT_PUBLIC_MAPBOX_TOKEN: z
+    .string()
+    .startsWith('pk.', { error: 'NEXT_PUBLIC_MAPBOX_TOKEN must be a public Mapbox token (pk.…), never a secret one (sk.…)' })
+    .optional(),
 });
 
 const SecretSchema = z.object({
