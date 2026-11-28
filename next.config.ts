@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+import { withSentryConfig } from '@sentry/nextjs/config';
 
 // ── Build-time env validation ─────────────────────────────────────────────────
 // Runs at the start of `next build` and `next dev` before any page is generated.
@@ -34,4 +35,15 @@ const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
 const nextConfig: NextConfig = {};
 
-export default withNextIntl(nextConfig);
+// Sentry wraps everything (docs/errores.md). Source maps are uploaded only when
+// SENTRY_AUTH_TOKEN exists (Vercel builds, Paso 9); local and CI builds skip the upload.
+const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN;
+
+export default withSentryConfig(withNextIntl(nextConfig), {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: sentryAuthToken,
+  sourcemaps: { disable: !sentryAuthToken },
+  silent: !process.env.CI,
+  telemetry: false,
+});
