@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
+import { AuthDivider, GoogleSignInButton } from "@/components/google-sign-in-button";
 import { SIGNUP_EMAIL_KEY } from "@/components/resend-confirmation";
 import { pickSignupLocale } from "@/lib/domain/email-rules";
 
@@ -27,8 +28,10 @@ import { useState } from "react";
 
 export function SignUpForm({
   className,
+  googleLabel,
+  orLabel,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & { googleLabel: string; orLabel: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
@@ -79,7 +82,9 @@ export function SignUpForm({
           <CardTitle className="text-2xl">Sign up</CardTitle>
           <CardDescription>Create a new account</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-6">
+          <GoogleSignInButton label={googleLabel} />
+          <AuthDivider label={orLabel} />
           <form onSubmit={handleSignUp}>
             <div className="flex flex-col gap-6">
               <div className="grid gap-2">

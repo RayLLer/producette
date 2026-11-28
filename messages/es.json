@@ -18,7 +18,8 @@
       "link_expired": "El enlace venció o ya se usó. Si ya lo abriste antes, tu correo puede estar confirmado: intenta iniciar sesión. Si no, pide un correo nuevo.",
       "rate_limited": "Se enviaron demasiados correos en poco tiempo. Espera unos minutos y vuelve a intentarlo.",
       "missing_token": "El enlace está incompleto. Ábrelo desde el correo o pide uno nuevo.",
-      "unknown": "Algo salió mal. Intenta iniciar sesión o pide un correo nuevo."
+      "unknown": "Algo salió mal. Intenta iniciar sesión o pide un correo nuevo.",
+      "oauth_failed": "No pudimos iniciar sesión con Google. Vuelve a intentarlo o usa tu email y contraseña."
     },
     "goToLogin": "Ir a iniciar sesión",
     "resend": {
@@ -29,7 +30,9 @@
       "sending": "Enviando…",
       "sent": "Si la cuenta necesita confirmación, te enviamos un correo nuevo. Ábrelo en este mismo navegador.",
       "wait": "Puedes pedir otro en {seconds} s"
-    }
+    },
+    "google": "Continuar con Google",
+    "or": "o"
   },
   "Emails": {
     "layout": {
@@ -42,5 +45,37 @@
       "heading": "El envío de emails funciona",
       "body": "Este email confirma que Producette puede enviar correos con Resend desde este entorno. No tienes que hacer nada."
     }
+  },
+  "Onboarding": {
+    "meta": {
+      "title": "Completa tu cuenta"
+    },
+    "title": "Completa tu cuenta",
+    "intro": "Antes de seguir, necesitamos tu nombre y tu aceptación.",
+    "updatedIntro": "Actualizamos nuestros Términos o nuestra Política de Privacidad. Revísalos y acéptalos para seguir.",
+    "nameLabel": "Tu nombre",
+    "nameHint": "Así te verán los Hosts. Máximo 60 caracteres.",
+    "acceptLegal": "Acepto los <terms>Términos y Condiciones</terms> y la <privacy>Política de Privacidad</privacy>.",
+    "adult": "Confirmo que tengo 18 años o más.",
+    "submit": "Continuar",
+    "submitting": "Guardando…",
+    "errors": {
+      "nameInvalid": "Escribe un nombre de 1 a 60 caracteres.",
+      "acceptRequired": "Para usar Producette tienes que aceptar los Términos y la Política de Privacidad.",
+      "adultRequired": "Producette es solo para mayores de 18 años.",
+      "versionChanged": "Los documentos cambiaron mientras completabas el formulario. Recarga la página y revísalos.",
+      "generic": "No pudimos guardar tus datos. Inténtalo de nuevo."
+    }
+  },
+  "Legal": {
+    "terms": {
+      "title": "Términos y Condiciones"
+    },
+    "privacy": {
+      "title": "Política de Privacidad"
+    },
+    "inPreparation": "Documento en preparación",
+    "version": "Versión {version}",
+    "placeholder": "El texto definitivo de este documento está en revisión legal y se publicará en esta página antes del lanzamiento. Cuando cambie, te pediremos que lo aceptes de nuevo."
   }
 }

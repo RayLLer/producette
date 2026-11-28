@@ -1,4 +1,4 @@
-import { pgTable, pgSchema, uniqueIndex, index, check, uuid, varchar, timestamp, jsonb, boolean, text, smallint, foreignKey, unique, pgPolicy, integer, bigint } from "drizzle-orm/pg-core"
+import { pgTable, pgSchema, uniqueIndex, index, check, uuid, varchar, timestamp, jsonb, boolean, text, smallint, foreignKey, unique, pgPolicy, integer, bigint, inet } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 export const auth = pgSchema("auth");
@@ -266,4 +266,26 @@ export const emailOutbox = pgTable("email_outbox", {
 	check("email_outbox_check", sql`(status = 'sent'::text) = (sent_at IS NOT NULL)`),
 	check("email_outbox_check1", sql`(status = 'skipped'::text) = (skip_reason IS NOT NULL)`),
 	check("email_outbox_status_check", sql`status = ANY (ARRAY['pending'::text, 'sent'::text, 'skipped'::text, 'failed'::text])`),
+]);
+
+export const legalAcceptances = pgTable("legal_acceptances", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "legal_acceptances_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	userId: uuid("user_id").notNull(),
+	document: text().notNull(),
+	version: text().notNull(),
+	acceptedAt: timestamp("accepted_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	ip: inet(),
+	userAgent: text("user_agent"),
+}, (table) => [
+	index("legal_acceptances_user_id_idx").using("btree", table.userId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [accounts.id],
+			name: "legal_acceptances_user_id_fkey"
+		}).onDelete("restrict"),
+	unique("legal_acceptances_user_id_document_version_key").on(table.userId, table.document, table.version),
+	check("legal_acceptances_document_check", sql`document = ANY (ARRAY['terms'::text, 'privacy'::text, 'adult'::text])`),
+	check("legal_acceptances_user_agent_check", sql`length(user_agent) <= 512`),
+	check("legal_acceptances_version_check", sql`(length(version) >= 1) AND (length(version) <= 40)`),
 ]);

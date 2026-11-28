@@ -1,4 +1,10 @@
-export const AUTH_ERROR_REASONS = ['link_expired', 'rate_limited', 'missing_token', 'unknown'] as const;
+export const AUTH_ERROR_REASONS = [
+  'link_expired',
+  'rate_limited',
+  'missing_token',
+  'oauth_failed',
+  'unknown',
+] as const;
 export type AuthErrorReason = (typeof AUTH_ERROR_REASONS)[number];
 
 // Maps Supabase Auth error codes to the reasons the UI knows how to explain.
