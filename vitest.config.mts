@@ -12,7 +12,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['lib/**/*.test.ts'],
+    include: ['lib/**/*.test.ts', 'emails/**/*.test.tsx'],
     exclude: ['tests/rls/**', 'tests/e2e/**'],
   },
 });

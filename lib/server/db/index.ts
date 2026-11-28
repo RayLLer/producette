@@ -22,3 +22,6 @@ if (process.env['NODE_ENV'] !== 'production') {
 attachDatabasePool(pool);
 
 export const db = drizzle({ client: pool, schema });
+
+/** A Drizzle transaction (or savepoint) handle, for helpers that must run inside one. */
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];

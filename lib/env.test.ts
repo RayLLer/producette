@@ -12,6 +12,8 @@ const BASE_ENV = {
   DATABASE_URL: 'postgresql://user:pass@localhost:6543/postgres',
   STRIPE_SECRET_KEY: 'sk_live_x',
   CRON_SECRET: 'x'.repeat(32),
+  RESEND_API_KEY: 're_x',
+  EMAIL_FROM: 'Producette <noreply@producette.com>',
 };
 
 let saved: NodeJS.ProcessEnv;
@@ -28,6 +30,28 @@ afterEach(() => {
 function setEnv(extra: Record<string, string>) {
   process.env = { NODE_ENV: 'test', ...BASE_ENV, ...extra } as NodeJS.ProcessEnv;
 }
+
+describe('email al arrancar', () => {
+  it('en producción, sin RESEND_API_KEY o EMAIL_FROM la aplicación no arranca', async () => {
+    setEnv({ NEXT_PUBLIC_APP_ENV: 'production', VERCEL_TARGET_ENV: 'production', RESEND_API_KEY: '' });
+    await expect(import('./env')).rejects.toThrow(/RESEND_API_KEY is required in production/);
+    vi.resetModules();
+    setEnv({ NEXT_PUBLIC_APP_ENV: 'production', VERCEL_TARGET_ENV: 'production', EMAIL_FROM: '' });
+    await expect(import('./env')).rejects.toThrow(/EMAIL_FROM is required in production/);
+  });
+
+  it('fuera de producción pueden faltar (los envíos fallan con un error claro)', async () => {
+    setEnv({
+      NEXT_PUBLIC_APP_ENV: 'staging',
+      VERCEL_TARGET_ENV: 'staging',
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_test_x',
+      STRIPE_SECRET_KEY: 'sk_test_x',
+      RESEND_API_KEY: '',
+      EMAIL_FROM: '',
+    });
+    await expect(import('./env')).resolves.toBeDefined();
+  });
+});
 
 describe('DEADLINE_SCALE al arrancar', () => {
   it('en producción, un valor distinto de 1 detiene la aplicación', async () => {

@@ -1,0 +1,56 @@
+{{/*
+  Supabase Auth · "Confirm sign up" template (docs/emails.md, section 4).
+  Paste into: Authentication → Emails → Templates → Confirm sign up, in producette-dev and
+  producette-staging (Paso 9: also producette-prod). Requires Resend as custom SMTP.
+  Subject (paste as is; picks the language like the body, verified 2026-11-28):
+    {{ if and .Data.locale (eq .Data.locale "en") }}Confirm your email{{ else }}Confirma tu email{{ end }}
+  Language: user metadata `locale` (set at sign-up); anything but "en" gets Spanish.
+  The link uses token_hash, so it works in any browser or device (not only where the user
+  signed up). /auth/confirm verifies it and redirects to /es or /en.
+*/}}{{ if and .Data.locale (eq .Data.locale "en") }}
+<!doctype html>
+<html lang="en">
+  <body style="margin:0;padding:24px 0;background:#F4F4F5;font-family:Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr><td align="center">
+        <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#FFFFFF;border-radius:12px;">
+          <tr><td style="padding:32px;">
+            <p style="margin:0;font-size:22px;font-weight:700;color:#0D0F14;">Producette</p>
+            <p style="margin:4px 0 20px;font-size:13px;color:#5B5F6B;">Audiovisual locations and services in Miami</p>
+            <h1 style="margin:0 0 12px;font-size:20px;color:#0D0F14;">Confirm your email</h1>
+            <p style="margin:0 0 24px;font-size:15px;line-height:22px;color:#0D0F14;">Thanks for signing up. Confirm your email address to activate your account.</p>
+            <p style="margin:0 0 24px;">
+              <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/en"
+                 style="display:inline-block;background:#FF7E66;color:#0D0F14;font-size:15px;font-weight:600;text-decoration:none;padding:12px 20px;border-radius:8px;">Confirm my email</a>
+            </p>
+            <p style="margin:0;font-size:12px;line-height:18px;color:#5B5F6B;">If you did not create an account on Producette, you can ignore this email.</p>
+          </td></tr>
+        </table>
+      </td></tr>
+    </table>
+  </body>
+</html>
+{{ else }}
+<!doctype html>
+<html lang="es">
+  <body style="margin:0;padding:24px 0;background:#F4F4F5;font-family:Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr><td align="center">
+        <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#FFFFFF;border-radius:12px;">
+          <tr><td style="padding:32px;">
+            <p style="margin:0;font-size:22px;font-weight:700;color:#0D0F14;">Producette</p>
+            <p style="margin:4px 0 20px;font-size:13px;color:#5B5F6B;">Locaciones y servicios audiovisuales en Miami</p>
+            <h1 style="margin:0 0 12px;font-size:20px;color:#0D0F14;">Confirma tu email</h1>
+            <p style="margin:0 0 24px;font-size:15px;line-height:22px;color:#0D0F14;">Gracias por registrarte. Confirma tu dirección de email para activar tu cuenta.</p>
+            <p style="margin:0 0 24px;">
+              <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/es"
+                 style="display:inline-block;background:#FF7E66;color:#0D0F14;font-size:15px;font-weight:600;text-decoration:none;padding:12px 20px;border-radius:8px;">Confirmar mi email</a>
+            </p>
+            <p style="margin:0;font-size:12px;line-height:18px;color:#5B5F6B;">Si no creaste una cuenta en Producette, puedes ignorar este email.</p>
+          </td></tr>
+        </table>
+      </td></tr>
+    </table>
+  </body>
+</html>
+{{ end }}

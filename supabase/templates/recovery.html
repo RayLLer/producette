@@ -1,0 +1,56 @@
+{{/*
+  Supabase Auth · "Reset password" template (docs/emails.md, section 4).
+  Paste into: Authentication → Emails → Templates → Reset password, in producette-dev and
+  producette-staging (Paso 9: also producette-prod). Requires Resend as custom SMTP.
+  Subject (paste as is; picks the language like the body):
+    {{ if and .Data.locale (eq .Data.locale "en") }}Reset your password{{ else }}Restablece tu contraseña{{ end }}
+  Language: user metadata `locale`; anything but "en" gets Spanish.
+  /auth/confirm verifies the token_hash (type=recovery), opens the session and sends the
+  user to /auth/update-password to choose a new password.
+*/}}{{ if and .Data.locale (eq .Data.locale "en") }}
+<!doctype html>
+<html lang="en">
+  <body style="margin:0;padding:24px 0;background:#F4F4F5;font-family:Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr><td align="center">
+        <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#FFFFFF;border-radius:12px;">
+          <tr><td style="padding:32px;">
+            <p style="margin:0;font-size:22px;font-weight:700;color:#0D0F14;">Producette</p>
+            <p style="margin:4px 0 20px;font-size:13px;color:#5B5F6B;">Audiovisual locations and services in Miami</p>
+            <h1 style="margin:0 0 12px;font-size:20px;color:#0D0F14;">Reset your password</h1>
+            <p style="margin:0 0 24px;font-size:15px;line-height:22px;color:#0D0F14;">We received a request to reset the password of your Producette account. The link works once and expires in 1 hour.</p>
+            <p style="margin:0 0 24px;">
+              <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/auth/update-password"
+                 style="display:inline-block;background:#FF7E66;color:#0D0F14;font-size:15px;font-weight:600;text-decoration:none;padding:12px 20px;border-radius:8px;">Choose a new password</a>
+            </p>
+            <p style="margin:0;font-size:12px;line-height:18px;color:#5B5F6B;">If you did not ask for this, ignore this email: your password stays the same.</p>
+          </td></tr>
+        </table>
+      </td></tr>
+    </table>
+  </body>
+</html>
+{{ else }}
+<!doctype html>
+<html lang="es">
+  <body style="margin:0;padding:24px 0;background:#F4F4F5;font-family:Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr><td align="center">
+        <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#FFFFFF;border-radius:12px;">
+          <tr><td style="padding:32px;">
+            <p style="margin:0;font-size:22px;font-weight:700;color:#0D0F14;">Producette</p>
+            <p style="margin:4px 0 20px;font-size:13px;color:#5B5F6B;">Locaciones y servicios audiovisuales en Miami</p>
+            <h1 style="margin:0 0 12px;font-size:20px;color:#0D0F14;">Restablece tu contraseña</h1>
+            <p style="margin:0 0 24px;font-size:15px;line-height:22px;color:#0D0F14;">Recibimos una solicitud para restablecer la contraseña de tu cuenta de Producette. El enlace funciona una sola vez y vence en 1 hora.</p>
+            <p style="margin:0 0 24px;">
+              <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/auth/update-password"
+                 style="display:inline-block;background:#FF7E66;color:#0D0F14;font-size:15px;font-weight:600;text-decoration:none;padding:12px 20px;border-radius:8px;">Elegir una contraseña nueva</a>
+            </p>
+            <p style="margin:0;font-size:12px;line-height:18px;color:#5B5F6B;">Si no lo pediste, ignora este email: tu contraseña no cambia.</p>
+          </td></tr>
+        </table>
+      </td></tr>
+    </table>
+  </body>
+</html>
+{{ end }}

@@ -1,6 +1,6 @@
 import 'server-only';
 import { eq, sql } from 'drizzle-orm';
-import { db } from '@/lib/server/db';
+import { db, type Tx } from '@/lib/server/db';
 import { stripeEvents } from '@/lib/server/db/generated/schema';
 import { stripeErrorCode } from '@/lib/server/stripe';
 import { syncHostStripeAccount } from './handlers/v2-account';
@@ -17,7 +17,7 @@ export interface IncomingStripeEvent {
   payload: unknown;
 }
 
-export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type { Tx };
 export type StripeEventHandler = (event: IncomingStripeEvent, tx: Tx) => Promise<void>;
 export type DispatchResult = 'processed' | 'ignored' | 'duplicate' | 'failed';
 

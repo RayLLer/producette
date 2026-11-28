@@ -30,5 +30,17 @@
       "sent": "Si la cuenta necesita confirmación, te enviamos un correo nuevo. Ábrelo en este mismo navegador.",
       "wait": "Puedes pedir otro en {seconds} s"
     }
+  },
+  "Emails": {
+    "layout": {
+      "tagline": "Locaciones y servicios audiovisuales en Miami",
+      "footer": "Recibes este email por tu cuenta en Producette.",
+      "nonProduction": "Email de prueba enviado desde un entorno que no es producción."
+    },
+    "testEmail": {
+      "subject": "Prueba de envío de Producette",
+      "heading": "El envío de emails funciona",
+      "body": "Este email confirma que Producette puede enviar correos con Resend desde este entorno. No tienes que hacer nada."
+    }
   }
 }
