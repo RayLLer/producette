@@ -41,6 +41,7 @@ export type Database = {
     Tables: {
       accounts: {
         Row: {
+          active_mode: string
           anonymized_at: string | null
           created_at: string
           id: string
@@ -50,6 +51,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          active_mode?: string
           anonymized_at?: string | null
           created_at?: string
           id: string
@@ -59,6 +61,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          active_mode?: string
           anonymized_at?: string | null
           created_at?: string
           id?: string
