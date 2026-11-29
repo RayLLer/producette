@@ -139,7 +139,9 @@ export async function handleIdentityEvent(event: IncomingStripeEvent, tx: Tx): P
       .update(accounts)
       .set({ identityVerifiedAt: sql`coalesce(${accounts.identityVerifiedAt}, now())` })
       .where(eq(accounts.id, attempt.userId));
-    await notify(tx, { userId: attempt.userId, kind: 'identity-verified', link: '/account/verification' });
+    // Web + email, like a failed attempt (decision of 2026-11-29): the review can take minutes
+    // and the person may have left the page.
+    await notify(tx, { userId: attempt.userId, kind: 'identity-verified', link: '/account/verification', email: true });
   }
   if (status === 'requires_input') {
     // The person has to act: notify on the web and by email, once. Several failed tries in a

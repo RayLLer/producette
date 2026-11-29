@@ -82,13 +82,25 @@ describe('eventos de Stripe Identity', () => {
     ]);
   });
 
-  it('verified marca la cuenta como verificada', async () => {
+  it('verified marca la cuenta como verificada y avisa en la web y por email', async () => {
     await handleStripeEvent(
       identityEvent('identity.verification_session.verified', { id: sessionId, metadata: { user_id: userId } }),
     );
     expect(await attempt()).toMatchObject({ status: 'verified', last_error_code: null, verified: true });
     const account = await owner.query('select identity_verified_at from public.accounts where id = $1', [userId]);
     expect(account.rows[0].identity_verified_at).not.toBeNull();
+
+    const note = await owner.query(
+      `select id from public.notifications where user_id = $1 and kind = 'identity-verified' order by created_at desc limit 1`,
+      [userId],
+    );
+    const outbox = await owner.query('select status from public.email_outbox where dedupe_key = $1', [
+      `notification/${note.rows[0].id}`,
+    ]);
+    expect(outbox.rows[0]?.status).toBe('pending');
+    await owner.query(`update public.email_outbox set status = 'skipped', skip_reason = 'test' where dedupe_key = $1`, [
+      `notification/${note.rows[0].id}`,
+    ]);
   });
 
   it('un evento que llega tarde no baja de verificada', async () => {

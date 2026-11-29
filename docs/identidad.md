@@ -36,7 +36,7 @@ Producette guarda solo el **estado**, el **id de la sesión** y el **código del
 | --- | --- |
 | `processing` | "Estamos revisando" |
 | `requires_input` | Guarda el motivo y avisa en la campana **y por email**, porque la persona tiene que actuar |
-| `verified` | Marca `accounts.identity_verified_at`, muestra la insignia y avisa en la campana |
+| `verified` | Marca `accounts.identity_verified_at`, muestra la insignia y avisa en la campana **y por email** |
 | `canceled` | El próximo intento crea una sesión nueva |
 
 - Un intento verificado nunca baja de estado, aunque los eventos lleguen desordenados.
