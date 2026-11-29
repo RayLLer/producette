@@ -176,7 +176,9 @@
     "languages": {
       "es": "Español",
       "en": "English"
-    }
+    },
+    "myAccount": "Mi cuenta",
+    "myProfile": "Mi perfil"
   },
   "Footer": {
     "tagline": "Todo lo que necesitas para llevar tu idea a la realidad, con personas verificadas, contrato claro y Pago Protegido. Bilingüe, hecho para Miami.",
@@ -402,6 +404,69 @@
       "s4": {
         "title": "Verificación y revisión",
         "body": "Verificas tu identidad y tu cuenta bancaria, declaras que el espacio es tuyo o que tienes autorización, y el equipo de Producette aprueba el anuncio antes de publicarlo."
+      }
+    }
+  },
+  "Account": {
+    "meta": {
+      "home": "Mi cuenta · Producette",
+      "profile": "Mi perfil · Producette"
+    },
+    "tabs": {
+      "label": "Secciones de tu cuenta",
+      "home": "Inicio",
+      "profile": "Perfil"
+    },
+    "home": {
+      "hello": "Hola, {name}",
+      "memberSince": "Cliente desde {date}",
+      "nextTitle": "Lo que sigue",
+      "completeProfile": {
+        "title": "Completa tu perfil",
+        "body": "Los Hosts responden más rápido cuando saben quién eres.",
+        "cta": "Completar"
+      },
+      "identity": {
+        "title": "Verifica tu identidad",
+        "body": "Se pide una sola vez, antes de tu primer pago, de tu primer cobro o de enviar una cotización."
+      },
+      "payment": {
+        "title": "Método de pago",
+        "body": "Agregas tu tarjeta en tu primera reserva y queda guardada en Stripe."
+      },
+      "modes": {
+        "title": "Modo Cliente y Modo Host",
+        "client": "Cliente",
+        "host": "Host",
+        "active": "activo",
+        "inactive": "sin activar",
+        "body": "Una sola cuenta: tu identidad y tu Wallet se comparten.",
+        "activate": "Activar Modo Host"
+      }
+    },
+    "profile": {
+      "title": "Mi perfil",
+      "description": "Así te presentas a los Hosts.",
+      "basics": "Información básica",
+      "name": "Nombre visible",
+      "nameHint": "Máximo 60 caracteres.",
+      "bio": "Sobre ti",
+      "bioHint": "Los Hosts responden más rápido cuando saben quién eres. Máximo 500 caracteres.",
+      "bioCount": "{count} de 500",
+      "language": "Idioma",
+      "languageHint": "Lo usamos en la web y en los correos que te enviamos.",
+      "save": "Guardar cambios",
+      "saving": "Guardando…",
+      "saved": "Cambios guardados.",
+      "errors": {
+        "nameInvalid": "Escribe un nombre de 1 a 60 caracteres.",
+        "bioTooLong": "La presentación puede tener hasta 500 caracteres.",
+        "bioInvalid": "La presentación tiene caracteres que no se pueden guardar.",
+        "generic": "No pudimos guardar los cambios. Inténtalo de nuevo."
+      },
+      "privacy": {
+        "title": "Privacidad",
+        "body": "Un Host ve tu perfil (nombre, presentación, verificación de identidad, reviews e historial) solo cuando le envías una solicitud. No hay un listado público de clientes y tu email nunca se muestra. Antes del contrato, el chat bloquea teléfonos, emails y redes."
       }
     }
   }
