@@ -419,7 +419,8 @@
     "tabs": {
       "label": "Account sections",
       "home": "Home",
-      "profile": "Profile"
+      "profile": "Profile",
+      "verification": "Verification"
     },
     "home": {
       "hello": "Hi, {name}",
@@ -432,7 +433,9 @@
       },
       "identity": {
         "title": "Verify your identity",
-        "body": "It is asked only once, before your first payment, your first payout or sending a quote."
+        "body": "It is asked only once, before your first payment, your first payout or sending a quote.",
+        "verified": "Your identity is verified.",
+        "cta": "Verify"
       },
       "payment": {
         "title": "Payment method",
@@ -489,7 +492,50 @@
       "test": {
         "title": "Test notification",
         "body": "If you see this notice, the notifications center works."
+      },
+      "identity-verified": {
+        "title": "Your identity is verified",
+        "body": "You can now pay, get paid, publish and send quotes on Producette."
+      },
+      "identity-needs-input": {
+        "title": "Your identity verification needs another try",
+        "body": "Stripe could not complete it. Go to Producette and try again; it takes a few minutes."
       }
     }
+  },
+  "Identity": {
+    "meta": {
+      "title": "Identity verification · Producette"
+    },
+    "title": "Identity verification",
+    "intro": "We ask for it only once, before your first payment, your first payout, publishing or sending a quote.",
+    "needTitle": "What you need",
+    "need": {
+      "document": "Your valid driver’s license, national ID or passport.",
+      "camera": "A phone or computer with a camera: you photograph the document and take a selfie on the spot.",
+      "time": "About 2 minutes."
+    },
+    "privacy": "Stripe performs the verification. Producette does not keep the images of your document or your selfie: we only know whether you are verified.",
+    "start": "Verify my identity",
+    "starting": "Opening Stripe…",
+    "retry": "Try again",
+    "verifiedTitle": "Your identity is verified",
+    "verifiedOn": "Verified on {date}.",
+    "processingTitle": "We are reviewing your verification",
+    "processingBody": "Stripe is reviewing your details. It usually takes a few minutes; we will let you know when it is done.",
+    "needsInputTitle": "Let’s try again",
+    "errors": {
+      "documentExpired": "The document is expired. Use a valid one.",
+      "documentType": "We could not accept that document. Use your driver’s license, national ID or passport.",
+      "selfie": "The selfie did not match the document photo or was not clear. Find good light and look at the camera.",
+      "device": "Your device is not supported. Try a phone with a camera.",
+      "declined": "You did not give permission to verify. Without verification you cannot pay or get paid.",
+      "abandoned": "The verification was not finished. You can pick it up whenever you want.",
+      "underage": "Producette is only for people 18 or older.",
+      "generic": "We could not verify your identity. Please try again."
+    },
+    "startError": "We could not open the verification. Please try again in a few minutes.",
+    "badge": "Identity verified",
+    "unverified": "Identity not verified"
   }
 }

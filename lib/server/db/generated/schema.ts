@@ -76,6 +76,7 @@ export const accounts = pgTable("accounts", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	activeMode: text("active_mode").default('client').notNull(),
+	identityVerifiedAt: timestamp("identity_verified_at", { withTimezone: true, mode: 'string' }),
 }, (table) => [
 	index("accounts_referred_by_host_id_idx").using("btree", table.referredByHostId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
@@ -290,6 +291,27 @@ export const legalAcceptances = pgTable("legal_acceptances", {
 	check("legal_acceptances_document_check", sql`document = ANY (ARRAY['terms'::text, 'privacy'::text, 'adult'::text])`),
 	check("legal_acceptances_user_agent_check", sql`length(user_agent) <= 512`),
 	check("legal_acceptances_version_check", sql`(length(version) >= 1) AND (length(version) <= 40)`),
+]);
+
+export const identityVerifications = pgTable("identity_verifications", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	stripeSessionId: text("stripe_session_id"),
+	status: text().default('created').notNull(),
+	lastErrorCode: text("last_error_code"),
+	verifiedAt: timestamp("verified_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("identity_verifications_user_id_idx").using("btree", table.userId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [accounts.id],
+			name: "identity_verifications_user_id_fkey"
+		}).onDelete("restrict"),
+	unique("identity_verifications_stripe_session_id_key").on(table.stripeSessionId),
+	check("identity_verifications_check", sql`(status = 'verified'::text) = (verified_at IS NOT NULL)`),
+	check("identity_verifications_status_check", sql`status = ANY (ARRAY['created'::text, 'requires_input'::text, 'processing'::text, 'verified'::text, 'canceled'::text])`),
 ]);
 
 export const notifications = pgTable("notifications", {

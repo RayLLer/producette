@@ -7,6 +7,10 @@
 export const NOTIFICATION_KINDS = [
   /** Infrastructure check (npm run notify:test, outside production). */
   'test',
+  /** N2: Stripe Identity verified the person (web only). */
+  'identity-verified',
+  /** N2: Stripe Identity needs a new attempt (web + email: the person has to act). */
+  'identity-needs-input',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

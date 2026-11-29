@@ -45,6 +45,7 @@ export type Database = {
           anonymized_at: string | null
           created_at: string
           id: string
+          identity_verified_at: string | null
           preferred_locale: string
           referred_by_host_id: string | null
           stripe_customer_id: string | null
@@ -55,6 +56,7 @@ export type Database = {
           anonymized_at?: string | null
           created_at?: string
           id: string
+          identity_verified_at?: string | null
           preferred_locale?: string
           referred_by_host_id?: string | null
           stripe_customer_id?: string | null
@@ -65,6 +67,7 @@ export type Database = {
           anonymized_at?: string | null
           created_at?: string
           id?: string
+          identity_verified_at?: string | null
           preferred_locale?: string
           referred_by_host_id?: string | null
           stripe_customer_id?: string | null
@@ -260,6 +263,47 @@ export type Database = {
             foreignKeyName: "host_stripe_accounts_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      identity_verifications: {
+        Row: {
+          created_at: string
+          id: string
+          last_error_code: string | null
+          status: string
+          stripe_session_id: string | null
+          updated_at: string
+          user_id: string
+          verified_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          last_error_code?: string | null
+          status?: string
+          stripe_session_id?: string | null
+          updated_at?: string
+          user_id: string
+          verified_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_error_code?: string | null
+          status?: string
+          stripe_session_id?: string | null
+          updated_at?: string
+          user_id?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "identity_verifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "accounts"
             referencedColumns: ["id"]
           },

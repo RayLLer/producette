@@ -422,3 +422,5 @@ Estas decisiones completan o precisan el alcance. Si algún texto anterior parec
 - **Modo Host sin activar** (28 de noviembre): mientras una cuenta no tiene perfil Host, el lado "Host" del selector y el menú llevan a "Publica tu espacio", que explica cómo activarlo.
 - **Formato de montos** (28 de noviembre): en los dos idiomas, los dólares se escriben como en EE. UU. ("$3,570.00").
 - **Cerrar sesión** (28 de noviembre): cierra la sesión solo en el navegador donde se pulsa, no en los demás dispositivos de la persona.
+- **Verificación de identidad** (29 de noviembre): Stripe Identity pide documento (licencia de conducir, documento nacional o pasaporte), selfie y captura en vivo con la cámara, igual para Clientes y Hosts. No se pide el número del Seguro Social, para no dejar fuera a quien no lo tiene. Producette solo guarda el estado y el id de la verificación, nunca las imágenes.
+- **Enlace propio del Host** (29 de noviembre): vale 30 días entre el clic y el registro; si la persona abre enlaces de varios Hosts, gana el último. El enlace lleva directo al registro con el aviso "Te invitó {Host}".

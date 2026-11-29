@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 const TABS = [
   { href: '/account', key: 'home' },
   { href: '/account/profile', key: 'profile' },
+  { href: '/account/verification', key: 'verification' },
 ] as const;
 
 // Side tabs from 900 px; a row that scrolls inside its own box below that (prototype).

@@ -4,6 +4,7 @@ import { db, type Tx } from '@/lib/server/db';
 import { stripeEvents } from '@/lib/server/db/generated/schema';
 import { stripeErrorCode } from '@/lib/server/stripe';
 import { syncHostStripeAccount } from './handlers/v2-account';
+import { handleIdentityEvent } from '@/lib/server/identity';
 
 export type StripeEventSource = 'platform' | 'connect' | 'v2';
 
@@ -25,6 +26,11 @@ export type DispatchResult = 'processed' | 'ignored' | 'duplicate' | 'failed';
 export const STRIPE_EVENT_HANDLERS: Readonly<Record<string, StripeEventHandler>> = {
   'v2.core.account[requirements].updated': syncHostStripeAccount,
   'v2.core.account[configuration.recipient].capability_status_updated': syncHostStripeAccount,
+  // Stripe Identity (N2, lib/server/identity.ts).
+  'identity.verification_session.processing': handleIdentityEvent,
+  'identity.verification_session.requires_input': handleIdentityEvent,
+  'identity.verification_session.verified': handleIdentityEvent,
+  'identity.verification_session.canceled': handleIdentityEvent,
 };
 
 /**

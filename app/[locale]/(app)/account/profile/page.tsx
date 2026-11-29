@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { requireOnboardedUser } from '@/lib/server/onboarding';
 import { getMyAccount } from '@/lib/server/profile';
+import { getIdentityState } from '@/lib/server/identity';
+import { IdentityBadge } from '@/components/site/identity-badge';
 import { ProfileForm } from './profile-form';
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ saved?: string }> };
@@ -18,7 +20,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
   const viewer = await requireOnboardedUser();
-  const account = await getMyAccount(viewer);
+  const [account, identity] = await Promise.all([getMyAccount(viewer), getIdentityState(viewer.id)]);
   const t = await getTranslations('Account.profile');
   const justSaved = (await searchParams).saved === '1';
 
@@ -27,6 +29,9 @@ export default async function ProfilePage({ params, searchParams }: Props) {
       <header>
         <h1 className="text-2xl font-bold tablet:text-3xl">{t('title')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t('description')}</p>
+        <div className="mt-3">
+          <IdentityBadge verified={identity.verified} />
+        </div>
       </header>
 
       <ProfileForm
