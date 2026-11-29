@@ -4,6 +4,7 @@
 // SEED_PASSWORD (shared known password for test users).
 import { createClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
+import { LEGAL_VERSIONS } from '../lib/domain/onboarding';
 
 try {
   process.loadEnvFile('.env.local');
@@ -97,6 +98,19 @@ async function main() {
        on conflict (user_id) do nothing`,
       [users.admin, users.soporte1, users.finanzas1],
     );
+
+    // Test users accept the legal versions in force so they skip the onboarding (N1).
+    // Patricia (SEED_ADMIN_EMAIL) is a real person: she accepts them herself.
+    // legal_acceptances is insert-only; re-run the seed after bumping LEGAL_VERSIONS.
+    const testUsers = [users.cliente1, users.cliente2, users.host1, users.fundador1, users.soporte1, users.finanzas1];
+    for (const [document, version] of Object.entries(LEGAL_VERSIONS)) {
+      await pg.query(
+        `insert into public.legal_acceptances (user_id, document, version, user_agent)
+         select unnest($1::uuid[]), $2, $3, 'seed'
+         on conflict (user_id, document, version) do nothing`,
+        [testUsers, document, version],
+      );
+    }
 
     await pg.query(
       `insert into public.fee_settings (provider_bps, client_bps, founder_bps, referral_bps, created_by)

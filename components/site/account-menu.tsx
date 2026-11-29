@@ -62,6 +62,18 @@ export function AccountMenu({
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
 
+        {!inHostMode && (
+          <>
+            <DropdownMenuItem asChild className="min-h-11">
+              <Link href="/account">{t('myAccount')}</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-11">
+              <Link href="/account/profile">{t('myProfile')}</Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
+
         {inHostMode ? (
           <DropdownMenuItem className="min-h-11" onSelect={() => changeMode('client')}>
             {t('switchToClient')}

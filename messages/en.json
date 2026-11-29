@@ -176,7 +176,9 @@
     "languages": {
       "es": "Español",
       "en": "English"
-    }
+    },
+    "myAccount": "My account",
+    "myProfile": "My profile"
   },
   "Footer": {
     "tagline": "Everything you need to turn your idea into reality, with verified people, a clear contract and Protected Payment. Bilingual, made for Miami.",
@@ -402,6 +404,69 @@
       "s4": {
         "title": "Verification and review",
         "body": "You verify your identity and your bank account, declare that the space is yours or that you are authorized, and the Producette team approves the listing before it goes live."
+      }
+    }
+  },
+  "Account": {
+    "meta": {
+      "home": "My account · Producette",
+      "profile": "My profile · Producette"
+    },
+    "tabs": {
+      "label": "Account sections",
+      "home": "Home",
+      "profile": "Profile"
+    },
+    "home": {
+      "hello": "Hi, {name}",
+      "memberSince": "Client since {date}",
+      "nextTitle": "What’s next",
+      "completeProfile": {
+        "title": "Complete your profile",
+        "body": "Hosts answer faster when they know who you are.",
+        "cta": "Complete"
+      },
+      "identity": {
+        "title": "Verify your identity",
+        "body": "It is asked only once, before your first payment, your first payout or sending a quote."
+      },
+      "payment": {
+        "title": "Payment method",
+        "body": "You add your card on your first booking and it is saved in Stripe."
+      },
+      "modes": {
+        "title": "Client mode and Host mode",
+        "client": "Client",
+        "host": "Host",
+        "active": "active",
+        "inactive": "not active",
+        "body": "One account: your identity and your Wallet are shared.",
+        "activate": "Become a Host"
+      }
+    },
+    "profile": {
+      "title": "My profile",
+      "description": "This is how you introduce yourself to Hosts.",
+      "basics": "Basic information",
+      "name": "Display name",
+      "nameHint": "60 characters at most.",
+      "bio": "About you",
+      "bioHint": "Hosts answer faster when they know who you are. 500 characters at most.",
+      "bioCount": "{count} of 500",
+      "language": "Language",
+      "languageHint": "We use it on the website and in the emails we send you.",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "saved": "Changes saved.",
+      "errors": {
+        "nameInvalid": "Enter a name between 1 and 60 characters.",
+        "bioTooLong": "Your introduction can have up to 500 characters.",
+        "bioInvalid": "Your introduction has characters that cannot be saved.",
+        "generic": "We could not save your changes. Please try again."
+      },
+      "privacy": {
+        "title": "Privacy",
+        "body": "A Host sees your profile (name, introduction, identity verification, reviews and history) only when you send them a request. There is no public list of clients and your email is never shown. Before the contract, the chat blocks phone numbers, emails and social handles."
       }
     }
   }

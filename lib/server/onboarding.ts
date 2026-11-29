@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { isIP } from 'node:net';
 import { and, eq } from 'drizzle-orm';
 import { redirect } from 'next/navigation';
@@ -21,19 +22,19 @@ export interface OnboardingState {
   complete: boolean;
 }
 
-export async function getOnboardingState(userId: string): Promise<OnboardingState> {
-  const [account] = await db
-    .select({ locale: accounts.preferredLocale })
-    .from(accounts)
-    .where(eq(accounts.id, userId));
-  const accepted = await db
-    .select({ document: legalAcceptances.document, version: legalAcceptances.version })
-    .from(legalAcceptances)
-    .where(eq(legalAcceptances.userId, userId));
-  const [profile] = await db
-    .select({ displayName: profiles.displayName })
-    .from(profiles)
-    .where(and(eq(profiles.userId, userId), eq(profiles.segment, 'client')));
+// Read once per request (layout, page and action may all ask) and in parallel.
+export const getOnboardingState = cache(async (userId: string): Promise<OnboardingState> => {
+  const [[account], accepted, [profile]] = await Promise.all([
+    db.select({ locale: accounts.preferredLocale }).from(accounts).where(eq(accounts.id, userId)),
+    db
+      .select({ document: legalAcceptances.document, version: legalAcceptances.version })
+      .from(legalAcceptances)
+      .where(eq(legalAcceptances.userId, userId)),
+    db
+      .select({ displayName: profiles.displayName })
+      .from(profiles)
+      .where(and(eq(profiles.userId, userId), eq(profiles.segment, 'client'))),
+  ]);
 
   const missing = missingAcceptances(accepted);
   const displayName = profile?.displayName ?? null;
@@ -43,7 +44,7 @@ export async function getOnboardingState(userId: string): Promise<OnboardingStat
     locale: account?.locale === 'en' ? 'en' : 'es',
     complete: missing.length === 0 && normalizeDisplayName(displayName) !== null,
   };
-}
+});
 
 /**
  * Records the accepted documents (the versions in force) and the Client display name in one

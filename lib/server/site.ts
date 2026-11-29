@@ -42,14 +42,13 @@ export interface HeaderAccount {
 }
 
 export async function getHeaderAccount(viewer: Viewer): Promise<HeaderAccount> {
-  const [account] = await db
-    .select({ activeMode: accounts.activeMode })
-    .from(accounts)
-    .where(eq(accounts.id, viewer.id));
-  const rows = await db
-    .select({ segment: profiles.segment, displayName: profiles.displayName })
-    .from(profiles)
-    .where(eq(profiles.userId, viewer.id));
+  const [[account], rows] = await Promise.all([
+    db.select({ activeMode: accounts.activeMode }).from(accounts).where(eq(accounts.id, viewer.id)),
+    db
+      .select({ segment: profiles.segment, displayName: profiles.displayName })
+      .from(profiles)
+      .where(eq(profiles.userId, viewer.id)),
+  ]);
 
   const hasHostProfile = rows.some((r) => r.segment === 'host');
   const displayName = rows.find((r) => r.segment === 'client')?.displayName ?? null;
