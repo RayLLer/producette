@@ -182,7 +182,8 @@
       "en": "English"
     },
     "myAccount": "Mi cuenta",
-    "myProfile": "Mi perfil"
+    "myProfile": "Mi perfil",
+    "hostPanel": "Panel del Host"
   },
   "Footer": {
     "tagline": "Todo lo que necesitas para llevar tu idea a la realidad, con personas verificadas, contrato claro y Pago Protegido. Bilingüe, hecho para Miami.",
@@ -365,7 +366,10 @@
     "title": "Gana con tu espacio en Miami, con contrato y Pago Protegido",
     "intro": "Publica gratis. Cobras el {hostShare}% de cada reserva, el cliente paga antes de llegar y el dinero se libera cuando confirma que el trabajo está hecho.",
     "activate": "Activar Modo Host",
-    "activateSoon": "Muy pronto podrás activar el Modo Host desde aquí.",
+    "activating": "Activando…",
+    "activateError": "No pudimos activar el Modo Host. Inténtalo de nuevo.",
+    "activateHint": "Activarlo es gratis. Después configuras tus cobros con Stripe.",
+    "goToPanel": "Ir a mi Panel del Host",
     "signUpToPublish": "Crear cuenta para publicar",
     "seePricing": "Ver tarifas",
     "earnings": {
@@ -500,6 +504,14 @@
       "identity-needs-input": {
         "title": "Hay que repetir tu verificación de identidad",
         "body": "Stripe no pudo completarla. Entra a Producette e inténtalo de nuevo; toma unos minutos."
+      },
+      "host-payouts-ready": {
+        "title": "Tu cuenta de cobro está lista",
+        "body": "Stripe habilitó tu cuenta. Ya puedes recibir el dinero de tus reservas en Producette."
+      },
+      "host-payouts-action-needed": {
+        "title": "Stripe necesita más datos para tus cobros",
+        "body": "Entra a tu Panel del Host y completa lo que falta para seguir recibiendo pagos."
       }
     }
   },
@@ -537,5 +549,41 @@
     "startError": "No pudimos abrir la verificación. Inténtalo de nuevo en unos minutos.",
     "badge": "Identidad verificada",
     "unverified": "Identidad sin verificar"
+  },
+  "HostPanel": {
+    "meta": {
+      "title": "Panel del Host · Producette"
+    },
+    "title": "Panel del Host",
+    "intro": "Completa estos pasos para recibir reservas y cobrar en Producette.",
+    "stepsLabel": "Pasos para empezar",
+    "done": "Hecho",
+    "pending": "Pendiente",
+    "soon": "Muy pronto",
+    "identity": {
+      "title": "Verifica tu identidad",
+      "body": "Stripe confirma que eres quien dices ser, una sola vez por persona.",
+      "doneBody": "Tu identidad está verificada.",
+      "action": "Verificar mi identidad"
+    },
+    "payouts": {
+      "title": "Configura tus cobros",
+      "not_started": "Stripe te pide tus datos y tu cuenta bancaria para enviarte el dinero de cada reserva.",
+      "in_progress": "Stripe está revisando tus datos o falta terminar el formulario.",
+      "action_needed": "Stripe necesita más datos para enviarte pagos.",
+      "ready": "Tu cuenta de cobro está lista para recibir pagos.",
+      "rejected": "Stripe no pudo habilitar tu cuenta de cobro. Escríbenos para ayudarte.",
+      "start": "Configurar cobros",
+      "continue": "Continuar en Stripe",
+      "complete": "Completar datos en Stripe",
+      "dashboard": "Abrir mi panel de Stripe",
+      "starting": "Abriendo Stripe…",
+      "startError": "No pudimos abrir Stripe. Inténtalo de nuevo en unos minutos.",
+      "returned": "Volviste de Stripe. Si terminaste, tu cuenta puede tardar unos minutos en quedar lista."
+    },
+    "listings": {
+      "title": "Publica tu espacio o servicio",
+      "body": "Podrás crear publicaciones en cuanto esté lista esta sección."
+    }
   }
 }

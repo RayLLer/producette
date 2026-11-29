@@ -16,7 +16,7 @@ import { switchMode } from '@/app/[locale]/mode-actions';
 import type { HeaderAccount } from '@/lib/server/site';
 
 // Avatar menu. Account pages of each mode (alcance 415) join as they are built: "Mi cuenta"
-// and "Mi perfil" in N1, the Host panel in N2, and so on. Below 900 px it also carries the
+// and "Mi perfil" in N1, "Panel del Host" in N2, and so on. Below 900 px it also carries the
 // public links, and below 600 px the mode switch.
 export function AccountMenu({
   account,
@@ -69,6 +69,15 @@ export function AccountMenu({
             </DropdownMenuItem>
             <DropdownMenuItem asChild className="min-h-11">
               <Link href="/account/profile">{t('myProfile')}</Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
+
+        {inHostMode && (
+          <>
+            <DropdownMenuItem asChild className="min-h-11">
+              <Link href="/host">{t('hostPanel')}</Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
