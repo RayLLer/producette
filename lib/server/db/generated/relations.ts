@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { usersInAuth, accounts, profiles, feeSettings, panelUsers, auditLog, hostStripeAccounts, emailOutbox, legalAcceptances, notifications } from "./schema";
+import { usersInAuth, accounts, profiles, feeSettings, panelUsers, auditLog, hostStripeAccounts, emailOutbox, legalAcceptances, identityVerifications, notifications } from "./schema";
 
 export const accountsRelations = relations(accounts, ({one, many}) => ({
 	usersInAuth: one(usersInAuth, {
@@ -21,6 +21,7 @@ export const accountsRelations = relations(accounts, ({one, many}) => ({
 	hostStripeAccounts: many(hostStripeAccounts),
 	emailOutboxes: many(emailOutbox),
 	legalAcceptances: many(legalAcceptances),
+	identityVerifications: many(identityVerifications),
 	notifications: many(notifications),
 }));
 
@@ -73,6 +74,13 @@ export const emailOutboxRelations = relations(emailOutbox, ({one}) => ({
 export const legalAcceptancesRelations = relations(legalAcceptances, ({one}) => ({
 	account: one(accounts, {
 		fields: [legalAcceptances.userId],
+		references: [accounts.id]
+	}),
+}));
+
+export const identityVerificationsRelations = relations(identityVerifications, ({one}) => ({
+	account: one(accounts, {
+		fields: [identityVerifications.userId],
 		references: [accounts.id]
 	}),
 }));

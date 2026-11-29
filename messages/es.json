@@ -419,7 +419,8 @@
     "tabs": {
       "label": "Secciones de tu cuenta",
       "home": "Inicio",
-      "profile": "Perfil"
+      "profile": "Perfil",
+      "verification": "Verificación"
     },
     "home": {
       "hello": "Hola, {name}",
@@ -432,7 +433,9 @@
       },
       "identity": {
         "title": "Verifica tu identidad",
-        "body": "Se pide una sola vez, antes de tu primer pago, de tu primer cobro o de enviar una cotización."
+        "body": "Se pide una sola vez, antes de tu primer pago, de tu primer cobro o de enviar una cotización.",
+        "verified": "Tu identidad está verificada.",
+        "cta": "Verificar"
       },
       "payment": {
         "title": "Método de pago",
@@ -489,7 +492,50 @@
       "test": {
         "title": "Notificación de prueba",
         "body": "Si ves este aviso, el centro de notificaciones funciona."
+      },
+      "identity-verified": {
+        "title": "Tu identidad está verificada",
+        "body": "Ya puedes pagar, cobrar, publicar y enviar cotizaciones en Producette."
+      },
+      "identity-needs-input": {
+        "title": "Hay que repetir tu verificación de identidad",
+        "body": "Stripe no pudo completarla. Entra a Producette e inténtalo de nuevo; toma unos minutos."
       }
     }
+  },
+  "Identity": {
+    "meta": {
+      "title": "Verificación de identidad · Producette"
+    },
+    "title": "Verificación de identidad",
+    "intro": "La pedimos una sola vez, antes de tu primer pago, de tu primer cobro, de publicar o de enviar una cotización.",
+    "needTitle": "Qué necesitas",
+    "need": {
+      "document": "Tu licencia de conducir, documento nacional o pasaporte, vigente.",
+      "camera": "Un teléfono o una computadora con cámara: fotografías el documento y te tomas una selfie en el momento.",
+      "time": "Unos 2 minutos."
+    },
+    "privacy": "La verificación la hace Stripe. Producette no guarda las imágenes de tu documento ni tu selfie: solo sabemos si quedaste verificado.",
+    "start": "Verificar mi identidad",
+    "starting": "Abriendo Stripe…",
+    "retry": "Intentarlo de nuevo",
+    "verifiedTitle": "Tu identidad está verificada",
+    "verifiedOn": "Verificada el {date}.",
+    "processingTitle": "Estamos revisando tu verificación",
+    "processingBody": "Stripe está revisando tus datos. Suele tardar unos minutos; te avisamos cuando termine.",
+    "needsInputTitle": "Hay que intentarlo de nuevo",
+    "errors": {
+      "documentExpired": "El documento está vencido. Usa uno vigente.",
+      "documentType": "No pudimos aceptar ese documento. Usa tu licencia de conducir, documento nacional o pasaporte.",
+      "selfie": "La selfie no coincidió con la foto del documento o no se vio bien. Busca buena luz y mira a la cámara.",
+      "device": "Tu dispositivo no es compatible. Prueba con un teléfono con cámara.",
+      "declined": "No diste permiso para verificar. Sin la verificación no puedes pagar ni cobrar.",
+      "abandoned": "La verificación no se terminó. Puedes retomarla cuando quieras.",
+      "underage": "Producette es solo para mayores de 18 años.",
+      "generic": "No pudimos verificar tu identidad. Inténtalo de nuevo."
+    },
+    "startError": "No pudimos abrir la verificación. Inténtalo de nuevo en unos minutos.",
+    "badge": "Identidad verificada",
+    "unverified": "Identidad sin verificar"
   }
 }

@@ -3,6 +3,8 @@ import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/serve
 import { Link } from '@/i18n/navigation';
 import { requireOnboardedUser } from '@/lib/server/onboarding';
 import { getMyAccount } from '@/lib/server/profile';
+import { getIdentityState } from '@/lib/server/identity';
+import { IdentityBadge } from '@/components/site/identity-badge';
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -18,7 +20,7 @@ export default async function AccountHomePage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
   const viewer = await requireOnboardedUser();
-  const account = await getMyAccount(viewer);
+  const [account, identity] = await Promise.all([getMyAccount(viewer), getIdentityState(viewer.id)]);
   const t = await getTranslations('Account.home');
   const format = await getFormatter();
   const firstName = (account.displayName ?? '').split(' ')[0] || '';
@@ -48,10 +50,25 @@ export default async function AccountHomePage({ params }: Props) {
               </Link>
             </li>
           )}
-          <li className="rounded-lg border bg-card p-4">
-            <p className="font-medium">{t('identity.title')}</p>
-            <p className="text-sm text-muted-foreground">{t('identity.body')}</p>
-          </li>
+          {identity.verified ? (
+            <li className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-4">
+              <IdentityBadge verified />
+              <p className="text-sm text-muted-foreground">{t('identity.verified')}</p>
+            </li>
+          ) : (
+            <li className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-4">
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">{t('identity.title')}</p>
+                <p className="text-sm text-muted-foreground">{t('identity.body')}</p>
+              </div>
+              <Link
+                href="/account/verification"
+                className="inline-flex h-11 items-center rounded-md bg-secondary px-4 text-sm font-medium text-secondary-foreground"
+              >
+                {t('identity.cta')}
+              </Link>
+            </li>
+          )}
           <li className="rounded-lg border bg-card p-4">
             <p className="font-medium">{t('payment.title')}</p>
             <p className="text-sm text-muted-foreground">{t('payment.body')}</p>
