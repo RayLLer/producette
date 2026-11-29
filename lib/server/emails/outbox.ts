@@ -109,7 +109,7 @@ async function deliver(
 
   const locale: EmailLocale = recipient.locale === 'en' ? 'en' : 'es';
   const { subject, react } = render(
-    { locale, nonProduction: appEnv !== 'production' },
+    { locale, nonProduction: appEnv !== 'production', siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000' },
     (row.props ?? {}) as Record<string, unknown>,
   );
 

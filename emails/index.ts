@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import type { EmailLocale } from '@/lib/domain/email-rules';
 import { testEmail } from './test-email';
+import { notificationEmail } from './notification-email';
 
 export interface RenderedEmail {
   subject: string;
@@ -10,6 +11,8 @@ export interface RenderedEmail {
 interface RenderContext {
   locale: EmailLocale;
   nonProduction: boolean;
+  /** NEXT_PUBLIC_SITE_URL of the environment, for links back to the site. */
+  siteUrl: string;
 }
 
 /**
@@ -19,4 +22,5 @@ interface RenderContext {
  */
 export const EMAIL_TEMPLATES: Record<string, (ctx: RenderContext, props: Record<string, unknown>) => RenderedEmail> = {
   test: (ctx) => testEmail(ctx.locale, { nonProduction: ctx.nonProduction }),
+  notification: (ctx, props) => notificationEmail(ctx, props),
 };

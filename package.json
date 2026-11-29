@@ -23,7 +23,8 @@
     "prepare": "npx simple-git-hooks",
     "db:pull": "node scripts/drizzle-pull.mjs",
     "email:test": "node scripts/email-test.mjs",
-    "sentry:test": "node scripts/sweep.mjs --path /api/internal/sentry-test"
+    "sentry:test": "node scripts/sweep.mjs --path /api/internal/sentry-test",
+    "notify:test": "node scripts/notify-test.mjs"
   },
   "simple-git-hooks": {
     "pre-push": "while read l s r v; do case \"$r\" in refs/heads/main) echo 'Push to main blocked — use a feat/* branch and PR.' >&2; exit 1;; esac; done"
