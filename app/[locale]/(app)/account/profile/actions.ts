@@ -2,6 +2,7 @@
 
 import { z } from 'zod';
 import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
 import { getLocale } from 'next-intl/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireOnboardedUser } from '@/lib/server/onboarding';
@@ -42,6 +43,9 @@ export async function saveProfile(_prev: ProfileResult | null, formData: FormDat
 
   // The Auth emails read the language from the user metadata: keep it in sync on every save.
   await (await createClient()).auth.updateUser({ data: { locale: parsed.data.locale } });
+
+  // The bar (layout) shows the name and initials: refresh it too.
+  revalidatePath(`/${parsed.data.locale}`, 'layout');
 
   // Choosing another language also switches the interface.
   if (parsed.data.locale !== (await getLocale())) {

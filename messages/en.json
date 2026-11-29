@@ -105,6 +105,10 @@
       "subject": "Producette email test",
       "heading": "Email sending works",
       "body": "This email confirms that Producette can send emails with Resend from this environment. You do not need to do anything."
+    },
+    "notification": {
+      "cta": "View on Producette",
+      "reason": "We are emailing you because this notice matters for your account."
     }
   },
   "Onboarding": {
@@ -467,6 +471,24 @@
       "privacy": {
         "title": "Privacy",
         "body": "A Host sees your profile (name, introduction, identity verification, reviews and history) only when you send them a request. There is no public list of clients and your email is never shown. Before the contract, the chat blocks phone numbers, emails and social handles."
+      }
+    }
+  },
+  "Notifications": {
+    "meta": {
+      "title": "Notifications · Producette"
+    },
+    "title": "Notifications",
+    "empty": "You have no notifications.",
+    "markAllRead": "Mark all as read",
+    "unread": "Unread",
+    "open": "Open",
+    "bell": "Notifications",
+    "bellUnread": "Notifications, {count} unread",
+    "kinds": {
+      "test": {
+        "title": "Test notification",
+        "body": "If you see this notice, the notifications center works."
       }
     }
   }

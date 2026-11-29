@@ -4,6 +4,7 @@ import { Link } from '@/i18n/navigation';
 import { getViewer } from '@/lib/server/auth';
 import { getHeaderAccount } from '@/lib/server/site';
 import { AccountMenu } from './account-menu';
+import { NotificationBell } from './notification-bell';
 import { LocaleSwitcher } from './locale-switcher';
 import { ModeSwitch } from './mode-switch';
 import { PublicMenu } from './public-menu';
@@ -51,6 +52,7 @@ export async function SiteHeader() {
                 hasHostProfile={account.hasHostProfile}
                 labels={{ group: t('modeSwitch'), client: t('client'), host: t('host') }}
               />
+              <NotificationBell viewer={viewer!} />
               <AccountMenu account={account} links={links} />
             </>
           ) : (

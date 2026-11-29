@@ -291,3 +291,23 @@ export const legalAcceptances = pgTable("legal_acceptances", {
 	check("legal_acceptances_user_agent_check", sql`length(user_agent) <= 512`),
 	check("legal_acceptances_version_check", sql`(length(version) >= 1) AND (length(version) <= 40)`),
 ]);
+
+export const notifications = pgTable("notifications", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	kind: text().notNull(),
+	params: jsonb().default({}).notNull(),
+	link: text(),
+	readAt: timestamp("read_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("notifications_unread_idx").using("btree", table.userId.asc().nullsLast().op("uuid_ops")).where(sql`(read_at IS NULL)`),
+	index("notifications_user_created_idx").using("btree", table.userId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [accounts.id],
+			name: "notifications_user_id_fkey"
+		}).onDelete("restrict"),
+	check("notifications_kind_check", sql`(length(kind) >= 1) AND (length(kind) <= 60)`),
+	check("notifications_link_check", sql`(link ~~ '/%'::text) AND (length(link) <= 300)`),
+]);

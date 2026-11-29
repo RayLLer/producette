@@ -1,0 +1,35 @@
+/**
+ * Notifications center (alcance 176-178; docs/notificaciones.md). A notification stores its
+ * kind and parameters, never a finished text: the text comes from messages/*.json
+ * (Notifications.kinds.<kind>) in the language of whoever reads it. Each stage registers
+ * its kinds here (request received, quote sent, payment confirmed, …).
+ */
+export const NOTIFICATION_KINDS = [
+  /** Infrastructure check (npm run notify:test, outside production). */
+  'test',
+] as const;
+
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+export function isNotificationKind(value: unknown): value is NotificationKind {
+  return typeof value === 'string' && (NOTIFICATION_KINDS as readonly string[]).includes(value);
+}
+
+const MAX_LINK = 300;
+
+/**
+ * Where a notification leads: an internal path WITHOUT locale (the interface adds it), so the
+ * same notification works in Spanish and English. Anything else is rejected.
+ */
+export function notificationLink(link: string | null | undefined): string | null {
+  if (!link || link.length > MAX_LINK) return null;
+  if (!link.startsWith('/') || link.startsWith('//') || link.startsWith('/\\')) return null;
+  const withoutLocale = link.replace(/^\/(es|en)(?=\/|$)/, '');
+  return withoutLocale === '' ? '/' : withoutLocale;
+}
+
+/** Text of the bell badge: hidden at 0, "9+" from 10. */
+export function unreadBadge(count: number): string | null {
+  if (count <= 0) return null;
+  return count > 9 ? '9+' : String(count);
+}
