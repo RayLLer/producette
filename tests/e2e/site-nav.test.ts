@@ -78,7 +78,7 @@ test.describe('barra con sesión', () => {
       await modes.getByRole('link', { name: 'Host' }).click();
     }
     await expect(page).toHaveURL(/\/es\/become-a-host$/, { timeout: 20_000 });
-    await expect(page.getByRole('button', { name: 'Activar Modo Host' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Activar Modo Host' })).toBeEnabled(); // not clicked: it would make cliente a Host
 
     await page.waitForLoadState('networkidle');
     await page.getByRole('button', { name: 'Menú de cuenta' }).click();

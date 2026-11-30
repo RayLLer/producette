@@ -7,6 +7,8 @@ import { countFounders, getCurrentFeeSettings } from '@/lib/server/site';
 import { getViewer } from '@/lib/server/auth';
 import { PageIntro, StepList } from '@/components/site/content';
 import { EarningsCalculator } from '@/components/site/fee-calculators';
+import { ActivateHostButton } from '@/components/site/activate-host-button';
+import { getHostState } from '@/lib/server/host';
 
 type Params = { params: Promise<{ locale: string }> };
 
@@ -24,7 +26,7 @@ const WHY = ['share', 'paid', 'link'] as const;
 const STEPS = ['s1', 's2', 's3', 's4'] as const;
 
 // "Publica tu espacio" and the target of "Activar Modo Host" (decision of 2026-11-28).
-// N2 turns the button into the real Host activation (Stripe Identity + Connect).
+// N2: the button creates the Host profile and opens the Host panel (identity and payouts).
 export default async function BecomeHostPage({ params }: Params) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -33,6 +35,7 @@ export default async function BecomeHostPage({ params }: Params) {
   const rates = feePercents(settings);
   const left = foundersLeft(await countFounders());
   const viewer = await getViewer();
+  const hasHostProfile = viewer ? (await getHostState(viewer.id)).hasHostProfile : false;
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 tablet:px-6 desktop:py-16">
@@ -47,20 +50,15 @@ export default async function BecomeHostPage({ params }: Params) {
       <PageIntro title={t('title')}>{t('intro', rates)}</PageIntro>
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
-        {viewer ? (
-          <>
-            <button
-              type="button"
-              disabled
-              aria-describedby="activate-soon"
-              className="inline-flex h-11 items-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground opacity-60"
-            >
-              {t('activate')}
-            </button>
-            <p id="activate-soon" className="w-full text-sm text-muted-foreground tablet:w-auto">
-              {t('activateSoon')}
-            </p>
-          </>
+        {viewer && hasHostProfile ? (
+          <Link
+            href="/host"
+            className="inline-flex h-11 items-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground"
+          >
+            {t('goToPanel')}
+          </Link>
+        ) : viewer ? (
+          <ActivateHostButton />
         ) : (
           <Link
             href="/sign-up"

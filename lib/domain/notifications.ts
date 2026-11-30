@@ -11,6 +11,10 @@ export const NOTIFICATION_KINDS = [
   'identity-verified',
   /** N2: Stripe Identity needs a new attempt (web + email: the person has to act). */
   'identity-needs-input',
+  /** N2: the Host's Stripe account can receive transfers (web + email). */
+  'host-payouts-ready',
+  /** N2: Stripe needs more data from the Host to keep paying out (web + email). */
+  'host-payouts-action-needed',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

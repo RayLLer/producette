@@ -182,7 +182,8 @@
       "en": "English"
     },
     "myAccount": "My account",
-    "myProfile": "My profile"
+    "myProfile": "My profile",
+    "hostPanel": "Host dashboard"
   },
   "Footer": {
     "tagline": "Everything you need to turn your idea into reality, with verified people, a clear contract and Protected Payment. Bilingual, made for Miami.",
@@ -365,7 +366,10 @@
     "title": "Earn with your space in Miami, with a contract and Protected Payment",
     "intro": "List for free. You get {hostShare}% of every booking, the client pays before arriving and the money is released when they confirm the work is done.",
     "activate": "Become a Host",
-    "activateSoon": "You will soon be able to switch on Host mode from here.",
+    "activating": "Activating…",
+    "activateError": "We could not activate Host Mode. Please try again.",
+    "activateHint": "Activating is free. Then you set up your payouts with Stripe.",
+    "goToPanel": "Go to my Host dashboard",
     "signUpToPublish": "Sign up to publish",
     "seePricing": "See pricing",
     "earnings": {
@@ -500,6 +504,14 @@
       "identity-needs-input": {
         "title": "Your identity verification needs another try",
         "body": "Stripe could not complete it. Go to Producette and try again; it takes a few minutes."
+      },
+      "host-payouts-ready": {
+        "title": "Your payout account is ready",
+        "body": "Stripe enabled your account. You can now receive the money from your bookings on Producette."
+      },
+      "host-payouts-action-needed": {
+        "title": "Stripe needs more information for your payouts",
+        "body": "Go to your Host dashboard and complete what is missing to keep receiving payments."
       }
     }
   },
@@ -537,5 +549,41 @@
     "startError": "We could not open the verification. Please try again in a few minutes.",
     "badge": "Identity verified",
     "unverified": "Identity not verified"
+  },
+  "HostPanel": {
+    "meta": {
+      "title": "Host dashboard · Producette"
+    },
+    "title": "Host dashboard",
+    "intro": "Complete these steps to receive bookings and get paid on Producette.",
+    "stepsLabel": "Steps to get started",
+    "done": "Done",
+    "pending": "Pending",
+    "soon": "Coming soon",
+    "identity": {
+      "title": "Verify your identity",
+      "body": "Stripe confirms you are who you say you are, once per person.",
+      "doneBody": "Your identity is verified.",
+      "action": "Verify my identity"
+    },
+    "payouts": {
+      "title": "Set up your payouts",
+      "not_started": "Stripe asks for your details and your bank account to send you the money from each booking.",
+      "in_progress": "Stripe is reviewing your details, or the form is not finished yet.",
+      "action_needed": "Stripe needs more information to send you payments.",
+      "ready": "Your payout account is ready to receive payments.",
+      "rejected": "Stripe could not enable your payout account. Write to us and we will help you.",
+      "start": "Set up payouts",
+      "continue": "Continue on Stripe",
+      "complete": "Complete details on Stripe",
+      "dashboard": "Open my Stripe dashboard",
+      "starting": "Opening Stripe…",
+      "startError": "We could not open Stripe. Please try again in a few minutes.",
+      "returned": "You are back from Stripe. If you finished, your account may take a few minutes to be ready."
+    },
+    "listings": {
+      "title": "List your space or service",
+      "body": "You will be able to create listings as soon as this section is ready."
+    }
   }
 }

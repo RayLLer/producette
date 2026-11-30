@@ -1,8 +1,8 @@
 import 'server-only';
-import { eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { hostStripeAccounts } from '@/lib/server/db/generated/schema';
 import { stripe } from '@/lib/server/stripe';
-import { hostAccountStatus } from '../account-status';
+import { applyHostAccountStatus } from '@/lib/server/host';
 import type { IncomingStripeEvent, Tx } from '../dispatch';
 
 /**
@@ -23,10 +23,5 @@ export async function syncHostStripeAccount(event: IncomingStripeEvent, tx: Tx):
   const account = await stripe.v2.core.accounts.retrieve(accountId, {
     include: ['configuration.recipient', 'requirements'],
   });
-  const status = hostAccountStatus(account);
-
-  await tx
-    .update(hostStripeAccounts)
-    .set({ ...status, stripeSyncedAt: sql`now()` })
-    .where(eq(hostStripeAccounts.stripeAccountId, accountId));
+  await applyHostAccountStatus(tx, accountId, account);
 }
