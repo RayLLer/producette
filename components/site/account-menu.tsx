@@ -79,6 +79,9 @@ export function AccountMenu({
             <DropdownMenuItem asChild className="min-h-11">
               <Link href="/host">{t('hostPanel')}</Link>
             </DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-11">
+              <Link href="/host/listings">{t('myListings')}</Link>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
         )}

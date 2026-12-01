@@ -185,7 +185,8 @@
     },
     "myAccount": "Mi cuenta",
     "myProfile": "Mi perfil",
-    "hostPanel": "Panel del Host"
+    "hostPanel": "Panel del Host",
+    "myListings": "Mis publicaciones"
   },
   "Footer": {
     "tagline": "Todo lo que necesitas para llevar tu idea a la realidad, con personas verificadas, contrato claro y Pago Protegido. Bilingüe, hecho para Miami.",
@@ -585,7 +586,8 @@
     },
     "listings": {
       "title": "Publica tu espacio o servicio",
-      "body": "Podrás crear publicaciones en cuanto esté lista esta sección."
+      "body": "Crea tus locaciones y servicios. El equipo de Producette las revisa antes de publicarlas.",
+      "action": "Ir a Mis publicaciones"
     },
     "referral": {
       "title": "Tu enlace propio",
@@ -622,7 +624,7 @@
       "intro": "Entraste como {role}. Las secciones se suman a medida que se construyen.",
       "catalog": {
         "title": "Catálogo",
-        "body": "Tipos de locación y de servicio, servicios incluidos y equipo de las publicaciones."
+        "body": "Tipos de locación y de servicio, servicios incluidos, equipo y zonas de las publicaciones."
       }
     },
     "catalog": {
@@ -633,7 +635,8 @@
         "locationTypes": "Tipos de locación",
         "serviceTypes": "Tipos de servicio",
         "amenities": "Servicios incluidos",
-        "equipment": "Equipo incluido"
+        "equipment": "Equipo incluido",
+        "zones": "Zonas"
       },
       "appliesTo": {
         "label": "Aplica a",
@@ -673,6 +676,151 @@
         "notFound": "Ese elemento ya no existe.",
         "generic": "No se pudo guardar. Inténtalo de nuevo."
       }
+    }
+  },
+  "HostListings": {
+    "meta": {
+      "list": "Mis publicaciones · Producette",
+      "new": "Nueva publicación · Producette",
+      "edit": "Editar publicación · Producette"
+    },
+    "title": "Mis publicaciones",
+    "intro": "Tus locaciones y servicios. El equipo de Producette revisa cada publicación antes de mostrarla.",
+    "tabs": {
+      "label": "Tipo de publicación",
+      "location": "Locaciones",
+      "service": "Servicios"
+    },
+    "newListing": "Nueva publicación",
+    "empty": {
+      "location": "Todavía no tienes locaciones.",
+      "service": "Todavía no tienes servicios."
+    },
+    "edit": "Editar",
+    "updated": "Actualizada el {date}",
+    "status": {
+      "draft": "Borrador",
+      "in_review": "En revisión",
+      "published": "Publicada",
+      "paused": "Pausada",
+      "rejected": "Rechazada"
+    },
+    "back": "Volver a Mis publicaciones",
+    "new": {
+      "title": "Nueva publicación",
+      "intro": "Empieza con lo básico. Después completas precio, detalles, ubicación y fotos.",
+      "kind": "Qué vas a publicar",
+      "kindLocation": "Una locación",
+      "kindLocationHint": "Loft, rooftop, casa, yate, estudio…",
+      "kindService": "Un servicio",
+      "kindServiceHint": "Catering, limpieza, seguridad, drone…",
+      "type": "Tipo",
+      "typePlaceholder": "Elige el tipo",
+      "primaryLocale": "Idioma principal de la publicación",
+      "primaryLocaleHint": "Escribe los textos en este idioma. El otro es opcional.",
+      "localeEs": "Español",
+      "localeEn": "Inglés",
+      "titleLabel": "Título",
+      "create": "Crear borrador",
+      "creating": "Creando…"
+    },
+    "form": {
+      "statusLine": "Estado: {status}",
+      "rejected": "El equipo de Producette la rechazó: {reason}",
+      "notEditable": "Esta publicación no se puede editar en su estado actual.",
+      "sections": {
+        "texts": "Título y descripción",
+        "price": "Precio",
+        "details": "Detalles",
+        "included": "Servicios incluidos y equipo",
+        "location": "Ubicación",
+        "zones": "Zonas donde trabajas",
+        "booking": "Reserva, permisos y seguro"
+      },
+      "primaryLocale": "Idioma principal",
+      "primaryLocaleHint": "Los textos en el idioma principal son obligatorios; en el otro, opcionales. Se muestran tal como los escribas, sin traducción automática.",
+      "otherLanguage": "Versión en {language} (opcional)",
+      "languages": {
+        "es": "español",
+        "en": "inglés"
+      },
+      "title": "Título",
+      "description": "Descripción",
+      "rules": "Reglas",
+      "rulesHint": "Por ejemplo: sin confeti ni humo, música hasta las 10 p. m.",
+      "hourlyPrice": "Precio por hora (USD)",
+      "minHours": "Mínimo de horas",
+      "dailyPrice": "Precio por día (USD, opcional)",
+      "overtimePrice": "Hora extra (USD, opcional)",
+      "cleaningFee": "Tarifa de limpieza (USD, opcional)",
+      "capacity": "Capacidad máxima (personas)",
+      "parking": "Estacionamiento",
+      "parkingHint": "Por ejemplo: 2 autos en la entrada.",
+      "loadingAccess": "Acceso de carga",
+      "loadingAccessHint": "Por ejemplo: ascensor de carga por la calle 2.",
+      "amenities": "Servicios incluidos",
+      "equipment": "Equipo incluido",
+      "extras": "Otros incluidos",
+      "extrasHint": "Lo que no esté en la lista.",
+      "zone": "Zona",
+      "zonePlaceholder": "Elige la zona",
+      "zoneHint": "El barrio que verán los clientes.",
+      "address": "Dirección exacta",
+      "addressHint": "Solo la ve el cliente después de pagar. Antes, la ficha muestra un área aproximada de 800 m.",
+      "pin": "Marca el lugar en el mapa",
+      "pinHint": "Toca el mapa o arrastra el marcador hasta la entrada.",
+      "pinManual": "Escribir las coordenadas",
+      "lat": "Latitud",
+      "lng": "Longitud",
+      "pinMissing": "Todavía no marcaste el lugar.",
+      "pinSet": "Lugar marcado.",
+      "allMiami": "Trabajo en todo Miami",
+      "serviceZonesHint": "O elige las zonas donde trabajas.",
+      "instantBook": "Reserva Inmediata",
+      "instantBookHint": "El cliente reserva sin negociar, con tu precio y tus reglas.",
+      "hasFilmingPermits": "La locación ya tiene permisos de rodaje",
+      "requiresCoi": "Exijo certificado de seguro (COI) al cliente",
+      "save": "Guardar borrador",
+      "saving": "Guardando…",
+      "saved": "Borrador guardado.",
+      "missingTitle": "Lo que falta para enviarla a revisión",
+      "missingNone": "Está completa. Muy pronto podrás enviarla a revisión desde aquí.",
+      "photosSoon": "Las fotos se suben en el siguiente paso, que llega muy pronto.",
+      "missing": {
+        "title": "Título en el idioma principal",
+        "description": "Descripción en el idioma principal",
+        "price": "Precio por hora",
+        "minHours": "Mínimo de horas",
+        "capacity": "Capacidad máxima",
+        "zone": "Zona",
+        "location": "Dirección y lugar en el mapa",
+        "serviceZones": "Zonas donde trabajas",
+        "photos": "Al menos {min} fotos",
+        "ownership": "Declaración de propiedad o autorización"
+      },
+      "labelInLanguage": "{label} en {language}"
+    },
+    "errors": {
+      "titleRequired": "Escribe el título en el idioma principal.",
+      "textTooLong": "El texto es demasiado largo.",
+      "priceRequired": "Escribe el precio.",
+      "priceInvalid": "Escribe un monto válido, por ejemplo 150 o 150.50.",
+      "minHoursInvalid": "Un número de horas entre 1 y 24.",
+      "capacityInvalid": "Un número de personas entre 1 y 5000.",
+      "typeInvalid": "Elige un tipo de la lista.",
+      "zoneInvalid": "Elige una zona de la lista.",
+      "featureInvalid": "Alguna opción ya no está disponible. Recarga la página.",
+      "locationInvalid": "El lugar tiene que estar en el área de Miami.",
+      "addressInvalid": "Escribe la dirección completa (entre 5 y 300 caracteres).",
+      "pinRequired": "Marca el lugar en el mapa.",
+      "notHost": "Primero activa el Modo Host.",
+      "notFound": "Esta publicación no existe.",
+      "notEditable": "Esta publicación no se puede editar en su estado actual.",
+      "generic": "No se pudo guardar. Inténtalo de nuevo."
+    },
+    "map": {
+      "label": "Mapa para marcar el lugar",
+      "unavailable": "El mapa no está disponible en este momento. Puedes escribir las coordenadas."
     }
   }
 }

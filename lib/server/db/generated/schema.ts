@@ -1,4 +1,4 @@
-import { pgTable, pgSchema, uniqueIndex, index, check, uuid, varchar, timestamp, jsonb, boolean, text, smallint, foreignKey, unique, pgPolicy, bigint, integer, inet } from "drizzle-orm/pg-core"
+import { pgTable, pgSchema, uniqueIndex, index, check, uuid, varchar, timestamp, jsonb, boolean, text, smallint, foreignKey, unique, pgPolicy, bigint, integer, inet, doublePrecision, primaryKey } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 export const auth = pgSchema("auth");
@@ -90,8 +90,8 @@ export const accounts = pgTable("accounts", {
 			name: "accounts_referred_by_host_id_fkey"
 		}).onDelete("restrict"),
 	unique("accounts_stripe_customer_id_key").on(table.stripeCustomerId),
-	pgPolicy("accounts: cada usuario lee la suya", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(id = ( SELECT auth.uid() AS uid))` }),
-	pgPolicy("accounts: cada usuario actualiza la suya", { as: "permissive", for: "update", to: ["authenticated"] }),
+	pgPolicy("accounts: cada usuario actualiza la suya", { as: "permissive", for: "update", to: ["authenticated"], using: sql`(id = ( SELECT auth.uid() AS uid))`, withCheck: sql`(id = ( SELECT auth.uid() AS uid))`  }),
+	pgPolicy("accounts: cada usuario lee la suya", { as: "permissive", for: "select", to: ["authenticated"] }),
 	check("accounts_active_mode_check", sql`active_mode = ANY (ARRAY['client'::text, 'host'::text])`),
 	check("accounts_preferred_locale_check", sql`preferred_locale = ANY (ARRAY['es'::text, 'en'::text])`),
 ]);
@@ -234,8 +234,8 @@ export const profiles = pgTable("profiles", {
 	unique("profiles_user_id_segment_key").on(table.userId, table.segment),
 	unique("profiles_founder_number_key").on(table.founderNumber),
 	unique("profiles_referral_code_key").on(table.referralCode),
-	pgPolicy("profiles: cada usuario lee los suyos", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
-	pgPolicy("profiles: cada usuario actualiza los suyos", { as: "permissive", for: "update", to: ["authenticated"] }),
+	pgPolicy("profiles: cada usuario actualiza los suyos", { as: "permissive", for: "update", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))`, withCheck: sql`(user_id = ( SELECT auth.uid() AS uid))`  }),
+	pgPolicy("profiles: cada usuario lee los suyos", { as: "permissive", for: "select", to: ["authenticated"] }),
 	check("profiles_check", sql`(segment = 'host'::text) OR ((host_fee_bps IS NULL) AND (founder_number IS NULL))`),
 	check("profiles_founder_number_check", sql`founder_number > 0`),
 	check("profiles_host_fee_bps_check", sql`(host_fee_bps >= 0) AND (host_fee_bps <= 10000)`),
@@ -338,6 +338,95 @@ export const notifications = pgTable("notifications", {
 	check("notifications_link_check", sql`(link ~~ '/%'::text) AND (length(link) <= 300)`),
 ]);
 
+export const listings = pgTable("listings", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	hostUserId: uuid("host_user_id").notNull(),
+	kind: text().notNull(),
+	typeKey: text("type_key").notNull(),
+	status: text().default('draft').notNull(),
+	primaryLocale: text("primary_locale").notNull(),
+	titleEs: text("title_es"),
+	titleEn: text("title_en"),
+	descriptionEs: text("description_es"),
+	descriptionEn: text("description_en"),
+	rulesEs: text("rules_es"),
+	rulesEn: text("rules_en"),
+	extrasEs: text("extras_es"),
+	extrasEn: text("extras_en"),
+	parkingEs: text("parking_es"),
+	parkingEn: text("parking_en"),
+	loadingAccessEs: text("loading_access_es"),
+	loadingAccessEn: text("loading_access_en"),
+	hourlyPriceCents: integer("hourly_price_cents"),
+	minHours: integer("min_hours"),
+	dailyPriceCents: integer("daily_price_cents"),
+	overtimeHourlyCents: integer("overtime_hourly_cents"),
+	cleaningFeeCents: integer("cleaning_fee_cents"),
+	capacity: integer(),
+	instantBook: boolean("instant_book").default(false).notNull(),
+	hasFilmingPermits: boolean("has_filming_permits").default(false).notNull(),
+	requiresCoi: boolean("requires_coi").default(false).notNull(),
+	zoneKey: text("zone_key"),
+	approxLat: doublePrecision("approx_lat"),
+	approxLng: doublePrecision("approx_lng"),
+	coversAllMiami: boolean("covers_all_miami").default(false).notNull(),
+	ownershipDeclaredAt: timestamp("ownership_declared_at", { withTimezone: true, mode: 'string' }),
+	submittedAt: timestamp("submitted_at", { withTimezone: true, mode: 'string' }),
+	publishedAt: timestamp("published_at", { withTimezone: true, mode: 'string' }),
+	rejectionReason: text("rejection_reason"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("listings_host_user_id_idx").using("btree", table.hostUserId.asc().nullsLast().op("uuid_ops")),
+	index("listings_status_kind_idx").using("btree", table.status.asc().nullsLast().op("text_ops"), table.kind.asc().nullsLast().op("text_ops")),
+	index("listings_type_key_idx").using("btree", table.typeKey.asc().nullsLast().op("text_ops")),
+	index("listings_zone_key_idx").using("btree", table.zoneKey.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.hostUserId],
+			foreignColumns: [accounts.id],
+			name: "listings_host_user_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.typeKey],
+			foreignColumns: [listingTypes.key],
+			name: "listings_type_key_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.zoneKey],
+			foreignColumns: [listingZones.key],
+			name: "listings_zone_key_fkey"
+		}).onDelete("restrict"),
+	pgPolicy("listings: el Host lee las suyas", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(host_user_id = ( SELECT auth.uid() AS uid))` }),
+	pgPolicy("listings: lectura pública de publicadas", { as: "permissive", for: "select", to: ["anon", "authenticated"] }),
+	check("listings_approx_lat_check", sql`(approx_lat >= ('-90'::integer)::double precision) AND (approx_lat <= (90)::double precision)`),
+	check("listings_approx_lng_check", sql`(approx_lng >= ('-180'::integer)::double precision) AND (approx_lng <= (180)::double precision)`),
+	check("listings_capacity_check", sql`(capacity >= 1) AND (capacity <= 5000)`),
+	check("listings_check", sql`((primary_locale = 'es'::text) AND (title_es IS NOT NULL)) OR ((primary_locale = 'en'::text) AND (title_en IS NOT NULL))`),
+	check("listings_check1", sql`(approx_lat IS NULL) = (approx_lng IS NULL)`),
+	check("listings_check2", sql`(kind = 'location'::text) OR ((zone_key IS NULL) AND (approx_lat IS NULL) AND (capacity IS NULL) AND (cleaning_fee_cents IS NULL))`),
+	check("listings_check3", sql`(kind = 'service'::text) OR (covers_all_miami = false)`),
+	check("listings_cleaning_fee_cents_check", sql`cleaning_fee_cents >= 0`),
+	check("listings_daily_price_cents_check", sql`daily_price_cents > 0`),
+	check("listings_description_en_check", sql`length(description_en) <= 4000`),
+	check("listings_description_es_check", sql`length(description_es) <= 4000`),
+	check("listings_extras_en_check", sql`length(extras_en) <= 500`),
+	check("listings_extras_es_check", sql`length(extras_es) <= 500`),
+	check("listings_hourly_price_cents_check", sql`hourly_price_cents > 0`),
+	check("listings_kind_check", sql`kind = ANY (ARRAY['location'::text, 'service'::text])`),
+	check("listings_loading_access_en_check", sql`length(loading_access_en) <= 200`),
+	check("listings_loading_access_es_check", sql`length(loading_access_es) <= 200`),
+	check("listings_min_hours_check", sql`(min_hours >= 1) AND (min_hours <= 24)`),
+	check("listings_overtime_hourly_cents_check", sql`overtime_hourly_cents > 0`),
+	check("listings_parking_en_check", sql`length(parking_en) <= 200`),
+	check("listings_parking_es_check", sql`length(parking_es) <= 200`),
+	check("listings_primary_locale_check", sql`primary_locale = ANY (ARRAY['es'::text, 'en'::text])`),
+	check("listings_rules_en_check", sql`length(rules_en) <= 2000`),
+	check("listings_rules_es_check", sql`length(rules_es) <= 2000`),
+	check("listings_status_check", sql`status = ANY (ARRAY['draft'::text, 'in_review'::text, 'published'::text, 'paused'::text, 'rejected'::text])`),
+	check("listings_title_en_check", sql`length(title_en) <= 80`),
+	check("listings_title_es_check", sql`length(title_es) <= 80`),
+]);
+
 export const listingTypes = pgTable("listing_types", {
 	key: text().primaryKey().notNull(),
 	kind: text().notNull(),
@@ -376,4 +465,83 @@ export const listingFeatures = pgTable("listing_features", {
 	check("listing_features_name_en_check", sql`(length(TRIM(BOTH FROM name_en)) >= 1) AND (length(TRIM(BOTH FROM name_en)) <= 60)`),
 	check("listing_features_name_es_check", sql`(length(TRIM(BOTH FROM name_es)) >= 1) AND (length(TRIM(BOTH FROM name_es)) <= 60)`),
 	check("listing_features_sort_order_check", sql`(sort_order >= 0) AND (sort_order <= 9999)`),
+]);
+
+export const listingZones = pgTable("listing_zones", {
+	key: text().primaryKey().notNull(),
+	nameEs: text("name_es").notNull(),
+	nameEn: text("name_en").notNull(),
+	sortOrder: integer("sort_order").default(0).notNull(),
+	active: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	pgPolicy("listing_zones: lectura pública", { as: "permissive", for: "select", to: ["anon", "authenticated"], using: sql`true` }),
+	check("listing_zones_key_check", sql`(key ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text) AND (length(key) <= 40)`),
+	check("listing_zones_name_en_check", sql`(length(TRIM(BOTH FROM name_en)) >= 1) AND (length(TRIM(BOTH FROM name_en)) <= 60)`),
+	check("listing_zones_name_es_check", sql`(length(TRIM(BOTH FROM name_es)) >= 1) AND (length(TRIM(BOTH FROM name_es)) <= 60)`),
+	check("listing_zones_sort_order_check", sql`(sort_order >= 0) AND (sort_order <= 9999)`),
+]);
+
+export const listingLocations = pgTable("listing_locations", {
+	listingId: uuid("listing_id").primaryKey().notNull(),
+	address: text().notNull(),
+	lat: doublePrecision().notNull(),
+	lng: doublePrecision().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.listingId],
+			foreignColumns: [listings.id],
+			name: "listing_locations_listing_id_fkey"
+		}).onDelete("restrict"),
+	pgPolicy("listing_locations: solo su Host", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(EXISTS ( SELECT 1
+   FROM listings l
+  WHERE ((l.id = listing_locations.listing_id) AND (l.host_user_id = ( SELECT auth.uid() AS uid)))))` }),
+	check("listing_locations_address_check", sql`(length(TRIM(BOTH FROM address)) >= 5) AND (length(TRIM(BOTH FROM address)) <= 300)`),
+	check("listing_locations_lat_check", sql`(lat >= ('-90'::integer)::double precision) AND (lat <= (90)::double precision)`),
+	check("listing_locations_lng_check", sql`(lng >= ('-180'::integer)::double precision) AND (lng <= (180)::double precision)`),
+]);
+
+export const listingServiceZones = pgTable("listing_service_zones", {
+	listingId: uuid("listing_id").notNull(),
+	zoneKey: text("zone_key").notNull(),
+}, (table) => [
+	index("listing_service_zones_zone_key_idx").using("btree", table.zoneKey.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.listingId],
+			foreignColumns: [listings.id],
+			name: "listing_service_zones_listing_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.zoneKey],
+			foreignColumns: [listingZones.key],
+			name: "listing_service_zones_zone_key_fkey"
+		}).onDelete("restrict"),
+	primaryKey({ columns: [table.listingId, table.zoneKey], name: "listing_service_zones_pkey"}),
+	pgPolicy("listing_service_zones: de publicadas o propias", { as: "permissive", for: "select", to: ["anon", "authenticated"], using: sql`(EXISTS ( SELECT 1
+   FROM listings l
+  WHERE ((l.id = listing_service_zones.listing_id) AND ((l.status = 'published'::text) OR (l.host_user_id = ( SELECT auth.uid() AS uid))))))` }),
+]);
+
+export const listingFeatureLinks = pgTable("listing_feature_links", {
+	listingId: uuid("listing_id").notNull(),
+	featureKey: text("feature_key").notNull(),
+}, (table) => [
+	index("listing_feature_links_feature_key_idx").using("btree", table.featureKey.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.featureKey],
+			foreignColumns: [listingFeatures.key],
+			name: "listing_feature_links_feature_key_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.listingId],
+			foreignColumns: [listings.id],
+			name: "listing_feature_links_listing_id_fkey"
+		}).onDelete("restrict"),
+	primaryKey({ columns: [table.listingId, table.featureKey], name: "listing_feature_links_pkey"}),
+	pgPolicy("listing_feature_links: de publicadas o propias", { as: "permissive", for: "select", to: ["anon", "authenticated"], using: sql`(EXISTS ( SELECT 1
+   FROM listings l
+  WHERE ((l.id = listing_feature_links.listing_id) AND ((l.status = 'published'::text) OR (l.host_user_id = ( SELECT auth.uid() AS uid))))))` }),
 ]);

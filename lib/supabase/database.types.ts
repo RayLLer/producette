@@ -382,6 +382,37 @@ export type Database = {
           },
         ]
       }
+      listing_feature_links: {
+        Row: {
+          feature_key: string
+          listing_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          feature_key: string
+          listing_id: string
+        }
+        Update: {
+          feature_key?: string
+          listing_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_feature_links_feature_key_fkey"
+            columns: ["feature_key"]
+            isOneToOne: false
+            referencedRelation: "listing_features"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "listing_feature_links_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listing_features: {
         Row: {
           active: boolean
@@ -419,6 +450,73 @@ export type Database = {
         }
         Relationships: []
       }
+      listing_locations: {
+        Row: {
+          address: string
+          created_at: string
+          lat: number
+          listing_id: string
+          lng: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          created_at?: string
+          lat: number
+          listing_id: string
+          lng: number
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          lat?: number
+          listing_id?: string
+          lng?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_locations_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: true
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listing_service_zones: {
+        Row: {
+          listing_id: string
+          zone_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          listing_id: string
+          zone_key: string
+        }
+        Update: {
+          listing_id?: string
+          zone_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_service_zones_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_service_zones_zone_key_fkey"
+            columns: ["zone_key"]
+            isOneToOne: false
+            referencedRelation: "listing_zones"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
       listing_types: {
         Row: {
           active: boolean
@@ -452,6 +550,180 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      listing_zones: {
+        Row: {
+          active: boolean
+          created_at: string
+          key: string
+          name_en: string
+          name_es: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          key: string
+          name_en: string
+          name_es: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          key?: string
+          name_en?: string
+          name_es?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      listings: {
+        Row: {
+          approx_lat: number | null
+          approx_lng: number | null
+          capacity: number | null
+          cleaning_fee_cents: number | null
+          covers_all_miami: boolean
+          created_at: string
+          daily_price_cents: number | null
+          description_en: string | null
+          description_es: string | null
+          extras_en: string | null
+          extras_es: string | null
+          has_filming_permits: boolean
+          host_user_id: string
+          hourly_price_cents: number | null
+          id: string
+          instant_book: boolean
+          kind: string
+          loading_access_en: string | null
+          loading_access_es: string | null
+          min_hours: number | null
+          overtime_hourly_cents: number | null
+          ownership_declared_at: string | null
+          parking_en: string | null
+          parking_es: string | null
+          primary_locale: string
+          published_at: string | null
+          rejection_reason: string | null
+          requires_coi: boolean
+          rules_en: string | null
+          rules_es: string | null
+          status: string
+          submitted_at: string | null
+          title_en: string | null
+          title_es: string | null
+          type_key: string
+          updated_at: string
+          zone_key: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          approx_lat?: number | null
+          approx_lng?: number | null
+          capacity?: number | null
+          cleaning_fee_cents?: number | null
+          covers_all_miami?: boolean
+          created_at?: string
+          daily_price_cents?: number | null
+          description_en?: string | null
+          description_es?: string | null
+          extras_en?: string | null
+          extras_es?: string | null
+          has_filming_permits?: boolean
+          host_user_id: string
+          hourly_price_cents?: number | null
+          id?: string
+          instant_book?: boolean
+          kind: string
+          loading_access_en?: string | null
+          loading_access_es?: string | null
+          min_hours?: number | null
+          overtime_hourly_cents?: number | null
+          ownership_declared_at?: string | null
+          parking_en?: string | null
+          parking_es?: string | null
+          primary_locale: string
+          published_at?: string | null
+          rejection_reason?: string | null
+          requires_coi?: boolean
+          rules_en?: string | null
+          rules_es?: string | null
+          status?: string
+          submitted_at?: string | null
+          title_en?: string | null
+          title_es?: string | null
+          type_key: string
+          updated_at?: string
+          zone_key?: string | null
+        }
+        Update: {
+          approx_lat?: number | null
+          approx_lng?: number | null
+          capacity?: number | null
+          cleaning_fee_cents?: number | null
+          covers_all_miami?: boolean
+          created_at?: string
+          daily_price_cents?: number | null
+          description_en?: string | null
+          description_es?: string | null
+          extras_en?: string | null
+          extras_es?: string | null
+          has_filming_permits?: boolean
+          host_user_id?: string
+          hourly_price_cents?: number | null
+          id?: string
+          instant_book?: boolean
+          kind?: string
+          loading_access_en?: string | null
+          loading_access_es?: string | null
+          min_hours?: number | null
+          overtime_hourly_cents?: number | null
+          ownership_declared_at?: string | null
+          parking_en?: string | null
+          parking_es?: string | null
+          primary_locale?: string
+          published_at?: string | null
+          rejection_reason?: string | null
+          requires_coi?: boolean
+          rules_en?: string | null
+          rules_es?: string | null
+          status?: string
+          submitted_at?: string | null
+          title_en?: string | null
+          title_es?: string | null
+          type_key?: string
+          updated_at?: string
+          zone_key?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listings_host_user_id_fkey"
+            columns: ["host_user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listings_type_key_fkey"
+            columns: ["type_key"]
+            isOneToOne: false
+            referencedRelation: "listing_types"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "listings_zone_key_fkey"
+            columns: ["zone_key"]
+            isOneToOne: false
+            referencedRelation: "listing_zones"
+            referencedColumns: ["key"]
+          },
+        ]
       }
       notifications: {
         Row: {

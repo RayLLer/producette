@@ -87,6 +87,17 @@ describe('gestión desde el panel (admin)', () => {
     expect(out.audit).toEqual([{ action: 'catalog.create', reason: 'Pedido de Hosts', actor_role: 'admin' }]);
   });
 
+  it('las zonas se gestionan igual (15 iniciales, alta con bitácora)', async () => {
+    const { zones } = await listCatalog();
+    expect(zones).toHaveLength(15);
+    const out = await rolledBack(async (tx) => {
+      const created = await createCatalogItem(actor, { table: 'zone' }, { ...input, nameEs: 'Hialeah', nameEn: 'Hialeah' }, tx);
+      return { created, audit: await auditRows(tx, 'hialeah') };
+    });
+    expect(out.created).toEqual({ ok: true, key: 'hialeah' });
+    expect(out.audit).toHaveLength(1);
+  });
+
   it('un nombre que ya existe no crea otro', async () => {
     const out = await rolledBack((tx) =>
       createCatalogItem(actor, { table: 'type', kind: 'location' }, { ...input, nameEs: 'Oficina' }, tx),

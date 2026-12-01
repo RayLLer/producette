@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { usersInAuth, accounts, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, identityVerifications, notifications } from "./schema";
+import { usersInAuth, accounts, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, identityVerifications, notifications, listings, listingTypes, listingZones, listingLocations, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
 
 export const accountsRelations = relations(accounts, ({one, many}) => ({
 	usersInAuth: one(usersInAuth, {
@@ -23,6 +23,7 @@ export const accountsRelations = relations(accounts, ({one, many}) => ({
 	legalAcceptances: many(legalAcceptances),
 	identityVerifications: many(identityVerifications),
 	notifications: many(notifications),
+	listings: many(listings),
 }));
 
 export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
@@ -90,4 +91,64 @@ export const notificationsRelations = relations(notifications, ({one}) => ({
 		fields: [notifications.userId],
 		references: [accounts.id]
 	}),
+}));
+
+export const listingsRelations = relations(listings, ({one, many}) => ({
+	account: one(accounts, {
+		fields: [listings.hostUserId],
+		references: [accounts.id]
+	}),
+	listingType: one(listingTypes, {
+		fields: [listings.typeKey],
+		references: [listingTypes.key]
+	}),
+	listingZone: one(listingZones, {
+		fields: [listings.zoneKey],
+		references: [listingZones.key]
+	}),
+	listingLocations: many(listingLocations),
+	listingServiceZones: many(listingServiceZones),
+	listingFeatureLinks: many(listingFeatureLinks),
+}));
+
+export const listingTypesRelations = relations(listingTypes, ({many}) => ({
+	listings: many(listings),
+}));
+
+export const listingZonesRelations = relations(listingZones, ({many}) => ({
+	listings: many(listings),
+	listingServiceZones: many(listingServiceZones),
+}));
+
+export const listingLocationsRelations = relations(listingLocations, ({one}) => ({
+	listing: one(listings, {
+		fields: [listingLocations.listingId],
+		references: [listings.id]
+	}),
+}));
+
+export const listingServiceZonesRelations = relations(listingServiceZones, ({one}) => ({
+	listing: one(listings, {
+		fields: [listingServiceZones.listingId],
+		references: [listings.id]
+	}),
+	listingZone: one(listingZones, {
+		fields: [listingServiceZones.zoneKey],
+		references: [listingZones.key]
+	}),
+}));
+
+export const listingFeatureLinksRelations = relations(listingFeatureLinks, ({one}) => ({
+	listingFeature: one(listingFeatures, {
+		fields: [listingFeatureLinks.featureKey],
+		references: [listingFeatures.key]
+	}),
+	listing: one(listings, {
+		fields: [listingFeatureLinks.listingId],
+		references: [listings.id]
+	}),
+}));
+
+export const listingFeaturesRelations = relations(listingFeatures, ({many}) => ({
+	listingFeatureLinks: many(listingFeatureLinks),
 }));

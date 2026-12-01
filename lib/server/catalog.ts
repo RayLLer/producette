@@ -1,7 +1,7 @@
 import 'server-only';
 import { asc, eq } from 'drizzle-orm';
 import { db, type Tx } from '@/lib/server/db';
-import { listingFeatures, listingTypes } from '@/lib/server/db/generated/schema';
+import { listingFeatures, listingTypes, listingZones } from '@/lib/server/db/generated/schema';
 import { logAudit, type PanelViewer } from '@/lib/server/auth';
 import {
   catalogKey,
@@ -20,6 +20,14 @@ export interface CatalogType {
   active: boolean;
 }
 
+export interface CatalogZone {
+  key: string;
+  nameEs: string;
+  nameEn: string;
+  sortOrder: number;
+  active: boolean;
+}
+
 export interface CatalogFeature {
   key: string;
   group: FeatureGroup;
@@ -31,8 +39,8 @@ export interface CatalogFeature {
 }
 
 /** Whole catalog, active and inactive, in display order (panel and listing pages). */
-export async function listCatalog(): Promise<{ types: CatalogType[]; features: CatalogFeature[] }> {
-  const [types, features] = await Promise.all([
+export async function listCatalog(): Promise<{ types: CatalogType[]; features: CatalogFeature[]; zones: CatalogZone[] }> {
+  const [types, features, zones] = await Promise.all([
     db
       .select({
         key: listingTypes.key,
@@ -56,21 +64,36 @@ export async function listCatalog(): Promise<{ types: CatalogType[]; features: C
       })
       .from(listingFeatures)
       .orderBy(asc(listingFeatures.featureGroup), asc(listingFeatures.sortOrder), asc(listingFeatures.nameEs)),
+    db
+      .select({
+        key: listingZones.key,
+        nameEs: listingZones.nameEs,
+        nameEn: listingZones.nameEn,
+        sortOrder: listingZones.sortOrder,
+        active: listingZones.active,
+      })
+      .from(listingZones)
+      .orderBy(asc(listingZones.sortOrder), asc(listingZones.nameEs)),
   ]);
   return {
     types: types as CatalogType[],
     features: features as CatalogFeature[],
+    zones,
   };
 }
 
 export type CatalogTarget =
   | { table: 'type'; kind: ListingKind }
-  | { table: 'feature'; group: FeatureGroup; appliesTo: FeatureAppliesTo };
+  | { table: 'feature'; group: FeatureGroup; appliesTo: FeatureAppliesTo }
+  | { table: 'zone' };
+
+export type CatalogTable = CatalogTarget['table'];
+const ENTITY: Record<CatalogTable, string> = { type: 'listing_type', feature: 'listing_feature', zone: 'listing_zone' };
 
 export type CatalogWriteError = 'keyInvalid' | 'keyTaken' | 'notFound';
 
 /**
- * New type or feature (admin only, checked by the caller with requireRole). The key comes from
+ * New type, feature or zone (admin only, checked by the caller with requireRole). The key comes from
  * the Spanish name and never changes afterwards. Audit log in the same transaction.
  */
 export async function createCatalogItem(
@@ -91,17 +114,19 @@ export async function createCatalogItem(
             .values({ ...values, kind: target.kind })
             .onConflictDoNothing()
             .returning({ key: listingTypes.key })
-        : await tx
-            .insert(listingFeatures)
-            .values({ ...values, featureGroup: target.group, appliesTo: target.appliesTo })
-            .onConflictDoNothing()
-            .returning({ key: listingFeatures.key });
+        : target.table === 'feature'
+          ? await tx
+              .insert(listingFeatures)
+              .values({ ...values, featureGroup: target.group, appliesTo: target.appliesTo })
+              .onConflictDoNothing()
+              .returning({ key: listingFeatures.key })
+          : await tx.insert(listingZones).values(values).onConflictDoNothing().returning({ key: listingZones.key });
     if (inserted.length === 0) return { ok: false as const, error: 'keyTaken' as const };
 
     await logAudit(tx, {
       actor,
       action: 'catalog.create',
-      entityType: target.table === 'type' ? 'listing_type' : 'listing_feature',
+      entityType: ENTITY[target.table],
       entityId: key,
       reason: input.reason,
       data: { after: { ...values, ...target } },
@@ -113,7 +138,7 @@ export async function createCatalogItem(
 /** Renames, reorders, activates or deactivates an item. Never deletes (listings keep it). */
 export async function updateCatalogItem(
   actor: PanelViewer,
-  table: 'type' | 'feature',
+  table: CatalogTable,
   key: string,
   input: CatalogItemInput & { active: boolean },
   conn: typeof db | Tx = db,
@@ -121,7 +146,7 @@ export async function updateCatalogItem(
   const changes = { nameEs: input.nameEs, nameEn: input.nameEn, sortOrder: input.sortOrder, active: input.active };
 
   return conn.transaction(async (tx) => {
-    const t = table === 'type' ? listingTypes : listingFeatures;
+    const t = table === 'type' ? listingTypes : table === 'feature' ? listingFeatures : listingZones;
     const [before] = await tx
       .select({ nameEs: t.nameEs, nameEn: t.nameEn, sortOrder: t.sortOrder, active: t.active })
       .from(t)
@@ -133,7 +158,7 @@ export async function updateCatalogItem(
     await logAudit(tx, {
       actor,
       action: 'catalog.update',
-      entityType: table === 'type' ? 'listing_type' : 'listing_feature',
+      entityType: ENTITY[table],
       entityId: key,
       reason: input.reason,
       data: { before, after: changes },
