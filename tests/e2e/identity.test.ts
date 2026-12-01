@@ -31,6 +31,7 @@ test.describe('verificación de identidad', () => {
 
     await page.waitForLoadState('networkidle');
     await page.getByRole('button', { name: 'Verificar mi identidad' }).click();
-    await page.waitForURL(/^https:\/\/verify\.stripe\.com\//, { timeout: 60_000 });
+    // Stripe's page can load slowly: arriving there is enough.
+    await page.waitForURL(/^https:\/\/verify\.stripe\.com\//, { timeout: 60_000, waitUntil: 'commit' });
   });
 });
