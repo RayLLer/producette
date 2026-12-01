@@ -79,7 +79,7 @@ export default defineConfig({
 });
 ```
 
-- Después de cada migración: `npx drizzle-kit pull` y commit del resultado.
+- Después de cada migración: `npm run db:pull` y commit del resultado. El script corre `drizzle-kit pull` y corrige los `default('')` de `auth.users` que drizzle-kit genera rotos; no uses `npx drizzle-kit pull` directo.
 - **Nunca** `drizzle-kit generate`, `migrate` ni `push`: las migraciones son SQL de Supabase. Agrega estos comandos a la lista `deny` de `.claude/settings.json`.
 - No edites a mano los archivos generados; si un tipo sale mal (por ejemplo `tstzrange` o `geography`), crea un `customType` en un archivo aparte y documéntalo.
 

@@ -60,11 +60,12 @@ Playwright, Resend + React Email, Sentry, sharp, @react-pdf/renderer.
 - Funciones security definer: solo en el esquema private, con `set search_path = ''` y
   `revoke all ... from public`.
 - Drizzle se salta RLS: solo se usa en lib/server y toda consulta pasa antes por requireUser()
-  o requireRole(). El esquema de Drizzle solo sale de `drizzle-kit pull`; nunca generate, migrate ni push.
+  o requireRole(). El esquema de Drizzle solo sale de `npm run db:pull`; nunca generate, migrate ni push.
 - Sin ON DELETE CASCADE desde usuarios hacia contratos, pagos o bitácora.
   Borrar una cuenta = anonimizarla; contratos y pagos se guardan 7 años.
 - Las contrataciones llevan project_id nulo (base mínima de Fase 2).
-- Después de cada migración: `npm run db:types` y `npx drizzle-kit pull`.
+- Después de cada migración: `npm run db:types` y `npm run db:pull` (corre `drizzle-kit pull` y corrige
+  los `default('')` de auth.users que drizzle-kit genera rotos; no uses `npx drizzle-kit pull` directo).
 - Valores que dependen del entorno (URLs, secretos) nunca en migraciones: van en Vault o en variables.
 
 ## Dinero (reglas no negociables)
