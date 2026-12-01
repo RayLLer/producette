@@ -76,6 +76,9 @@ async function main() {
     fundador1: await ensureUser(alias('fundador1'), 'Host Fundador'),
     soporte1: await ensureUser(alias('soporte1'), 'Soporte Uno'),
     finanzas1: await ensureUser(alias('finanzas1'), 'Finanzas Uno'),
+    // Test admin with the known SEED_PASSWORD: panel e2e (dev) and manual tests (staging).
+    // The seed never runs in production; docs/plan-negocio.md N13 checks it is not there.
+    admin1: await ensureUser(alias('admin1'), 'Admin Pruebas'),
   };
 
   const pg = new Client({ connectionString: databaseUrl });
@@ -99,15 +102,23 @@ async function main() {
 
     await pg.query(
       `insert into public.panel_users (user_id, role)
-       values ($1, 'admin'), ($2, 'soporte'), ($3, 'finanzas')
+       values ($1, 'admin'), ($2, 'soporte'), ($3, 'finanzas'), ($4, 'admin')
        on conflict (user_id) do nothing`,
-      [users.admin, users.soporte1, users.finanzas1],
+      [users.admin, users.soporte1, users.finanzas1, users.admin1],
     );
 
     // Test users accept the legal versions in force so they skip the onboarding (N1).
     // Patricia (SEED_ADMIN_EMAIL) is a real person: she accepts them herself.
     // legal_acceptances is insert-only; re-run the seed after bumping LEGAL_VERSIONS.
-    const testUsers = [users.cliente1, users.cliente2, users.host1, users.fundador1, users.soporte1, users.finanzas1];
+    const testUsers = [
+      users.cliente1,
+      users.cliente2,
+      users.host1,
+      users.fundador1,
+      users.soporte1,
+      users.finanzas1,
+      users.admin1,
+    ];
     for (const [document, version] of Object.entries(LEGAL_VERSIONS)) {
       await pg.query(
         `insert into public.legal_acceptances (user_id, document, version, user_agent)
