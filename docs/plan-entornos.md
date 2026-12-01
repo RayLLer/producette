@@ -282,7 +282,7 @@ El repositorio queda vinculado solo a producette-dev, con las tablas base del al
 - Ninguna llave foránea borra en cascada desde usuarios hacia contratos, pagos o bitácora. Borrar una cuenta es anonimizarla, porque contratos y pagos se guardan 7 años.
 - Crea `lib/server/auth.ts` con `requireUser()` y `requireRole(roles)`, que verifican sesión y rol en cada acción del servidor, y `logAudit()`, que escribe en la bitácora dentro de la misma transacción que la acción.
 - Revisa con `supabase db push --remote --dry-run`, muestra el resultado y aplica con `supabase db push --remote`.
-- Genera los tipos (`npm run db:types`) y el esquema de Drizzle (`npx drizzle-kit pull`).
+- Genera los tipos (`npm run db:types`) y el esquema de Drizzle (`npm run db:pull`).
 - Crea `scripts/seed.ts`: usuarios de prueba con la API de administración de Supabase (alias tuyos como `tu+cliente1@…`, contraseñas conocidas), Patricia como Admin en `panel_users` y la primera fila de `fee_settings`. Se detiene si la URL es la de producción. En staging lo corre una Action manual del Paso 7, no tu máquina.
 - Escribe tests de RLS, que corren en tu máquina contra dev con `npm run test:rls`: un usuario no lee la cuenta ni el perfil de otro; un usuario sin rol no lee `audit_log`; y una fila de `audit_log` no se puede modificar; y una tabla sin permiso explícito devuelve "permission denied" con la clave publicable.
 
@@ -514,11 +514,12 @@ Playwright, Resend + React Email, Sentry, sharp, @react-pdf/renderer.
 - Funciones security definer: solo en el esquema private, con `set search_path = ''` y
   `revoke all ... from public`.
 - Drizzle se salta RLS: solo se usa en lib/server y toda consulta pasa antes por requireUser()
-  o requireRole(). El esquema de Drizzle solo sale de `drizzle-kit pull`; nunca generate, migrate ni push.
+  o requireRole(). El esquema de Drizzle solo sale de `npm run db:pull`; nunca generate, migrate ni push.
 - Sin ON DELETE CASCADE desde usuarios hacia contratos, pagos o bitácora.
   Borrar una cuenta = anonimizarla; contratos y pagos se guardan 7 años.
 - Las contrataciones llevan project_id nulo (base mínima de Fase 2).
-- Después de cada migración: `npm run db:types` y `npx drizzle-kit pull`.
+- Después de cada migración: `npm run db:types` y `npm run db:pull` (corre `drizzle-kit pull` y corrige
+  los `default('')` de auth.users que drizzle-kit genera rotos; no uses `npx drizzle-kit pull` directo).
 - Valores que dependen del entorno (URLs, secretos) nunca en migraciones: van en Vault o en variables.
 
 ## Dinero (reglas no negociables)

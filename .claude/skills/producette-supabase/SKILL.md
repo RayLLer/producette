@@ -71,7 +71,7 @@ Claves de rendimiento: `(select auth.uid())` entre paréntesis (se evalúa una v
 ## Tipos y Drizzle después de cada migración
 
 1. `npm run db:types` (tipos de supabase-js).
-2. `npx drizzle-kit pull` (esquema de Drizzle; ver `producette-drizzle`).
+2. `npm run db:pull` (esquema de Drizzle; ver `producette-drizzle`).
 3. Commit de ambos junto con la migración.
 
 ## Extensiones

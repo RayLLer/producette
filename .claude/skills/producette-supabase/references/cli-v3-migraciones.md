@@ -21,7 +21,7 @@ supabase db push --remote --dry-run         # muestra qué aplicaría; pega la s
 supabase db push --remote                   # pide confirmación (está en "ask" de settings.json)
 supabase migration list --remote            # comprueba que quedó aplicada
 npm run db:types                            # supabase gen types typescript --remote > lib/supabase/database.types.ts
-npx drizzle-kit pull                        # esquema de Drizzle
+npm run db:pull                             # esquema de Drizzle (drizzle-kit pull + corrección)
 ```
 
 Scripts sugeridos en `package.json`:
