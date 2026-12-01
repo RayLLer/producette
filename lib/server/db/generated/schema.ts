@@ -1,4 +1,4 @@
-import { pgTable, pgSchema, uniqueIndex, index, check, uuid, varchar, timestamp, jsonb, boolean, text, smallint, foreignKey, unique, pgPolicy, integer, bigint, inet } from "drizzle-orm/pg-core"
+import { pgTable, pgSchema, uniqueIndex, index, check, uuid, varchar, timestamp, jsonb, boolean, text, smallint, foreignKey, unique, pgPolicy, bigint, integer, inet } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 export const auth = pgSchema("auth");
@@ -94,33 +94,6 @@ export const accounts = pgTable("accounts", {
 	pgPolicy("accounts: cada usuario actualiza la suya", { as: "permissive", for: "update", to: ["authenticated"] }),
 	check("accounts_active_mode_check", sql`active_mode = ANY (ARRAY['client'::text, 'host'::text])`),
 	check("accounts_preferred_locale_check", sql`preferred_locale = ANY (ARRAY['es'::text, 'en'::text])`),
-]);
-
-export const profiles = pgTable("profiles", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	userId: uuid("user_id").notNull(),
-	segment: text().notNull(),
-	displayName: text("display_name"),
-	bio: text(),
-	hostFeeBps: integer("host_fee_bps"),
-	founderNumber: integer("founder_number"),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-}, (table) => [
-	index("profiles_user_id_idx").using("btree", table.userId.asc().nullsLast().op("uuid_ops")),
-	foreignKey({
-			columns: [table.userId],
-			foreignColumns: [accounts.id],
-			name: "profiles_user_id_fkey"
-		}).onDelete("restrict"),
-	unique("profiles_user_id_segment_key").on(table.userId, table.segment),
-	unique("profiles_founder_number_key").on(table.founderNumber),
-	pgPolicy("profiles: cada usuario lee los suyos", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
-	pgPolicy("profiles: cada usuario actualiza los suyos", { as: "permissive", for: "update", to: ["authenticated"] }),
-	check("profiles_check", sql`(segment = 'host'::text) OR ((host_fee_bps IS NULL) AND (founder_number IS NULL))`),
-	check("profiles_founder_number_check", sql`founder_number > 0`),
-	check("profiles_host_fee_bps_check", sql`(host_fee_bps >= 0) AND (host_fee_bps <= 10000)`),
-	check("profiles_segment_check", sql`segment = ANY (ARRAY['client'::text, 'host'::text])`),
 ]);
 
 export const feeSettings = pgTable("fee_settings", {
@@ -238,6 +211,37 @@ export const jobRuns = pgTable("job_runs", {
 	index("job_runs_running_idx").using("btree", table.startedAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(finished_at IS NULL)`),
 	check("job_runs_check", sql`(finished_at IS NOT NULL) OR ((processed IS NULL) AND (error IS NULL))`),
 	check("job_runs_processed_check", sql`processed >= 0`),
+]);
+
+export const profiles = pgTable("profiles", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	segment: text().notNull(),
+	displayName: text("display_name"),
+	bio: text(),
+	hostFeeBps: integer("host_fee_bps"),
+	founderNumber: integer("founder_number"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	referralCode: text("referral_code"),
+}, (table) => [
+	index("profiles_user_id_idx").using("btree", table.userId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [accounts.id],
+			name: "profiles_user_id_fkey"
+		}).onDelete("restrict"),
+	unique("profiles_user_id_segment_key").on(table.userId, table.segment),
+	unique("profiles_founder_number_key").on(table.founderNumber),
+	unique("profiles_referral_code_key").on(table.referralCode),
+	pgPolicy("profiles: cada usuario lee los suyos", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(user_id = ( SELECT auth.uid() AS uid))` }),
+	pgPolicy("profiles: cada usuario actualiza los suyos", { as: "permissive", for: "update", to: ["authenticated"] }),
+	check("profiles_check", sql`(segment = 'host'::text) OR ((host_fee_bps IS NULL) AND (founder_number IS NULL))`),
+	check("profiles_founder_number_check", sql`founder_number > 0`),
+	check("profiles_host_fee_bps_check", sql`(host_fee_bps >= 0) AND (host_fee_bps <= 10000)`),
+	check("profiles_referral_code_check", sql`referral_code ~ '^[a-z0-9]{8,16}$'::text`),
+	check("profiles_referral_code_host_only", sql`(segment = 'host'::text) = (referral_code IS NOT NULL)`),
+	check("profiles_segment_check", sql`segment = ANY (ARRAY['client'::text, 'host'::text])`),
 ]);
 
 export const emailOutbox = pgTable("email_outbox", {

@@ -55,7 +55,9 @@
       "submit": "Crear cuenta",
       "submitting": "Creando la cuenta…",
       "haveAccount": "¿Ya tienes cuenta?",
-      "loginLink": "Entrar"
+      "loginLink": "Entrar",
+      "invitedBy": "Te invitó {host}",
+      "invited": "Te invitó un Host de Producette"
     },
     "signUpSuccess": {
       "title": "Revisa tu correo",
@@ -584,6 +586,13 @@
     "listings": {
       "title": "Publica tu espacio o servicio",
       "body": "Podrás crear publicaciones en cuanto esté lista esta sección."
+    },
+    "referral": {
+      "title": "Tu enlace propio",
+      "body": "Compártelo en Instagram o WhatsApp. En las reservas de los clientes que se registren desde él pagas {referralFee}% de comisión.",
+      "rules": "Cuenta si la persona crea su cuenta dentro de los {days} días siguientes a abrirlo. Si abre enlaces de varios Hosts, cuenta el último. No aplica a quien ya tenía cuenta en Producette.",
+      "copy": "Copiar enlace",
+      "copied": "Enlace copiado"
     }
   }
 }

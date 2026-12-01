@@ -10,7 +10,7 @@ import { AuthDivider, GoogleSignInButton } from './google-sign-in-button';
 import { EmailField, FormError, PasswordField, SubmitButton } from './form-parts';
 import { SIGNUP_EMAIL_KEY } from './resend-confirmation';
 
-export function SignUpForm() {
+export function SignUpForm({ referral = null }: { referral?: string | null }) {
   const t = useTranslations('Auth');
   const locale = useLocale();
   const router = useRouter();
@@ -34,7 +34,8 @@ export function SignUpForm() {
       options: {
         emailRedirectTo: `${window.location.origin}/auth/confirm?next=/${locale}`,
         // The page language: read by accounts.preferred_locale (trigger) and the Auth emails.
-        data: { locale },
+        // referral: the Host's link click (code.timestamp); the server checks it at onboarding.
+        data: referral ? { locale, referral } : { locale },
       },
     });
     if (error) {

@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { usersInAuth, accounts, profiles, feeSettings, panelUsers, auditLog, hostStripeAccounts, emailOutbox, legalAcceptances, identityVerifications, notifications } from "./schema";
+import { usersInAuth, accounts, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, identityVerifications, notifications } from "./schema";
 
 export const accountsRelations = relations(accounts, ({one, many}) => ({
 	usersInAuth: one(usersInAuth, {
@@ -14,11 +14,11 @@ export const accountsRelations = relations(accounts, ({one, many}) => ({
 	accounts: many(accounts, {
 		relationName: "accounts_referredByHostId_accounts_id"
 	}),
-	profiles: many(profiles),
 	feeSettings: many(feeSettings),
 	panelUsers: many(panelUsers),
 	auditLogs: many(auditLog),
 	hostStripeAccounts: many(hostStripeAccounts),
+	profiles: many(profiles),
 	emailOutboxes: many(emailOutbox),
 	legalAcceptances: many(legalAcceptances),
 	identityVerifications: many(identityVerifications),
@@ -27,13 +27,6 @@ export const accountsRelations = relations(accounts, ({one, many}) => ({
 
 export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
 	accounts: many(accounts),
-}));
-
-export const profilesRelations = relations(profiles, ({one}) => ({
-	account: one(accounts, {
-		fields: [profiles.userId],
-		references: [accounts.id]
-	}),
 }));
 
 export const feeSettingsRelations = relations(feeSettings, ({one}) => ({
@@ -60,6 +53,13 @@ export const auditLogRelations = relations(auditLog, ({one}) => ({
 export const hostStripeAccountsRelations = relations(hostStripeAccounts, ({one}) => ({
 	account: one(accounts, {
 		fields: [hostStripeAccounts.userId],
+		references: [accounts.id]
+	}),
+}));
+
+export const profilesRelations = relations(profiles, ({one}) => ({
+	account: one(accounts, {
+		fields: [profiles.userId],
 		references: [accounts.id]
 	}),
 }));

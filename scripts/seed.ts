@@ -4,7 +4,11 @@
 // SEED_PASSWORD (shared known password for test users).
 import { createClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
+import { randomBytes } from 'node:crypto';
 import { LEGAL_VERSIONS } from '../lib/domain/onboarding';
+import { referralCodeFrom } from '../lib/domain/referral';
+
+const newReferralCode = () => referralCodeFrom(randomBytes(16));
 
 try {
   process.loadEnvFile('.env.local');
@@ -80,10 +84,11 @@ async function main() {
     await pg.query('begin');
 
     await pg.query(
-      `insert into public.profiles (user_id, segment, display_name, founder_number)
-       values ($1, 'host', 'Host Uno', null), ($2, 'host', 'Host Fundador', 1)
+      `insert into public.profiles (user_id, segment, display_name, founder_number, referral_code)
+       values ($1, 'host', 'Host Uno', null, $3), ($2, 'host', 'Host Fundador', 1, $4)
        on conflict (user_id, segment) do nothing`,
-      [users.host1, users.fundador1],
+      // Every Host profile has its own link code (lib/domain/referral.ts).
+      [users.host1, users.fundador1, newReferralCode(), newReferralCode()],
     );
 
     await pg.query(

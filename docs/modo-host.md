@@ -54,3 +54,20 @@ Si el estado no cambia, no se repite el aviso. Los demás cambios (por ejemplo, 
 2. Activa el Modo Host con un usuario de prueba y pulsa "Configurar cobros".
 3. En el formulario de Stripe usa los datos de prueba: el código SMS `000000`, el SSN `000-00-0000`, la ruta bancaria `110000000` y la cuenta `000123456789`.
 4. Al volver, el panel debe decir que la cuenta está lista. Si no, se actualiza cuando llega el webhook. En la base, `host_stripe_accounts.transfers_status` = `active`.
+
+## Enlace propio del Host
+
+Decisión del 29 de noviembre de 2026 (alcance 62 y 426). Reglas en `lib/domain/referral.ts`, servidor en `lib/server/referral.ts`.
+
+- Cada perfil Host tiene un código corto y único (`profiles.referral_code`), que se genera al activar el Modo Host y no cambia. El enlace es `<sitio>/r/<código>`: sin idioma, el proxy usa el del visitante. También funcionan `/es/r/<código>` y `/en/r/<código>`.
+- **El clic** (`app/[locale]/r/[code]/route.ts`) guarda en este navegador una cookie `producette_ref` (código y hora del clic), `httpOnly`, de 30 días, y lleva al registro, que muestra "Te invitó {Host}". Si la persona abre enlaces de varios Hosts, la cookie guarda **el último**. Un código inventado no borra un clic anterior.
+- **Registro con email**: el formulario guarda también el clic en los metadatos de la cuenta, por si el email de confirmación se abre en otro navegador. **Con Google**, el regreso ocurre en el mismo navegador y vale la cookie.
+- **Al terminar el primer onboarding**, el servidor decide en la misma transacción. La cuenta queda con `accounts.referred_by_host_id` de ese Host solo si se cumple todo esto:
+  - es el **primer** onboarding: no hay aceptaciones legales previas;
+  - la cuenta no tiene ya un Host;
+  - el clic es **anterior** a la creación de la cuenta y de no más de 30 días antes;
+  - el código pertenece a un Host activo que no es la misma persona.
+
+  Si hay dos clics válidos (la cookie y el guardado en el registro), gana el más reciente. Después se borra la cookie.
+- Una persona que ya tenía cuenta nunca queda ligada, aunque abra el enlace (alcance 62). `referred_by_host_id` no cambia después.
+- El Panel del Host muestra el enlace con un botón para copiarlo. La tasa de enlace (`fee_settings.referral_bps`, 3%) se aplicará al cotizar (N7), con `lib/domain/fees.ts`: si también aplica otra tasa, gana la más baja.
