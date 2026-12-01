@@ -594,5 +594,85 @@
       "copy": "Copy link",
       "copied": "Link copied"
     }
+  },
+  "Admin": {
+    "meta": {
+      "title": "Panel · Producette",
+      "catalog": "Catalog · Panel · Producette"
+    },
+    "brand": "Producette · Panel",
+    "nav": {
+      "label": "Panel sections",
+      "home": "Home",
+      "catalog": "Catalog",
+      "backToSite": "Back to the site"
+    },
+    "roles": {
+      "admin": "Admin",
+      "soporte": "Support",
+      "finanzas": "Finance"
+    },
+    "forbidden": {
+      "title": "You do not have access to the panel",
+      "body": "This section is only for the Producette team. If you think this is a mistake, ask an admin for access.",
+      "back": "Back to the site"
+    },
+    "home": {
+      "title": "Administration panel",
+      "intro": "You are signed in as {role}. Sections are added as they are built.",
+      "catalog": {
+        "title": "Catalog",
+        "body": "Location and service types, included services and equipment of listings."
+      }
+    },
+    "catalog": {
+      "title": "Listing catalog",
+      "intro": "What the Host chooses when creating a listing and what the client filters in Explore. Deactivating hides an item from new listings and filters, but does not remove it from listings that already use it.",
+      "readOnly": "Only the admin role can change the catalog.",
+      "sections": {
+        "locationTypes": "Location types",
+        "serviceTypes": "Service types",
+        "amenities": "Included services",
+        "equipment": "Included equipment"
+      },
+      "appliesTo": {
+        "label": "Applies to",
+        "location": "Locations",
+        "service": "Services",
+        "both": "Locations and services"
+      },
+      "key": "Key: {key}",
+      "active": "Active",
+      "inactive": "Inactive",
+      "order": "Order {n}",
+      "empty": "No items yet.",
+      "edit": "Edit",
+      "add": "Add",
+      "form": {
+        "nameEs": "Name in Spanish",
+        "nameEn": "Name in English",
+        "sortOrder": "Order",
+        "sortHint": "Lower comes first.",
+        "activeLabel": "Active",
+        "reason": "Reason for the change",
+        "reasonHint": "It is saved in the audit log.",
+        "keyHint": "The key is created from the Spanish name and never changes.",
+        "save": "Save",
+        "create": "Add",
+        "saving": "Saving…",
+        "saved": "Saved."
+      },
+      "errors": {
+        "nameRequired": "Enter the name.",
+        "nameTooLong": "At most 60 characters.",
+        "sortInvalid": "A whole number between 0 and 9999.",
+        "reasonRequired": "Enter the reason.",
+        "reasonTooLong": "At most 500 characters.",
+        "keyInvalid": "The Spanish name needs at least one letter or number.",
+        "keyTaken": "An item with that name already exists (key {key}).",
+        "notFound": "That item no longer exists.",
+        "generic": "Could not save. Please try again."
+      }
+    }
   }
 }

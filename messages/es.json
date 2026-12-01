@@ -594,5 +594,85 @@
       "copy": "Copiar enlace",
       "copied": "Enlace copiado"
     }
+  },
+  "Admin": {
+    "meta": {
+      "title": "Panel · Producette",
+      "catalog": "Catálogo · Panel · Producette"
+    },
+    "brand": "Producette · Panel",
+    "nav": {
+      "label": "Secciones del panel",
+      "home": "Inicio",
+      "catalog": "Catálogo",
+      "backToSite": "Volver a la web"
+    },
+    "roles": {
+      "admin": "Admin",
+      "soporte": "Soporte",
+      "finanzas": "Finanzas"
+    },
+    "forbidden": {
+      "title": "No tienes acceso al panel",
+      "body": "Esta sección es solo para el equipo de Producette. Si crees que es un error, pide acceso a un admin.",
+      "back": "Volver a la web"
+    },
+    "home": {
+      "title": "Panel de administración",
+      "intro": "Entraste como {role}. Las secciones se suman a medida que se construyen.",
+      "catalog": {
+        "title": "Catálogo",
+        "body": "Tipos de locación y de servicio, servicios incluidos y equipo de las publicaciones."
+      }
+    },
+    "catalog": {
+      "title": "Catálogo de publicaciones",
+      "intro": "Lo que el Host elige al crear una publicación y lo que el cliente filtra en Explorar. Desactivar oculta un elemento de las publicaciones nuevas y de los filtros, pero no lo quita de las publicaciones que ya lo usan.",
+      "readOnly": "Solo el rol admin puede cambiar el catálogo.",
+      "sections": {
+        "locationTypes": "Tipos de locación",
+        "serviceTypes": "Tipos de servicio",
+        "amenities": "Servicios incluidos",
+        "equipment": "Equipo incluido"
+      },
+      "appliesTo": {
+        "label": "Aplica a",
+        "location": "Locaciones",
+        "service": "Servicios",
+        "both": "Locaciones y servicios"
+      },
+      "key": "Clave: {key}",
+      "active": "Activo",
+      "inactive": "Inactivo",
+      "order": "Orden {n}",
+      "empty": "Todavía no hay elementos.",
+      "edit": "Editar",
+      "add": "Añadir",
+      "form": {
+        "nameEs": "Nombre en español",
+        "nameEn": "Nombre en inglés",
+        "sortOrder": "Orden",
+        "sortHint": "Menor sale primero.",
+        "activeLabel": "Activo",
+        "reason": "Motivo del cambio",
+        "reasonHint": "Queda en la bitácora.",
+        "keyHint": "La clave se crea a partir del nombre en español y no cambia después.",
+        "save": "Guardar",
+        "create": "Añadir",
+        "saving": "Guardando…",
+        "saved": "Guardado."
+      },
+      "errors": {
+        "nameRequired": "Escribe el nombre.",
+        "nameTooLong": "Máximo 60 caracteres.",
+        "sortInvalid": "Un número entero entre 0 y 9999.",
+        "reasonRequired": "Escribe el motivo.",
+        "reasonTooLong": "Máximo 500 caracteres.",
+        "keyInvalid": "El nombre en español necesita al menos una letra o un número.",
+        "keyTaken": "Ya existe un elemento con ese nombre (clave {key}).",
+        "notFound": "Ese elemento ya no existe.",
+        "generic": "No se pudo guardar. Inténtalo de nuevo."
+      }
+    }
   }
 }
