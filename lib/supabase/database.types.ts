@@ -51,6 +51,7 @@ export type Database = {
           stripe_customer_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active_mode?: string
           anonymized_at?: string | null
@@ -89,18 +90,19 @@ export type Database = {
           actor_role: string
           actor_user_id: string
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           entity_id: string | null
           entity_type: string
           id: number
           reason: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_role: string
           actor_user_id: string
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           entity_id?: string | null
           entity_type: string
           id?: never
@@ -111,7 +113,7 @@ export type Database = {
           actor_role?: string
           actor_user_id?: string
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           entity_id?: string | null
           entity_type?: string
           id?: never
@@ -136,7 +138,7 @@ export type Database = {
           last_error: string | null
           lease_until: string | null
           next_attempt_at: string
-          props: Json
+          props: NonNullable<Json>
           resend_id: string | null
           sent_at: string | null
           skip_reason: string | null
@@ -145,6 +147,7 @@ export type Database = {
           to_user_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           created_at?: string
@@ -153,7 +156,7 @@ export type Database = {
           last_error?: string | null
           lease_until?: string | null
           next_attempt_at?: string
-          props?: Json
+          props?: NonNullable<Json>
           resend_id?: string | null
           sent_at?: string | null
           skip_reason?: string | null
@@ -170,7 +173,7 @@ export type Database = {
           last_error?: string | null
           lease_until?: string | null
           next_attempt_at?: string
-          props?: Json
+          props?: NonNullable<Json>
           resend_id?: string | null
           sent_at?: string | null
           skip_reason?: string | null
@@ -200,6 +203,7 @@ export type Database = {
           provider_bps: number
           referral_bps: number
         }
+        ComputedFields: never
         Insert: {
           client_bps: number
           created_at?: string
@@ -240,6 +244,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           requirements_status?: string | null
@@ -279,6 +284,7 @@ export type Database = {
           user_id: string
           verified_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -318,6 +324,7 @@ export type Database = {
           processed: number | null
           started_at: string
         }
+        ComputedFields: never
         Insert: {
           error?: string | null
           finished_at?: string | null
@@ -346,6 +353,7 @@ export type Database = {
           user_id: string
           version: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string
           document: string
@@ -374,22 +382,94 @@ export type Database = {
           },
         ]
       }
+      listing_features: {
+        Row: {
+          active: boolean
+          applies_to: string
+          created_at: string
+          feature_group: string
+          key: string
+          name_en: string
+          name_es: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          applies_to?: string
+          created_at?: string
+          feature_group: string
+          key: string
+          name_en: string
+          name_es: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          applies_to?: string
+          created_at?: string
+          feature_group?: string
+          key?: string
+          name_en?: string
+          name_es?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      listing_types: {
+        Row: {
+          active: boolean
+          created_at: string
+          key: string
+          kind: string
+          name_en: string
+          name_es: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          key: string
+          kind: string
+          name_en: string
+          name_es: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          key?: string
+          kind?: string
+          name_en?: string
+          name_es?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
           id: string
           kind: string
           link: string | null
-          params: Json
+          params: NonNullable<Json>
           read_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           kind: string
           link?: string | null
-          params?: Json
+          params?: NonNullable<Json>
           read_at?: string | null
           user_id: string
         }
@@ -398,7 +478,7 @@ export type Database = {
           id?: string
           kind?: string
           link?: string | null
-          params?: Json
+          params?: NonNullable<Json>
           read_at?: string | null
           user_id?: string
         }
@@ -420,6 +500,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -457,6 +538,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           created_at?: string
@@ -497,19 +579,20 @@ export type Database = {
           error: string | null
           id: string
           outcome: string | null
-          payload: Json
+          payload: NonNullable<Json>
           processed_at: string | null
           received_at: string
           source: string
           stripe_account_id: string | null
           type: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           error?: string | null
           id: string
           outcome?: string | null
-          payload: Json
+          payload: NonNullable<Json>
           processed_at?: string | null
           received_at?: string
           source: string
@@ -521,7 +604,7 @@ export type Database = {
           error?: string | null
           id?: string
           outcome?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string | null
           received_at?: string
           source?: string

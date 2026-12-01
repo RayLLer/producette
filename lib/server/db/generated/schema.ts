@@ -337,3 +337,43 @@ export const notifications = pgTable("notifications", {
 	check("notifications_kind_check", sql`(length(kind) >= 1) AND (length(kind) <= 60)`),
 	check("notifications_link_check", sql`(link ~~ '/%'::text) AND (length(link) <= 300)`),
 ]);
+
+export const listingTypes = pgTable("listing_types", {
+	key: text().primaryKey().notNull(),
+	kind: text().notNull(),
+	nameEs: text("name_es").notNull(),
+	nameEn: text("name_en").notNull(),
+	sortOrder: integer("sort_order").default(0).notNull(),
+	active: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("listing_types_kind_idx").using("btree", table.kind.asc().nullsLast().op("int4_ops"), table.sortOrder.asc().nullsLast().op("int4_ops")),
+	pgPolicy("listing_types: lectura pública", { as: "permissive", for: "select", to: ["anon", "authenticated"], using: sql`true` }),
+	check("listing_types_key_check", sql`(key ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text) AND (length(key) <= 40)`),
+	check("listing_types_kind_check", sql`kind = ANY (ARRAY['location'::text, 'service'::text])`),
+	check("listing_types_name_en_check", sql`(length(TRIM(BOTH FROM name_en)) >= 1) AND (length(TRIM(BOTH FROM name_en)) <= 60)`),
+	check("listing_types_name_es_check", sql`(length(TRIM(BOTH FROM name_es)) >= 1) AND (length(TRIM(BOTH FROM name_es)) <= 60)`),
+	check("listing_types_sort_order_check", sql`(sort_order >= 0) AND (sort_order <= 9999)`),
+]);
+
+export const listingFeatures = pgTable("listing_features", {
+	key: text().primaryKey().notNull(),
+	featureGroup: text("feature_group").notNull(),
+	appliesTo: text("applies_to").default('both').notNull(),
+	nameEs: text("name_es").notNull(),
+	nameEn: text("name_en").notNull(),
+	sortOrder: integer("sort_order").default(0).notNull(),
+	active: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("listing_features_group_idx").using("btree", table.featureGroup.asc().nullsLast().op("int4_ops"), table.sortOrder.asc().nullsLast().op("int4_ops")),
+	pgPolicy("listing_features: lectura pública", { as: "permissive", for: "select", to: ["anon", "authenticated"], using: sql`true` }),
+	check("listing_features_applies_to_check", sql`applies_to = ANY (ARRAY['location'::text, 'service'::text, 'both'::text])`),
+	check("listing_features_feature_group_check", sql`feature_group = ANY (ARRAY['amenity'::text, 'equipment'::text])`),
+	check("listing_features_key_check", sql`(key ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text) AND (length(key) <= 40)`),
+	check("listing_features_name_en_check", sql`(length(TRIM(BOTH FROM name_en)) >= 1) AND (length(TRIM(BOTH FROM name_en)) <= 60)`),
+	check("listing_features_name_es_check", sql`(length(TRIM(BOTH FROM name_es)) >= 1) AND (length(TRIM(BOTH FROM name_es)) <= 60)`),
+	check("listing_features_sort_order_check", sql`(sort_order >= 0) AND (sort_order <= 9999)`),
+]);
