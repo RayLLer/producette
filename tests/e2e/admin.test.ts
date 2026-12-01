@@ -6,9 +6,10 @@ try {
   // env provided externally
 }
 
-// Admin panel (/admin, Spanish only). The seed has no test admin with a known password (the
-// admin is a real person), so this checks access and the read-only catalog with soporte1
-// (desktop) and finanzas1 (phone). Writes are covered by tests/rls/catalog.rls.test.ts.
+// Admin panel (/admin, Spanish only). Access, the read-only catalog with soporte1 (desktop) and
+// finanzas1 (phone), and editing with the seed test admin admin1 (dev and staging only).
+// Edits here are no-ops (same values) or rejected, so the catalog never changes; each saved
+// edit leaves its audit_log row, as any admin action does.
 async function login(page: Page, user: string, next = '') {
   const [local, domain] = process.env.SEED_EMAIL!.split('@');
   await page.goto(`/es/login${next}`);
@@ -54,5 +55,36 @@ test.describe('panel de administración', () => {
     await expect(page.getByText('Editar', { exact: true })).toHaveCount(0);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     expect(overflow).toBe(false);
+  });
+
+  test('el admin edita el catálogo con motivo y no duplica nombres', async ({ page }, testInfo) => {
+    test.setTimeout(180_000);
+    await login(page, 'admin1', '?next=%2Fadmin%2Fcatalog');
+    await expect(page.locator('h1')).toHaveText('Catálogo de publicaciones', { timeout: 60_000 });
+    await expect(page.getByText('Solo el rol admin puede cambiar el catálogo.')).toHaveCount(0);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(overflow).toBe(false);
+    if (testInfo.project.name === 'telefono') {
+      await expect(page.getByText('Editar', { exact: true }).first()).toBeVisible();
+      return; // one project edits, so the two never touch the same item at once
+    }
+
+    // Edit "Otro" (locations) without changing anything: the reason is required.
+    const row = page.getByRole('listitem').filter({ hasText: 'Clave: otra-locacion' });
+    await row.getByText('Editar', { exact: true }).click();
+    await row.getByRole('button', { name: 'Guardar' }).click();
+    await expect(row.getByText('Escribe el motivo.')).toBeVisible({ timeout: 30_000 });
+    await row.getByLabel('Motivo del cambio').fill('Prueba e2e del panel (sin cambios)');
+    await row.getByRole('button', { name: 'Guardar' }).click();
+    await expect(row.getByText('Guardado.')).toBeVisible({ timeout: 30_000 });
+
+    // Adding a name that already exists does not create a second item.
+    const add = page.locator('details').filter({ hasText: 'Añadir: tipos de locación' });
+    await add.getByText('Añadir: tipos de locación').click();
+    await add.getByLabel('Nombre en español').fill('Oficina');
+    await add.getByLabel('Nombre en inglés').fill('Office');
+    await add.getByLabel('Motivo del cambio').fill('Prueba e2e del panel');
+    await add.getByRole('button', { name: 'Añadir' }).click();
+    await expect(add.getByText('Ya existe un elemento con ese nombre (clave oficina).')).toBeVisible({ timeout: 30_000 });
   });
 });
