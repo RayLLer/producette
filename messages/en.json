@@ -55,7 +55,9 @@
       "submit": "Sign up",
       "submitting": "Creating your account…",
       "haveAccount": "Already have an account?",
-      "loginLink": "Log in"
+      "loginLink": "Log in",
+      "invitedBy": "{host} invited you",
+      "invited": "A Producette Host invited you"
     },
     "signUpSuccess": {
       "title": "Check your email",
@@ -584,6 +586,13 @@
     "listings": {
       "title": "List your space or service",
       "body": "You will be able to create listings as soon as this section is ready."
+    },
+    "referral": {
+      "title": "Your own link",
+      "body": "Share it on Instagram or WhatsApp. On bookings from clients who sign up through it, you pay a {referralFee}% commission.",
+      "rules": "It counts if the person creates their account within {days} days of opening it. If they open links from several Hosts, the last one counts. It does not apply to people who already had a Producette account.",
+      "copy": "Copy link",
+      "copied": "Link copied"
     }
   }
 }

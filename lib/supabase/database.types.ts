@@ -452,6 +452,7 @@ export type Database = {
           founder_number: number | null
           host_fee_bps: number | null
           id: string
+          referral_code: string | null
           segment: string
           updated_at: string
           user_id: string
@@ -463,6 +464,7 @@ export type Database = {
           founder_number?: number | null
           host_fee_bps?: number | null
           id?: string
+          referral_code?: string | null
           segment: string
           updated_at?: string
           user_id: string
@@ -474,6 +476,7 @@ export type Database = {
           founder_number?: number | null
           host_fee_bps?: number | null
           id?: string
+          referral_code?: string | null
           segment?: string
           updated_at?: string
           user_id?: string

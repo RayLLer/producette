@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireUser } from '@/lib/server/auth';
 import { clientIp, clientUserAgent, completeOnboarding } from '@/lib/server/onboarding';
+import { clearReferralCookie, readReferralClicks } from '@/lib/server/referral';
 import { LEGAL_VERSIONS, normalizeDisplayName } from '@/lib/domain/onboarding';
 import { safeNextPath } from '@/lib/domain/safe-redirect';
 
@@ -52,17 +53,19 @@ export async function submitOnboarding(
   if (!displayName || Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
 
   // 3. authorization: the user only writes their own acceptances and profile.
-  const requestHeaders = await headers();
+  const [requestHeaders, referralClicks] = await Promise.all([headers(), readReferralClicks()]);
   try {
     await completeOnboarding(viewer, {
       displayName,
       ip: clientIp(requestHeaders),
       userAgent: clientUserAgent(requestHeaders),
+      referralClicks,
     });
   } catch (err) {
     console.error(`[onboarding] could not save (${err instanceof Error ? err.name : 'unknown'})`);
     return { ok: false, formError: 'generic' };
   }
 
+  if (referralClicks.length > 0) await clearReferralCookie();
   redirect(safeNextPath(data.next));
 }

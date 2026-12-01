@@ -8,6 +8,8 @@ import { accounts, legalAcceptances, profiles } from '@/lib/server/db/generated/
 import { requireUser, type Viewer } from '@/lib/server/auth';
 import { ensureStripeCustomer } from '@/lib/server/stripe/customers';
 import { stripeErrorCode } from '@/lib/server/stripe';
+import { applyReferral } from '@/lib/server/referral';
+import type { ReferralClick } from '@/lib/domain/referral';
 import {
   LEGAL_VERSIONS,
   missingAcceptances,
@@ -48,14 +50,17 @@ export const getOnboardingState = cache(async (userId: string): Promise<Onboardi
 
 /**
  * Records the accepted documents (the versions in force) and the Client display name in one
- * transaction. Existing acceptances of the same version are left untouched (the table is
+ * transaction, and on the first onboarding ties the account to the Host whose link it came from. Existing acceptances of the same version are left untouched (the table is
  * insert-only evidence).
  */
 export async function completeOnboarding(
   viewer: Viewer,
-  input: { displayName: string; ip: string | null; userAgent: string | null },
+  input: { displayName: string; ip: string | null; userAgent: string | null; referralClicks?: ReferralClick[] },
 ): Promise<void> {
   await db.transaction(async (tx) => {
+    // Before the acceptances: the Host's link only counts on the first onboarding.
+    await applyReferral(tx, viewer.id, input.referralClicks ?? []);
+
     await tx
       .insert(legalAcceptances)
       .values(

@@ -70,7 +70,7 @@ describe('activar Modo Host', () => {
     await activateHostMode(viewer);
     await activateHostMode(viewer);
     const { rows } = await owner.query(
-      `select p.segment, p.display_name, a.active_mode
+      `select p.segment, p.display_name, p.referral_code, a.active_mode
        from public.profiles p join public.accounts a on a.id = p.user_id
        where p.user_id = $1 order by p.segment`,
       [clientId],
@@ -78,6 +78,8 @@ describe('activar Modo Host', () => {
     expect(rows.map((r) => r.segment)).toEqual(['client', 'host']);
     expect(rows[1].display_name).toBe(rows[0].display_name);
     expect(rows[0].active_mode).toBe('host');
+    expect(rows[0].referral_code).toBeNull();
+    expect(rows[1].referral_code).toMatch(/^[a-z0-9]{10}$/); // the Host's own link
   });
 });
 

@@ -8,6 +8,7 @@ import { notify } from '@/lib/server/notifications';
 import { hostAccountStatus } from '@/lib/server/stripe/account-status';
 import { payoutNotification, payoutsState, type PayoutsState } from '@/lib/domain/host-payouts';
 import type { Viewer } from '@/lib/server/auth';
+import { newReferralCode } from '@/lib/server/referral';
 
 export interface HostState {
   hasHostProfile: boolean;
@@ -46,6 +47,22 @@ export const getHostState = cache(async (userId: string): Promise<HostState> => 
  * the Host sets up payouts.
  */
 export async function activateHostMode(viewer: Viewer): Promise<void> {
+  // A new code per attempt: a clash on the unique referral_code (very unlikely) retries.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await activateOnce(viewer);
+    } catch (err) {
+      if (attempt >= 3 || !isReferralCodeClash(err)) throw err;
+    }
+  }
+}
+
+function isReferralCodeClash(err: unknown): boolean {
+  const cause = (err as { cause?: { code?: string; constraint?: string } })?.cause ?? (err as { code?: string; constraint?: string });
+  return cause?.code === '23505' && cause.constraint === 'profiles_referral_code_key';
+}
+
+async function activateOnce(viewer: Viewer): Promise<void> {
   await db.transaction(async (tx) => {
     const [client] = await tx
       .select({ displayName: profiles.displayName })
@@ -53,7 +70,12 @@ export async function activateHostMode(viewer: Viewer): Promise<void> {
       .where(and(eq(profiles.userId, viewer.id), eq(profiles.segment, 'client')));
     await tx
       .insert(profiles)
-      .values({ userId: viewer.id, segment: 'host', displayName: client?.displayName ?? null })
+      .values({
+        userId: viewer.id,
+        segment: 'host',
+        displayName: client?.displayName ?? null,
+        referralCode: newReferralCode(),
+      })
       .onConflictDoNothing({ target: [profiles.userId, profiles.segment] });
     await tx.update(accounts).set({ activeMode: 'host' }).where(eq(accounts.id, viewer.id));
   });

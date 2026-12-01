@@ -7,6 +7,11 @@ import { requireOnboardedUser } from '@/lib/server/onboarding';
 import { getIdentityState } from '@/lib/server/identity';
 import { getHostState } from '@/lib/server/host';
 import { SetUpPayoutsButton } from './payouts-button';
+import { CopyLink } from './copy-link';
+import { getMyReferralLink } from '@/lib/server/referral';
+import { getCurrentFeeSettings } from '@/lib/server/site';
+import { feePercents } from '@/lib/domain/account-display';
+import { REFERRAL_WINDOW_DAYS } from '@/lib/domain/referral';
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -32,11 +37,14 @@ export default async function HostPanelPage({ params, searchParams }: Props) {
   setRequestLocale(locale);
   const { payouts: notice } = await searchParams;
   const viewer = await requireOnboardedUser();
-  const [identity, host, t] = await Promise.all([
+  const [identity, host, t, referralLink, settings] = await Promise.all([
     getIdentityState(viewer.id),
     getHostState(viewer.id),
     getTranslations('HostPanel'),
+    getMyReferralLink(viewer.id),
+    getCurrentFeeSettings(),
   ]);
+  const rates = feePercents(settings);
   const identityDone = identity.verified;
   const payoutsDone = host.payouts === 'ready';
   const payoutsLink = host.payouts === 'action_needed' ? 'complete' : 'continue';
@@ -92,6 +100,19 @@ export default async function HostPanelPage({ params, searchParams }: Props) {
           <p className="text-sm text-muted-foreground">{t('listings.body')}</p>
         </Step>
       </ol>
+
+      {referralLink && (
+        <section aria-labelledby="referral-title" className="grid gap-3 rounded-lg border bg-card p-5">
+          <h2 id="referral-title" className="font-semibold">
+            {t('referral.title')}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {t('referral.body', { referralFee: rates.referralFee })}
+          </p>
+          <CopyLink url={referralLink} />
+          <p className="text-xs text-muted-foreground">{t('referral.rules', { days: REFERRAL_WINDOW_DAYS })}</p>
+        </section>
+      )}
     </div>
   );
 }
