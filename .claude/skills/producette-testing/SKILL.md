@@ -13,7 +13,7 @@ description: Pruebas en Producette - Vitest para reglas de negocio puras en lib/
 | Validaciones Zod, utilidades, DTO | Vitest | CI y local |
 | RLS, grants y triggers | Vitest contra `producette-dev` | Solo local (`npm run test:rls`): el CI no tiene credenciales de dev |
 | Procesos de `sweep` (idempotencia, `skip locked`) | Vitest contra `producette-dev` | Solo local |
-| Páginas y recorridos | Playwright | Solo local (`npm run test:e2e`), para no gastar minutos de Actions |
+| Páginas y recorridos | Playwright | Solo local (`npm run test:e2e:pr` en cada PR, `npm run test:e2e` completa), para no gastar minutos de Actions |
 
 Los Server Components asíncronos no se prueban con Vitest: se cubren con Playwright.
 
@@ -79,24 +79,15 @@ Un test crea filas vencidas, lanza dos ejecuciones a la vez (`Promise.all`) y co
 
 ## Playwright
 
-```ts
-// playwright.config.ts
-import { defineConfig, devices } from '@playwright/test';
+La configuración real y el porqué están en `playwright.config.ts` y `tests/e2e/README.md`. Lo esencial:
 
-export default defineConfig({
-  testDir: 'tests/e2e',
-  use: { baseURL: 'http://localhost:3000', trace: 'retain-on-failure' },
-  webServer: { command: 'npm run dev', url: 'http://localhost:3000/es', reuseExistingServer: true },
-  projects: [
-    { name: 'escritorio', use: { ...devices['Desktop Chrome'] } },
-    { name: 'telefono', use: { ...devices['Pixel 7'] } },
-  ],
-});
-```
+- **Contra la app compilada** (`next build` + `next start`, puerto 3000), no contra `next dev`: sin compilar al vuelo no hay fallos por tiempo. `--dev` solo para iterar sobre un test.
+- **Un login por usuario del seed** (`auth.setup.ts` → `storageState`); en cada test, `test.use({ storageState: authFile('host1') })`. El formulario de login solo en los tests del login y en los que cierran sesión.
+- **Proyectos**: `escritorio` corre los recorridos; `telefono` corre solo `responsive.test.ts`, que revisa cada pantalla en teléfono, 768 px y 1280 px (se ve y no se desplaza de lado) y los controles propios del teléfono.
+- **En cada PR**: `npm run test:e2e:pr` (`scripts/e2e.mjs`) corre smoke + los specs de lo tocado (tabla `RULES`) + responsive si cambió interfaz, o la suite completa si se tocó algo compartido. Una pantalla nueva añade su regla en `RULES` y su ruta en `responsive.test.ts`.
 
 - Selectores por rol y texto accesible (`getByRole('button', { name: … })`), no por clases.
 - Cada recorrido corre en `/es` y `/en`; los textos esperados salen de `messages/*.json`, no se escriben en el test.
-- Login: un `setup` que inicia sesión con un usuario del seed y guarda `storageState`.
 - Pagos: tarjetas de prueba de Stripe en la sandbox dev; el Payment Element vive en un iframe (`page.frameLocator`). Espera el estado que deja el webhook, no la redirección.
 - Si un test necesita datos, créalos con el seed o una función de ayuda; no dependas del orden de los tests.
 
@@ -105,7 +96,7 @@ export default defineConfig({
 ```bash
 npm run lint && npm run typecheck && npm test && npm run build
 npm run test:rls      # si hubo migraciones o políticas
-npm run test:e2e      # si tocaste interfaz
+npm run test:e2e:pr   # si tocaste interfaz (npm run test:e2e: suite completa)
 ```
 
 Si algo falla, la tarea no está terminada: arréglalo o explica en el PR por qué no se puede y qué falta.

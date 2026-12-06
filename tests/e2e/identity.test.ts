@@ -1,33 +1,17 @@
 import { expect, test } from '@playwright/test';
+import { authFile, hasSeed } from './support';
 
-try {
-  process.loadEnvFile('.env.local');
-} catch {
-  // env provided externally
-}
-
-// Seed test users (onboarded, not verified). The button creates a real Stripe sandbox session,
-// which costs nothing unless it is completed.
+// Identity verification (N2) with cliente1 (onboarded, not verified). The button creates a real
+// Stripe sandbox session, which costs nothing unless it is completed. Layout: responsive.test.ts.
 test.describe('verificación de identidad', () => {
-  test.skip(!process.env.SEED_EMAIL || !process.env.SEED_PASSWORD, 'sin usuarios del seed');
+  test.skip(!hasSeed, 'sin usuarios del seed');
+  test.use({ storageState: authFile('cliente1') });
 
-  test('sin verificar, la página explica qué se pide y el botón lleva a Stripe', async ({ page }, testInfo) => {
-    test.setTimeout(180_000);
-    const [local, domain] = process.env.SEED_EMAIL!.split('@');
-    const user = testInfo.project.name === 'telefono' ? 'cliente2' : 'cliente1';
-    await page.goto('/es/login');
-    await page.waitForLoadState('networkidle');
-    await page.locator('#email').fill(`${local}+${user}@${domain}`);
-    await page.locator('#password').fill(process.env.SEED_PASSWORD!);
-    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await page.waitForURL((url) => !url.pathname.endsWith('/login'), { timeout: 60_000 });
-
+  test('sin verificar, la página explica qué se pide y el botón lleva a Stripe', async ({ page }) => {
     await page.goto('/es/account/verification');
     await expect(page.locator('h1')).toHaveText('Verificación de identidad');
     await expect(page.getByText('Identidad sin verificar')).toHaveCount(0); // the badge lives in Mi perfil
     await expect(page.getByText(/licencia de conducir, documento nacional o pasaporte/)).toBeVisible();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-    expect(overflow).toBe(false);
 
     await page.waitForLoadState('networkidle');
     await page.getByRole('button', { name: 'Verificar mi identidad' }).click();

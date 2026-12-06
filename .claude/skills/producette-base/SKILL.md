@@ -65,7 +65,7 @@ Junto a estas skills del proyecto pueden estar instaladas las oficiales de Supab
 1. Lee la parte del alcance y del plan que toca la tarea.
 2. Reglas de negocio primero, como funciones puras en `lib/domain` con los tests escritos antes que el código.
 3. Implementa con la skill de cada tecnología.
-4. Antes de terminar: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`; `npm run test:e2e` si tocaste interfaz. Si algo falla, la tarea no está terminada.
+4. Antes de terminar: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`; `npm run test:e2e:pr` si tocaste interfaz (la suite completa, `npm run test:e2e`, antes de desplegar a staging o cuando la persona la pida). Si algo falla, la tarea no está terminada.
 5. En el PR: SQL de cada migración, salida del dry-run, resultado de cada criterio de "Hecho cuando" y riesgos abiertos.
 
 ## Cambios técnicos detectados respecto del plan v2
