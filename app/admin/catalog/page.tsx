@@ -16,12 +16,12 @@ interface Row {
   target: CatalogFormTarget;
 }
 
-// Catalog of listings (decision of 2026-12-01). Everyone in the panel sees it; only the admin
+// Catalog of listings and zones (decisions of 2026-12-01). Everyone in the panel sees it; only the admin
 // role edits it, with a reason that goes to the audit log.
 export default async function CatalogPage() {
   const viewer = await requireRole(['admin', 'soporte', 'finanzas']);
   const canEdit = viewer.role === 'admin';
-  const [t, { types, features }] = await Promise.all([getTranslations('Admin.catalog'), listCatalog()]);
+  const [t, { types, features, zones }] = await Promise.all([getTranslations('Admin.catalog'), listCatalog()]);
 
   const typeRows = (kind: 'location' | 'service'): Row[] =>
     types.filter((x) => x.kind === kind).map((x) => ({ ...x, target: { target: 'type', kind } }));
@@ -35,6 +35,7 @@ export default async function CatalogPage() {
     { id: 'service-types', title: t('sections.serviceTypes'), rows: typeRows('service'), newTarget: { target: 'type', kind: 'service' } },
     { id: 'amenities', title: t('sections.amenities'), rows: featureRows('amenity'), newTarget: { target: 'feature', group: 'amenity', appliesTo: 'both' } },
     { id: 'equipment', title: t('sections.equipment'), rows: featureRows('equipment'), newTarget: { target: 'feature', group: 'equipment', appliesTo: 'both' } },
+    { id: 'zones', title: t('sections.zones'), rows: zones.map((z) => ({ ...z, target: { target: 'zone' } })), newTarget: { target: 'zone' } },
   ];
 
   return (

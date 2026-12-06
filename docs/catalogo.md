@@ -1,12 +1,12 @@
 # Catálogo de publicaciones
 
-Decisión del 1 de diciembre de 2026 (alcance, sección 5): los tipos de locación y de servicio, los servicios incluidos y el equipo incluido son listas que gestiona el rol admin desde el panel.
+Decisiones del 1 de diciembre de 2026 (alcance, sección 5): los tipos de locación y de servicio, los servicios incluidos, el equipo incluido y las zonas de Miami son listas que gestiona el rol admin desde el panel.
 
 | Pieza | Dónde |
 | --- | --- |
 | Reglas: clave a partir del nombre, validación de nombres, orden y motivo | `lib/domain/catalog.ts` |
 | Lectura y escritura (con bitácora) | `lib/server/catalog.ts` |
-| Tablas | `listing_types` (tipos) y `listing_features` (servicios incluidos `amenity` y equipo `equipment`) |
+| Tablas | `listing_types` (tipos), `listing_features` (servicios incluidos `amenity` y equipo `equipment`) y `listing_zones` (zonas) |
 | Pantalla | `/admin/catalog` |
 
 ## Reglas
@@ -28,6 +28,10 @@ Decisión del 1 de diciembre de 2026 (alcance, sección 5): los tipos de locaci�
 
 Desde el navegador, cualquiera puede **leer** el catálogo (RLS con lectura pública), pero nadie puede escribirlo: las escrituras van por la acción del servidor, que exige `requireRole(['admin'])` y escribe la bitácora en la misma transacción.
 
+## Zonas
+
+Una locación elige **una** zona: el barrio que muestra su ficha. Un servicio elige las zonas que cubre, o "Todo Miami". Explorar filtra por ellas (N5). Los límites geográficos de cada zona siguen abiertos en la N5; hoy la zona la elige el Host.
+
 ## Lista inicial
 
-La migración `20261201150759_listing_catalog.sql` carga los 17 tipos aprobados y una propuesta de 14 servicios incluidos y 9 de equipo. El admin la ajusta desde el panel.
+La migración `20261201150759_listing_catalog.sql` carga los 17 tipos aprobados y una propuesta de 14 servicios incluidos y 9 de equipo; `20261201174515_listings.sql`, las 15 zonas aprobadas. El admin las ajusta desde el panel.

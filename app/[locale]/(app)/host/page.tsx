@@ -96,8 +96,12 @@ export default async function HostPanelPage({ params, searchParams }: Props) {
           )}
         </Step>
 
-        <Step done={false} soon title={t('listings.title')} status={t('soon')}>
+        {/* Done once a listing is published (N3, part 4: review). */}
+        <Step done={false} title={t('listings.title')} status={t('pending')}>
           <p className="text-sm text-muted-foreground">{t('listings.body')}</p>
+          <Link href="/host/listings" className={outline}>
+            {t('listings.action')}
+          </Link>
         </Step>
       </ol>
 

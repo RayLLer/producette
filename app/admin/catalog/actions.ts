@@ -28,6 +28,7 @@ export type CatalogFormResult =
 const Target = z.discriminatedUnion('target', [
   z.object({ target: z.literal('type'), kind: z.enum(LISTING_KINDS) }),
   z.object({ target: z.literal('feature'), group: z.enum(FEATURE_GROUPS), appliesTo: z.enum(FEATURE_APPLIES_TO) }),
+  z.object({ target: z.literal('zone') }),
 ]);
 const Mode = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('create') }),
@@ -59,7 +60,9 @@ export async function saveCatalogItem(_prev: CatalogFormResult | null, formData:
       const where: CatalogTarget =
         target.data.target === 'type'
           ? { table: 'type', kind: target.data.kind }
-          : { table: 'feature', group: target.data.group, appliesTo: target.data.appliesTo };
+          : target.data.target === 'feature'
+            ? { table: 'feature', group: target.data.group, appliesTo: target.data.appliesTo }
+            : { table: 'zone' };
       const result = await createCatalogItem(actor, where, input.data);
       if (!result.ok) return { ok: false, formError: result.error, key: catalogKey(input.data.nameEs) };
     } else {

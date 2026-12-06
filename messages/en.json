@@ -185,7 +185,8 @@
     },
     "myAccount": "My account",
     "myProfile": "My profile",
-    "hostPanel": "Host dashboard"
+    "hostPanel": "Host dashboard",
+    "myListings": "My listings"
   },
   "Footer": {
     "tagline": "Everything you need to turn your idea into reality, with verified people, a clear contract and Protected Payment. Bilingual, made for Miami.",
@@ -585,7 +586,8 @@
     },
     "listings": {
       "title": "List your space or service",
-      "body": "You will be able to create listings as soon as this section is ready."
+      "body": "Create your locations and services. The Producette team reviews them before publishing.",
+      "action": "Go to My listings"
     },
     "referral": {
       "title": "Your own link",
@@ -622,7 +624,7 @@
       "intro": "You are signed in as {role}. Sections are added as they are built.",
       "catalog": {
         "title": "Catalog",
-        "body": "Location and service types, included services and equipment of listings."
+        "body": "Location and service types, included services, equipment and areas of listings."
       }
     },
     "catalog": {
@@ -633,7 +635,8 @@
         "locationTypes": "Location types",
         "serviceTypes": "Service types",
         "amenities": "Included services",
-        "equipment": "Included equipment"
+        "equipment": "Included equipment",
+        "zones": "Areas"
       },
       "appliesTo": {
         "label": "Applies to",
@@ -673,6 +676,151 @@
         "notFound": "That item no longer exists.",
         "generic": "Could not save. Please try again."
       }
+    }
+  },
+  "HostListings": {
+    "meta": {
+      "list": "My listings · Producette",
+      "new": "New listing · Producette",
+      "edit": "Edit listing · Producette"
+    },
+    "title": "My listings",
+    "intro": "Your locations and services. The Producette team reviews every listing before showing it.",
+    "tabs": {
+      "label": "Listing type",
+      "location": "Locations",
+      "service": "Services"
+    },
+    "newListing": "New listing",
+    "empty": {
+      "location": "You have no locations yet.",
+      "service": "You have no services yet."
+    },
+    "edit": "Edit",
+    "updated": "Updated on {date}",
+    "status": {
+      "draft": "Draft",
+      "in_review": "In review",
+      "published": "Published",
+      "paused": "Paused",
+      "rejected": "Rejected"
+    },
+    "back": "Back to My listings",
+    "new": {
+      "title": "New listing",
+      "intro": "Start with the basics. Then add price, details, location and photos.",
+      "kind": "What are you listing",
+      "kindLocation": "A location",
+      "kindLocationHint": "Loft, rooftop, house, yacht, studio…",
+      "kindService": "A service",
+      "kindServiceHint": "Catering, cleaning, security, drone…",
+      "type": "Type",
+      "typePlaceholder": "Choose the type",
+      "primaryLocale": "Main language of the listing",
+      "primaryLocaleHint": "Write the texts in this language. The other one is optional.",
+      "localeEs": "Spanish",
+      "localeEn": "English",
+      "titleLabel": "Title",
+      "create": "Create draft",
+      "creating": "Creating…"
+    },
+    "form": {
+      "statusLine": "Status: {status}",
+      "rejected": "The Producette team rejected it: {reason}",
+      "notEditable": "This listing cannot be edited in its current status.",
+      "sections": {
+        "texts": "Title and description",
+        "price": "Price",
+        "details": "Details",
+        "included": "Included services and equipment",
+        "location": "Location",
+        "zones": "Areas you serve",
+        "booking": "Booking, permits and insurance"
+      },
+      "primaryLocale": "Main language",
+      "primaryLocaleHint": "Texts in the main language are required; in the other one, optional. They are shown as you write them, without automatic translation.",
+      "otherLanguage": "{language} version (optional)",
+      "languages": {
+        "es": "Spanish",
+        "en": "English"
+      },
+      "title": "Title",
+      "description": "Description",
+      "rules": "Rules",
+      "rulesHint": "For example: no confetti or smoke, music until 10 p.m.",
+      "hourlyPrice": "Price per hour (USD)",
+      "minHours": "Minimum hours",
+      "dailyPrice": "Price per day (USD, optional)",
+      "overtimePrice": "Overtime per hour (USD, optional)",
+      "cleaningFee": "Cleaning fee (USD, optional)",
+      "capacity": "Maximum capacity (people)",
+      "parking": "Parking",
+      "parkingHint": "For example: 2 cars at the entrance.",
+      "loadingAccess": "Loading access",
+      "loadingAccessHint": "For example: freight elevator on 2nd Street.",
+      "amenities": "Included services",
+      "equipment": "Included equipment",
+      "extras": "Other inclusions",
+      "extrasHint": "Anything not on the list.",
+      "zone": "Area",
+      "zonePlaceholder": "Choose the area",
+      "zoneHint": "The neighborhood clients will see.",
+      "address": "Exact address",
+      "addressHint": "Clients only see it after paying. Before that, the listing shows an approximate 800 m area.",
+      "pin": "Mark the place on the map",
+      "pinHint": "Tap the map or drag the marker to the entrance.",
+      "pinManual": "Enter the coordinates",
+      "lat": "Latitude",
+      "lng": "Longitude",
+      "pinMissing": "You have not marked the place yet.",
+      "pinSet": "Place marked.",
+      "allMiami": "I work all over Miami",
+      "serviceZonesHint": "Or choose the areas you serve.",
+      "instantBook": "Instant Booking",
+      "instantBookHint": "Clients book without negotiating, at your price and with your rules.",
+      "hasFilmingPermits": "The location already has filming permits",
+      "requiresCoi": "I require a certificate of insurance (COI) from the client",
+      "save": "Save draft",
+      "saving": "Saving…",
+      "saved": "Draft saved.",
+      "missingTitle": "What is missing to send it to review",
+      "missingNone": "It is complete. Soon you will be able to send it to review from here.",
+      "photosSoon": "Photos are uploaded in the next step, coming soon.",
+      "missing": {
+        "title": "Title in the main language",
+        "description": "Description in the main language",
+        "price": "Price per hour",
+        "minHours": "Minimum hours",
+        "capacity": "Maximum capacity",
+        "zone": "Area",
+        "location": "Address and place on the map",
+        "serviceZones": "Areas you serve",
+        "photos": "At least {min} photos",
+        "ownership": "Ownership or authorization statement"
+      },
+      "labelInLanguage": "{label} in {language}"
+    },
+    "errors": {
+      "titleRequired": "Enter the title in the main language.",
+      "textTooLong": "The text is too long.",
+      "priceRequired": "Enter the price.",
+      "priceInvalid": "Enter a valid amount, for example 150 or 150.50.",
+      "minHoursInvalid": "A number of hours between 1 and 24.",
+      "capacityInvalid": "A number of people between 1 and 5000.",
+      "typeInvalid": "Choose a type from the list.",
+      "zoneInvalid": "Choose an area from the list.",
+      "featureInvalid": "Some option is no longer available. Reload the page.",
+      "locationInvalid": "The place must be in the Miami area.",
+      "addressInvalid": "Enter the full address (between 5 and 300 characters).",
+      "pinRequired": "Mark the place on the map.",
+      "notHost": "Activate Host Mode first.",
+      "notFound": "This listing does not exist.",
+      "notEditable": "This listing cannot be edited in its current status.",
+      "generic": "Could not save. Please try again."
+    },
+    "map": {
+      "label": "Map to mark the place",
+      "unavailable": "The map is not available right now. You can enter the coordinates."
     }
   }
 }

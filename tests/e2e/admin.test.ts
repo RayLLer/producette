@@ -47,7 +47,7 @@ test.describe('panel de administración', () => {
 
     await page.getByRole('navigation', { name: 'Secciones del panel' }).getByRole('link', { name: 'Catálogo' }).click();
     await expect(page.locator('h1')).toHaveText('Catálogo de publicaciones', { timeout: 60_000 });
-    for (const title of ['Tipos de locación', 'Tipos de servicio', 'Servicios incluidos', 'Equipo incluido']) {
+    for (const title of ['Tipos de locación', 'Tipos de servicio', 'Servicios incluidos', 'Equipo incluido', 'Zonas']) {
       await expect(page.getByRole('heading', { name: title })).toBeVisible();
     }
     await expect(page.getByText('Rooftop o terraza', { exact: true })).toBeVisible();

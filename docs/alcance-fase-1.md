@@ -429,3 +429,6 @@ Estas decisiones completan o precisan el alcance. Si algún texto anterior parec
 - **Fotos mínimas** (1 de diciembre): 5 por publicación para enviarla a revisión.
 - **Precio de los servicios** (1 de diciembre): por hora con mínimo de horas, precio por día opcional y hora extra, igual que las locaciones. Un precio cerrado se negocia en la cotización.
 - **Número de fundador** (1 de diciembre): se asigna cuando se aprueba la primera publicación del Host. En Fase 1 hay un solo contador para todos los Hosts, de locaciones y de servicios.
+- **Ubicación de una locación** (1 de diciembre): el Host escribe la dirección y la marca con un punto en el mapa. No se usa el buscador de direcciones de Mapbox, cuyas coordenadas no se pueden guardar sin pagar la geocodificación permanente.
+- **Ubicación de un servicio** (1 de diciembre): sin dirección ni mapa; el Host elige las zonas donde trabaja o "Todo Miami", y Explorar filtra por ellas.
+- **Zonas** (1 de diciembre, adelantado de la N5): Wynwood, Brickell, South Beach, Little Haiti, Biscayne, Downtown, Midtown, Design District, Little Havana, Coconut Grove, Coral Gables, Key Biscayne, North Miami, Miami Beach y Doral. La locación elige su zona (el barrio que muestra la ficha); el admin ajusta la lista desde el panel, como el catálogo.
