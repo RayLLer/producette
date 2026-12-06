@@ -11,7 +11,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:rls": "vitest run --config vitest.rls.config.mts",
-    "test:e2e": "playwright test",
+    "test:e2e": "node scripts/e2e.mjs --all",
     "db:types": "supabase gen types typescript --project-ref aeypdriubewywzngjzgf > lib/supabase/database.types.ts",
     "db:new": "supabase migration new",
     "db:reset:dev": "supabase db reset --remote --project-ref aeypdriubewywzngjzgf",
@@ -25,7 +25,8 @@
     "email:test": "node scripts/email-test.mjs",
     "sentry:test": "node scripts/sweep.mjs --path /api/internal/sentry-test",
     "notify:test": "node scripts/notify-test.mjs",
-    "stripe:secret": "node scripts/stripe-secret.mjs"
+    "stripe:secret": "node scripts/stripe-secret.mjs",
+    "test:e2e:pr": "node scripts/e2e.mjs"
   },
   "simple-git-hooks": {
     "pre-push": "while read l s r v; do case \"$r\" in refs/heads/main) echo 'Push to main blocked — use a feat/* branch and PR.' >&2; exit 1;; esac; done"

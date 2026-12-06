@@ -136,9 +136,11 @@ Playwright, Resend + React Email, Sentry, sharp, @react-pdf/renderer.
 - Las reglas de negocio van primero como funciones puras en lib/domain, con los tests escritos
   antes que el código.
 - Antes de terminar: lint, typecheck, test y build; test:rls si hubo migraciones o políticas;
-  test:e2e si tocaste interfaz. Si algo falla, la tarea no está terminada.
+  test:e2e:pr si tocaste interfaz (elige los specs según lo que cambió; corre la suite completa si
+  tocaste algo compartido). La suite completa (test:e2e) va antes de desplegar a staging, en la N13
+  o cuando la persona la pida. Si algo falla, la tarea no está terminada. Ver tests/e2e/README.md.
 - Si necesitas una acción de la persona (cuenta, clave, panel), detente y pídela.
 
 ## Comandos
-npm run dev | build | lint | typecheck | test | test:rls | test:e2e
+npm run dev | build | lint | typecheck | test | test:rls | test:e2e:pr | test:e2e
 npm run db:new | db:types | db:reset:dev | seed | stripe:listen | sweep | sweep:watch

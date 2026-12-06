@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 // Account pages in /es and /en (N1). They never send real email: sign-up only checks the
-// password mismatch, and the login uses wrong credentials.
+// password mismatch, and the login uses wrong credentials. Layout: responsive.test.ts.
 test.describe('páginas de cuenta con idioma', () => {
   test('las direcciones viejas /auth/* llevan a la página nueva con su idioma y su next', async ({ page, context }) => {
     await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3000' }]);
@@ -22,7 +22,7 @@ test.describe('páginas de cuenta con idioma', () => {
     await page.locator('#email').fill('nadie-registrado@example.com');
     await page.locator('#password').fill('contraseña-incorrecta-123');
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await expect(page.getByText('El email o la contraseña no son correctos.')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('El email o la contraseña no son correctos.')).toBeVisible();
   });
 
   test('el registro avisa si las contraseñas no coinciden, sin crear nada', async ({ page }) => {
@@ -42,12 +42,13 @@ test.describe('páginas de cuenta con idioma', () => {
     await expect(page).toHaveURL(/\/es\/forgot-password$/);
   });
 
-  for (const path of ['/es/login', '/en/sign-up', '/es/forgot-password']) {
-    test(`${path} sin desplazamiento lateral`, async ({ page }) => {
+  test('login y registro ofrecen Google', async ({ page }) => {
+    for (const [path, label] of [
+      ['/es/login', 'Continuar con Google'],
+      ['/en/sign-up', 'Continue with Google'],
+    ] as const) {
       await page.goto(path);
-      await expect(page.locator('h1')).toBeVisible();
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-      expect(overflow).toBe(false);
-    });
-  }
+      await expect(page.getByRole('button', { name: label })).toBeVisible();
+    }
+  });
 });

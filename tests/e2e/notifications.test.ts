@@ -1,34 +1,14 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { Client } from 'pg';
+import { authFile, hasSeed, seedEmail } from './support';
 
-try {
-  process.loadEnvFile('.env.local');
-} catch {
-  // env provided externally
-}
-
-// Seed test users (already onboarded). One per project so parallel runs never share data.
-function seedEmail(user: string) {
-  const [local, domain] = process.env.SEED_EMAIL!.split('@');
-  return `${local}+${user}@${domain}`;
-}
-
-async function logIn(page: Page, email: string) {
-  await page.goto('/es/login');
-  await page.waitForLoadState('networkidle');
-  await page.locator('#email').fill(email);
-  await page.locator('#password').fill(process.env.SEED_PASSWORD!);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await page.waitForURL((url) => !url.pathname.endsWith('/login'), { timeout: 60_000 });
-}
-
+// Notification center (N1) with cliente1's saved session.
 test.describe('centro de notificaciones', () => {
-  test.skip(!process.env.SEED_EMAIL || !process.env.SEED_PASSWORD, 'sin usuarios del seed');
-  test.describe.configure({ mode: 'serial' });
+  test.skip(!hasSeed || !process.env.DATABASE_URL, 'sin usuarios del seed');
+  test.use({ storageState: authFile('cliente1') });
 
-  test('un aviso aparece en la campana, se abre y queda leído', async ({ page, request }, testInfo) => {
-    test.setTimeout(180_000);
-    const email = seedEmail(testInfo.project.name === 'telefono' ? 'cliente2' : 'cliente1');
+  test('un aviso aparece en la campana, se abre y queda leído', async ({ page, request }) => {
+    const email = seedEmail('cliente1');
     const pg = new Client({ connectionString: process.env.DATABASE_URL });
     await pg.connect();
     try {
@@ -52,14 +32,13 @@ test.describe('centro de notificaciones', () => {
       expect(res.status()).toBe(200);
       const { id } = await res.json();
 
-      await logIn(page, email);
       await page.goto('/es/notifications');
-      await expect(page.getByRole('link', { name: 'Notificaciones, 1 sin leer' })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole('link', { name: 'Notificaciones, 1 sin leer' })).toBeVisible();
       await expect(page.getByText('Notificación de prueba')).toBeVisible();
 
       await page.waitForLoadState('networkidle');
       await page.getByRole('button', { name: /Notificación de prueba/ }).first().click();
-      await expect(page.getByRole('link', { name: 'Notificaciones', exact: true })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole('link', { name: 'Notificaciones', exact: true })).toBeVisible();
 
       const row = await pg.query('select read_at from public.notifications where id = $1', [id]);
       expect(row.rows[0].read_at).not.toBeNull();
@@ -68,9 +47,9 @@ test.describe('centro de notificaciones', () => {
       await pg.end();
     }
   });
+});
 
-  test('sin secreto, la ruta de prueba responde 401', async ({ request }) => {
-    const res = await request.post('/api/internal/notification-test', { data: { email: 'x@example.com' } });
-    expect(res.status()).toBe(401);
-  });
+test('sin secreto, la ruta de prueba de avisos responde 401', async ({ request }) => {
+  const res = await request.post('/api/internal/notification-test', { data: { email: 'x@example.com' } });
+  expect(res.status()).toBe(401);
 });
