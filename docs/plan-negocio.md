@@ -370,6 +370,7 @@ Esta etapa completa el resto.
 - **Borrado de cuenta a pedido**: la cuenta se anonimiza, y contratos y pagos se conservan 7 años (alcance 326).
 - **Revisión del contador**: impuesto de ventas de Florida y umbral del 1099-K (alcance 335).
 - **Pendientes del Paso 9**: pantalla de autorización de Google (dominio propio o verificación de marca), tokens de producción y variables de Vercel.
+- **Admin de pruebas** (`admin1`, decisión del 1 de diciembre): el seed lo crea en dev y en staging con la contraseña conocida de los usuarios de prueba, para los e2e del panel y para las pruebas de la persona. En staging se queda. Al pasar a producción hay que asegurarse de que no exista allí: el seed se niega a correr contra producción, y antes del lanzamiento se revisa `panel_users` de producción para que solo estén cuentas reales y se elimina cualquier usuario de prueba.
 - **Revisión de accesibilidad** (WCAG 2.2 AA) y prueba completa del recorrido en teléfono, tablet y escritorio, en staging.
 
 ## Preguntas abiertas, todas juntas
