@@ -515,6 +515,18 @@
       "host-payouts-action-needed": {
         "title": "Stripe necesita más datos para tus cobros",
         "body": "Entra a tu Panel del Host y completa lo que falta para seguir recibiendo pagos."
+      },
+      "listing-approved": {
+        "title": "Tu publicación está publicada",
+        "body": "\"{title}\" ya aparece en Producette."
+      },
+      "listing-rejected": {
+        "title": "Tu publicación necesita cambios",
+        "body": "\"{title}\" no se publicó: {reason}. Corrígela y envíala de nuevo."
+      },
+      "host-founder": {
+        "title": "Eres Host fundador n.º {number}",
+        "body": "Por estar entre los primeros 100 Hosts en publicar, tu comisión queda en {founderFee}% de por vida."
       }
     }
   },
@@ -607,7 +619,8 @@
       "label": "Secciones del panel",
       "home": "Inicio",
       "catalog": "Catálogo",
-      "backToSite": "Volver a la web"
+      "backToSite": "Volver a la web",
+      "review": "Revisión"
     },
     "roles": {
       "admin": "Admin",
@@ -625,6 +638,10 @@
       "catalog": {
         "title": "Catálogo",
         "body": "Tipos de locación y de servicio, servicios incluidos, equipo y zonas de las publicaciones."
+      },
+      "review": {
+        "title": "Revisión de publicaciones",
+        "body": "Aprobar o rechazar las publicaciones que envían los Hosts."
       }
     },
     "catalog": {
@@ -674,6 +691,76 @@
         "keyInvalid": "El nombre en español necesita al menos una letra o un número.",
         "keyTaken": "Ya existe un elemento con ese nombre (clave {key}).",
         "notFound": "Ese elemento ya no existe.",
+        "generic": "No se pudo guardar. Inténtalo de nuevo."
+      }
+    },
+    "review": {
+      "title": "Revisión de publicaciones",
+      "intro": "Publicaciones que sus Hosts enviaron, de la más antigua a la más reciente. Admin y Soporte aprueban o rechazan, siempre con motivo.",
+      "empty": "No hay publicaciones esperando revisión.",
+      "back": "Volver a la cola",
+      "noName": "Sin nombre",
+      "sentOn": "enviada el {date}",
+      "kind": {
+        "location": "Locación",
+        "service": "Servicio"
+      },
+      "status": {
+        "draft": "Borrador",
+        "in_review": "En revisión",
+        "published": "Publicada",
+        "paused": "Pausada",
+        "rejected": "Rechazada"
+      },
+      "photos": "Fotos ({count})",
+      "photoAlt": "Foto {n} de la publicación",
+      "texts": "Textos",
+      "details": "Precio y detalles",
+      "location": "Ubicación",
+      "host": "Host",
+      "yes": "Sí",
+      "no": "No",
+      "fields": {
+        "title": "Título",
+        "description": "Descripción",
+        "rules": "Reglas",
+        "extras": "Otros incluidos",
+        "price": "Precio por hora",
+        "minHours": "mínimo {hours} h",
+        "otherPrices": "Otros precios",
+        "otherPricesValue": "Día {day} · Hora extra {overtime} · Limpieza {cleaning}",
+        "capacity": "Capacidad",
+        "included": "Incluidos",
+        "parking": "Estacionamiento",
+        "loading": "Acceso de carga",
+        "flags": "Opciones",
+        "instantBook": "Reserva Inmediata",
+        "permits": "Con permisos de rodaje",
+        "coi": "Exige COI",
+        "zone": "Zona",
+        "address": "Dirección exacta",
+        "ownership": "Declaración de propiedad",
+        "serviceZones": "Zonas que cubre",
+        "allMiami": "Todo Miami",
+        "hostName": "Nombre",
+        "identity": "Identidad verificada",
+        "founder": "Fundador",
+        "sent": "Enviada"
+      },
+      "reason": "Motivo",
+      "reasonHint": "Queda en la bitácora. Si la rechazas, el Host lo lee: explica qué debe cambiar.",
+      "approve": "Aprobar y publicar",
+      "reject": "Rechazar",
+      "approved": "Publicación aprobada y publicada.",
+      "rejected": "Publicación rechazada. El Host recibió el motivo:",
+      "founderAssigned": "El Host quedó como fundador n.º {number}.",
+      "readOnly": "Solo Admin y Soporte aprueban o rechazan.",
+      "notInReview": "Esta publicación ya no está en revisión.",
+      "errors": {
+        "reasonRequired": "Escribe el motivo.",
+        "reasonTooLong": "Máximo 1000 caracteres.",
+        "notFound": "Esta publicación no existe.",
+        "wrongStatus": "Ya no está en revisión: otra persona la decidió. Vuelve a la cola.",
         "generic": "No se pudo guardar. Inténtalo de nuevo."
       }
     }
@@ -795,7 +882,8 @@
         "location": "Dirección y lugar en el mapa",
         "serviceZones": "Zonas donde trabajas",
         "photos": "Al menos {min} fotos",
-        "ownership": "Declaración de propiedad o autorización"
+        "identity": "Verificar tu identidad",
+        "payouts": "Configurar tus cobros"
       },
       "labelInLanguage": "{label} en {language}"
     },
@@ -844,6 +932,29 @@
         "unsupported": "{name}: no pudimos leer la imagen. Si es una foto HEIC del iPhone, compártela como JPEG o cambia la cámara a \"Más compatible\".",
         "tooSmall": "{name} es muy pequeña: el lado más corto debe medir al menos 400 px.",
         "tooLarge": "{name} tiene demasiados píxeles. Usa una versión más pequeña.",
+        "generic": "No se pudo completar. Inténtalo de nuevo."
+      }
+    },
+    "review": {
+      "readyTitle": "Lista para enviar",
+      "readyBody": "El equipo de Producette la revisa antes de publicarla. Te avisaremos por la campana y por email.",
+      "ownership": "Declaro que soy propietario de esta locación o tengo autorización para rentarla.",
+      "submit": "Enviar a revisión",
+      "submitting": "Enviando…",
+      "inReview": "Enviada el {date}. Te avisaremos por la campana y por email cuando el equipo la revise.",
+      "inReviewNoDate": "Te avisaremos por la campana y por email cuando el equipo la revise.",
+      "lockedInReview": "Mientras está en revisión no se puede editar.",
+      "published": "Los clientes ya pueden verla y pedirte reservas.",
+      "paused": "Pausada: no aparece en Explorar ni recibe solicitudes nuevas. Las reservas ya contratadas siguen.",
+      "editSoon": "Muy pronto podrás editar una publicación publicada desde aquí.",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "saving": "Guardando…",
+      "errors": {
+        "notFound": "Esta publicación no existe.",
+        "wrongStatus": "La publicación cambió de estado. Recarga la página.",
+        "incomplete": "Falta completar algo. Recarga la página para ver qué.",
+        "ownershipRequired": "Marca la declaración de propiedad o autorización.",
         "generic": "No se pudo completar. Inténtalo de nuevo."
       }
     }

@@ -31,6 +31,16 @@ export interface MyListingRow {
   updatedAt: string;
 }
 
+/** True once the Host has at least one listing published (Host panel checklist). */
+export async function hasPublishedListing(hostUserId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: listings.id })
+    .from(listings)
+    .where(and(eq(listings.hostUserId, hostUserId), eq(listings.status, 'published')))
+    .limit(1);
+  return Boolean(row);
+}
+
 /** "Mis publicaciones": the Host's own listings, newest first. */
 export async function listMyListings(hostUserId: string): Promise<MyListingRow[]> {
   const rows = await db
@@ -85,6 +95,7 @@ export interface MyListing {
   location: { address: string; lat: number; lng: number } | null;
   ownershipDeclared: boolean;
   rejectionReason: string | null;
+  submittedAt: string | null;
 }
 
 /** One listing of the viewer (null if it does not exist or belongs to someone else). */
@@ -140,6 +151,7 @@ export async function getMyListing(hostUserId: string, id: string): Promise<MyLi
     location: location ?? null,
     ownershipDeclared: row.ownershipDeclaredAt !== null,
     rejectionReason: row.rejectionReason,
+    submittedAt: row.submittedAt,
   };
 }
 

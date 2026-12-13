@@ -9,6 +9,7 @@ import { getHostState } from '@/lib/server/host';
 import { SetUpPayoutsButton } from './payouts-button';
 import { CopyLink } from './copy-link';
 import { getMyReferralLink } from '@/lib/server/referral';
+import { hasPublishedListing } from '@/lib/server/listings';
 import { getCurrentFeeSettings } from '@/lib/server/site';
 import { feePercents } from '@/lib/domain/account-display';
 import { REFERRAL_WINDOW_DAYS } from '@/lib/domain/referral';
@@ -37,12 +38,13 @@ export default async function HostPanelPage({ params, searchParams }: Props) {
   setRequestLocale(locale);
   const { payouts: notice } = await searchParams;
   const viewer = await requireOnboardedUser();
-  const [identity, host, t, referralLink, settings] = await Promise.all([
+  const [identity, host, t, referralLink, settings, published] = await Promise.all([
     getIdentityState(viewer.id),
     getHostState(viewer.id),
     getTranslations('HostPanel'),
     getMyReferralLink(viewer.id),
     getCurrentFeeSettings(),
+    hasPublishedListing(viewer.id),
   ]);
   const rates = feePercents(settings);
   const identityDone = identity.verified;
@@ -96,8 +98,8 @@ export default async function HostPanelPage({ params, searchParams }: Props) {
           )}
         </Step>
 
-        {/* Done once a listing is published (N3, part 4: review). */}
-        <Step done={false} title={t('listings.title')} status={t('pending')}>
+        {/* Done once a listing is published (approved by the panel). */}
+        <Step done={published} title={t('listings.title')} status={published ? t('done') : t('pending')}>
           <p className="text-sm text-muted-foreground">{t('listings.body')}</p>
           <Link href="/host/listings" className={outline}>
             {t('listings.action')}

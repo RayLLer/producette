@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { LatLng } from './approximate-area';
+import { FOUNDER_LIMIT } from './account-display';
 
 /**
  * Listings (N3; alcance 64-74, decisions of 2026-12-01 in section 5). Pure rules: prices in
@@ -163,7 +164,10 @@ export interface ListingForReview {
   serviceZoneCount: number;
   coversAllMiami: boolean;
   photoCount: number;
-  ownershipDeclared: boolean;
+  /** Stripe Identity verified (alcance 247: before publishing). */
+  identityVerified: boolean;
+  /** The Host's Stripe payout account exists (plan N3: "la cuenta de cobro creada"). */
+  hasPayoutAccount: boolean;
 }
 
 export type MissingItem =
@@ -176,12 +180,14 @@ export type MissingItem =
   | 'location'
   | 'serviceZones'
   | 'photos'
-  | 'ownership';
+  | 'identity'
+  | 'payouts';
 
 /**
- * What a listing still needs before it can be sent to review, in the order of the form.
- * Locations: capacity, zone, exact location (map pin) and the ownership/authorization
- * declaration (alcance 69). Services: the zones they cover or all of Miami (2026-12-01).
+ * What a listing still needs before it can be sent to review: first the listing itself, in the
+ * order of the form, then the Host's account (verified identity and payout account).
+ * Locations: capacity, zone and exact location (map pin). Services: the zones they cover or all
+ * of Miami (2026-12-01). The ownership declaration is signed in the submit step itself.
  */
 export function missingForReview(l: ListingForReview): MissingItem[] {
   const es = l.primaryLocale === 'es';
@@ -198,6 +204,58 @@ export function missingForReview(l: ListingForReview): MissingItem[] {
     missing.push('serviceZones');
   }
   if (l.photoCount < MIN_PHOTOS) missing.push('photos');
-  if (l.kind === 'location' && !l.ownershipDeclared) missing.push('ownership');
+  if (!l.identityVerified) missing.push('identity');
+  if (!l.hasPayoutAccount) missing.push('payouts');
   return missing;
+}
+
+/** Declaration of ownership or authorization to rent (alcance 69): locations only. */
+export function needsOwnershipDeclaration(kind: 'location' | 'service'): boolean {
+  return kind === 'location';
+}
+
+// ── Status changes ───────────────────────────────────────────────────────────
+
+/**
+ * submit (Host): draft or rejected → in_review. approve / reject (admin or soporte, with a
+ * reason): in_review → published / rejected. pause / resume (Host, no review, 2026-12-13):
+ * published ↔ paused. Editing a published listing is N3 part 4b.
+ */
+export type ListingAction = 'submit' | 'approve' | 'reject' | 'pause' | 'resume';
+
+const FROM: Record<ListingAction, readonly ListingStatus[]> = {
+  submit: ['draft', 'rejected'],
+  approve: ['in_review'],
+  reject: ['in_review'],
+  pause: ['published'],
+  resume: ['paused'],
+};
+
+const TO: Record<ListingAction, ListingStatus> = {
+  submit: 'in_review',
+  approve: 'published',
+  reject: 'rejected',
+  pause: 'paused',
+  resume: 'published',
+};
+
+export function canChangeStatus(status: ListingStatus, action: ListingAction): boolean {
+  return FROM[action].includes(status);
+}
+
+export function nextStatus(action: ListingAction): ListingStatus {
+  return TO[action];
+}
+
+// ── Founders ─────────────────────────────────────────────────────────────────
+
+/**
+ * Founder number given when a Host's listing is approved (decision of 2026-12-01: on the first
+ * approval, one counter for all Hosts). Null when the Host already has one or the 100 are taken.
+ * Numbers continue after the highest one assigned. Founders keep their number for life.
+ */
+export function founderNumberFor(input: { current: number | null; assigned: number; highest: number | null }): number | null {
+  if (input.current !== null) return null;
+  if (input.assigned >= FOUNDER_LIMIT) return null; // alcance 257: the first 100 Hosts to publish
+  return (input.highest ?? 0) + 1;
 }

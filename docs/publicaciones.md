@@ -1,6 +1,6 @@
 # Publicaciones (listings)
 
-N3 en cuatro partes: (1) catálogo y panel, (2) publicaciones y formulario del Host, (3) fotos, (4) envío a revisión, revisión del admin y número de fundador. Este documento cubre las partes 2 y 3.
+N3 en cuatro partes: (1) catálogo y panel, (2) publicaciones y formulario del Host, (3) fotos, (4) envío a revisión, revisión del admin y número de fundador. Este documento cubre las partes 2, 3 y 4a (la edición de publicaciones publicadas es la 4b).
 
 | Pieza | Dónde |
 | --- | --- |
@@ -82,3 +82,45 @@ Reglas:
 - **Originales huérfanos**: un original que nadie procesó (por ejemplo, porque se cerró el navegador a mitad de la subida) puede traer GPS. Cada noche, el job `clean-photo-uploads` borra los que tienen más de 24 horas.
 
 Quién lee `listing_photos`: las fotos de una publicación publicada, cualquiera; las de un borrador, solo su Host. El navegador no escribe la tabla ni los buckets.
+
+## Revisión y publicación (parte 4a)
+
+| Pieza | Dónde |
+| --- | --- |
+| Reglas: qué falta, cambios de estado, número de fundador | `lib/domain/listings.ts` |
+| Enviar, pausar, aprobar y rechazar (transacciones con la fila bloqueada) | `lib/server/listing-review.ts` |
+| Host: enviar, pausar y reanudar | `app/[locale]/(app)/host/listings/[id]/review-*.ts(x)` |
+| Panel: cola y detalle | `/admin/review` y `/admin/review/<id>` |
+
+**Cambios de estado** (`canChangeStatus`):
+
+| Acción | Quién | De | A |
+| --- | --- | --- | --- |
+| Enviar a revisión | Host | borrador o rechazada | en revisión |
+| Aprobar | Admin o Soporte, con motivo | en revisión | publicada |
+| Rechazar | Admin o Soporte, con motivo | en revisión | rechazada |
+| Pausar | Host, sin revisión | publicada | pausada |
+| Reanudar | Host, sin revisión | pausada | publicada |
+
+**Para enviarla**, el servidor recalcula desde la base (nunca desde el navegador) lo que falta:
+- lo de la publicación (textos, precio, detalles, ubicación o zonas, 5 fotos);
+- **la identidad verificada** (alcance 247);
+- **la cuenta de cobro creada** (plan N3).
+
+Las locaciones firman en ese paso la **declaración de propiedad o autorización** (alcance 69), que se guarda con su fecha. Mientras está en revisión, el Host no la edita.
+
+**Al aprobar**:
+- Pasa a publicada y guarda la fecha de la primera publicación.
+- Si el Host todavía no es fundador y quedan lugares de los 100, recibe el siguiente número (`founderNumberFor`; decisión del 1 de diciembre: al aprobarse su primera publicación, un solo contador). El conteo se hace bajo un candado (`pg_advisory_xact_lock`), así dos aprobaciones a la vez nunca dan el mismo número.
+- Queda en `audit_log` con el motivo.
+- El Host recibe un aviso en la campana y por email; si quedó como fundador, también el aviso de fundador.
+
+**Al rechazar**: el motivo queda en `audit_log` y en la publicación, y el Host lo ve en el formulario y en el aviso (campana y email). Corrige y la envía de nuevo.
+
+**Pausada**: no aparece en Explorar ni recibe solicitudes nuevas (N5 y N6). Las reservas ya contratadas siguen. Reanudar no pasa por revisión (decisión del 13 de diciembre).
+
+**Editar una publicada** (parte 4b, decisión del 13 de diciembre):
+- precio, horas, reglas, incluidos y Reserva Inmediata se guardan al momento;
+- título, descripción, fotos, tipo o ubicación vuelven a revisión, y mientras tanto sigue visible la versión aprobada.
+
+Hasta la parte 4b, una publicación publicada no se edita.
