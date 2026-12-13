@@ -72,6 +72,7 @@ afterAll(async () => {
     if (data?.length) await storage.from(bucket).remove(data.map((o) => `${listingId}/${o.name}`));
   }
   await owner.query('delete from public.listing_photos where listing_id = $1', [listingId]);
+  await owner.query('delete from public.listing_weekly_hours where listing_id = $1', [listingId]);
   await owner.query('delete from public.listings where id = $1', [listingId]);
   await owner.end();
 });

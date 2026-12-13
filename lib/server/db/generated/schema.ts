@@ -376,6 +376,7 @@ export const listings = pgTable("listings", {
 	rejectionReason: text("rejection_reason"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	bufferMinutes: integer("buffer_minutes").default(0).notNull(),
 }, (table) => [
 	index("listings_host_user_id_idx").using("btree", table.hostUserId.asc().nullsLast().op("uuid_ops")),
 	index("listings_status_kind_idx").using("btree", table.status.asc().nullsLast().op("text_ops"), table.kind.asc().nullsLast().op("text_ops")),
@@ -400,6 +401,7 @@ export const listings = pgTable("listings", {
 	pgPolicy("listings: lectura pública de publicadas", { as: "permissive", for: "select", to: ["anon", "authenticated"] }),
 	check("listings_approx_lat_check", sql`(approx_lat >= ('-90'::integer)::double precision) AND (approx_lat <= (90)::double precision)`),
 	check("listings_approx_lng_check", sql`(approx_lng >= ('-180'::integer)::double precision) AND (approx_lng <= (180)::double precision)`),
+	check("listings_buffer_minutes_check", sql`((buffer_minutes >= 0) AND (buffer_minutes <= 480)) AND ((buffer_minutes % 30) = 0)`),
 	check("listings_capacity_check", sql`(capacity >= 1) AND (capacity <= 5000)`),
 	check("listings_check", sql`((primary_locale = 'es'::text) AND (title_es IS NOT NULL)) OR ((primary_locale = 'en'::text) AND (title_en IS NOT NULL))`),
 	check("listings_check1", sql`(approx_lat IS NULL) = (approx_lng IS NULL)`),
@@ -582,6 +584,55 @@ export const listingLocations = pgTable("listing_locations", {
 	check("listing_locations_address_check", sql`(length(TRIM(BOTH FROM address)) >= 5) AND (length(TRIM(BOTH FROM address)) <= 300)`),
 	check("listing_locations_lat_check", sql`(lat >= ('-90'::integer)::double precision) AND (lat <= (90)::double precision)`),
 	check("listing_locations_lng_check", sql`(lng >= ('-180'::integer)::double precision) AND (lng <= (180)::double precision)`),
+]);
+
+export const listingWeeklyHours = pgTable("listing_weekly_hours", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	listingId: uuid("listing_id").notNull(),
+	weekday: smallint().notNull(),
+	startMinute: integer("start_minute").notNull(),
+	durationMinutes: integer("duration_minutes").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("listing_weekly_hours_listing_id_idx").using("btree", table.listingId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.listingId],
+			foreignColumns: [listings.id],
+			name: "listing_weekly_hours_listing_id_fkey"
+		}).onDelete("restrict"),
+	pgPolicy("listing_weekly_hours: de publicadas o propias", { as: "permissive", for: "select", to: ["anon", "authenticated"], using: sql`(EXISTS ( SELECT 1
+   FROM listings l
+  WHERE ((l.id = listing_weekly_hours.listing_id) AND ((l.status = 'published'::text) OR (l.host_user_id = ( SELECT auth.uid() AS uid))))))` }),
+	check("listing_weekly_hours_duration_minutes_check", sql`((duration_minutes >= 30) AND (duration_minutes <= 1440)) AND ((duration_minutes % 30) = 0)`),
+	check("listing_weekly_hours_start_minute_check", sql`((start_minute >= 0) AND (start_minute <= 1410)) AND ((start_minute % 30) = 0)`),
+	check("listing_weekly_hours_weekday_check", sql`(weekday >= 1) AND (weekday <= 7)`),
+]);
+
+export const listingCalendarBlocks = pgTable("listing_calendar_blocks", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	listingId: uuid("listing_id").notNull(),
+	kind: text().notNull(),
+	startsAt: timestamp("starts_at", { withTimezone: true, mode: 'string' }).notNull(),
+	endsAt: timestamp("ends_at", { withTimezone: true, mode: 'string' }).notNull(),
+	blockedUntil: timestamp("blocked_until", { withTimezone: true, mode: 'string' }).notNull(),
+	// TODO: failed to parse database type 'tstzrange'
+	blocked: text("blocked").generatedAlwaysAs(sql`tstzrange(starts_at, blocked_until, '[)'::text)`),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("listing_calendar_blocks_blocked_idx").using("gist", table.blocked.asc().nullsLast().op("range_ops")),
+	index("listing_calendar_blocks_listing_id_idx").using("btree", table.listingId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.listingId],
+			foreignColumns: [listings.id],
+			name: "listing_calendar_blocks_listing_id_fkey"
+		}).onDelete("restrict"),
+	pgPolicy("listing_calendar_blocks: solo su Host", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(EXISTS ( SELECT 1
+   FROM listings l
+  WHERE ((l.id = listing_calendar_blocks.listing_id) AND (l.host_user_id = ( SELECT auth.uid() AS uid)))))` }),
+	check("listing_calendar_blocks_check", sql`starts_at < ends_at`),
+	check("listing_calendar_blocks_check1", sql`blocked_until >= ends_at`),
+	check("listing_calendar_blocks_check2", sql`(kind = 'booking'::text) OR (blocked_until = ends_at)`),
+	check("listing_calendar_blocks_kind_check", sql`kind = ANY (ARRAY['manual'::text, 'booking'::text])`),
 ]);
 
 export const listingServiceZones = pgTable("listing_service_zones", {

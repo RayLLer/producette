@@ -50,6 +50,10 @@ test.beforeAll(async () => {
     for (let i = 0; i < 5; i++) {
       await c.query('insert into public.listing_photos (id, listing_id, position, width, height) values (gen_random_uuid(), $1, $2, 1600, 1200)', [ids[key], i]);
     }
+    // Weekly hours (N4): Monday to Friday, 09:00–17:00.
+    for (let weekday = 1; weekday <= 5; weekday++) {
+      await c.query('insert into public.listing_weekly_hours (listing_id, weekday, start_minute, duration_minutes) values ($1, $2, 540, 480)', [ids[key], weekday]);
+    }
   }
   await c.end();
 });
@@ -58,7 +62,7 @@ test.afterAll(async () => {
   if (!hostId) return;
   const c = await pg();
   const list = Object.values(ids);
-  for (const table of ['listing_photos', 'listing_locations', 'listing_feature_links', 'listing_service_zones']) {
+  for (const table of ['listing_photos', 'listing_locations', 'listing_feature_links', 'listing_service_zones', 'listing_weekly_hours', 'listing_calendar_blocks']) {
     await c.query(`delete from public.${table} where listing_id = any($1)`, [list]);
   }
   await c.query('delete from public.listings where id = any($1)', [list]);

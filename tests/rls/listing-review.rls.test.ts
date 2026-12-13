@@ -43,7 +43,14 @@ async function completeLocation(): Promise<string> {
     host(),
     draft.id,
     ListingDraftInput.parse({ primaryLocale: 'es', titleEs: 'Revisión de prueba (RLS)', descriptionEs: 'Loft para pruebas.', hourlyPrice: '150', minHours: '3', capacity: '20' }),
-    { zoneKey: 'wynwood', serviceZones: [], coversAllMiami: false, featureKeys: [], location: { address: '250 NW 23rd St, Miami', lat: 25.8005, lng: -80.1994 } },
+    {
+      zoneKey: 'wynwood',
+      serviceZones: [],
+      coversAllMiami: false,
+      featureKeys: [],
+      location: { address: '250 NW 23rd St, Miami', lat: 25.8005, lng: -80.1994 },
+      weeklyHours: [{ weekday: 1, startMinute: 9 * 60, durationMinutes: 8 * 60 }],
+    },
   );
   for (let i = 0; i < 5; i++) {
     await owner.query('insert into public.listing_photos (id, listing_id, position, width, height) values (gen_random_uuid(), $1, $2, 1600, 1200)', [draft.id, i]);
@@ -71,7 +78,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (created.length) {
-    for (const table of ['listing_photos', 'listing_locations', 'listing_service_zones', 'listing_feature_links']) {
+    for (const table of ['listing_photos', 'listing_locations', 'listing_service_zones', 'listing_feature_links', 'listing_weekly_hours']) {
       await owner.query(`delete from public.${table} where listing_id = any($1)`, [created]);
     }
     await owner.query('delete from public.listings where id = any($1)', [created]);

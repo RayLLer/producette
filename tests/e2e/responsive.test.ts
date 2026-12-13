@@ -113,6 +113,7 @@ test.describe('con sesión: formulario de una publicación', () => {
   test.afterAll(async () => {
     const pg = new Client({ connectionString: process.env.DATABASE_URL });
     await pg.connect();
+    await pg.query('delete from public.listing_weekly_hours where listing_id = $1', [listingId]);
     await pg.query('delete from public.listings where id = $1', [listingId]);
     await pg.end();
   });

@@ -382,6 +382,48 @@ export type Database = {
           },
         ]
       }
+      listing_calendar_blocks: {
+        Row: {
+          blocked: unknown
+          blocked_until: string
+          created_at: string
+          ends_at: string
+          id: string
+          kind: string
+          listing_id: string
+          starts_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked?: never
+          blocked_until: string
+          created_at?: string
+          ends_at: string
+          id?: string
+          kind: string
+          listing_id: string
+          starts_at: string
+        }
+        Update: {
+          blocked?: never
+          blocked_until?: string
+          created_at?: string
+          ends_at?: string
+          id?: string
+          kind?: string
+          listing_id?: string
+          starts_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_calendar_blocks_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listing_feature_links: {
         Row: {
           feature_key: string
@@ -678,6 +720,42 @@ export type Database = {
         }
         Relationships: []
       }
+      listing_weekly_hours: {
+        Row: {
+          created_at: string
+          duration_minutes: number
+          id: string
+          listing_id: string
+          start_minute: number
+          weekday: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          duration_minutes: number
+          id?: string
+          listing_id: string
+          start_minute: number
+          weekday: number
+        }
+        Update: {
+          created_at?: string
+          duration_minutes?: number
+          id?: string
+          listing_id?: string
+          start_minute?: number
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_weekly_hours_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listing_zones: {
         Row: {
           active: boolean
@@ -713,6 +791,7 @@ export type Database = {
         Row: {
           approx_lat: number | null
           approx_lng: number | null
+          buffer_minutes: number
           capacity: number | null
           cleaning_fee_cents: number | null
           covers_all_miami: boolean
@@ -753,6 +832,7 @@ export type Database = {
         Insert: {
           approx_lat?: number | null
           approx_lng?: number | null
+          buffer_minutes?: number
           capacity?: number | null
           cleaning_fee_cents?: number | null
           covers_all_miami?: boolean
@@ -792,6 +872,7 @@ export type Database = {
         Update: {
           approx_lat?: number | null
           approx_lng?: number | null
+          buffer_minutes?: number
           capacity?: number | null
           cleaning_fee_cents?: number | null
           covers_all_miami?: boolean

@@ -59,6 +59,23 @@ const Details = z.object({
   lng: z.string().optional(),
 });
 const Keys = z.array(z.string().regex(CATALOG_KEY).max(40)).max(100);
+// Weekly hours (N4) come as JSON from the schedule editor; the rules are checked in the server.
+const WeeklyHours = z
+  .string()
+  .max(10_000)
+  .transform((v, ctx) => {
+    try {
+      return JSON.parse(v) as unknown;
+    } catch {
+      ctx.addIssue({ code: 'custom', message: 'hoursInvalid' });
+      return z.NEVER;
+    }
+  })
+  .pipe(
+    z
+      .array(z.object({ weekday: z.number().int(), startMinute: z.number().int(), durationMinutes: z.number().int() }))
+      .max(50),
+  );
 
 /** Saves the edit form. Ownership and status are checked on the row inside the transaction. */
 export async function saveListing(_prev: ListingFormResult | null, formData: FormData): Promise<ListingFormResult> {
@@ -69,7 +86,9 @@ export async function saveListing(_prev: ListingFormResult | null, formData: For
   const details = Details.safeParse(raw);
   const serviceZones = Keys.safeParse(formData.getAll('serviceZones'));
   const featureKeys = Keys.safeParse(formData.getAll('features'));
+  const weeklyHours = WeeklyHours.safeParse(formData.get('weeklyHours') ?? '[]');
   if (!details.success || !serviceZones.success || !featureKeys.success) return { ok: false, formError: 'generic' };
+  if (!weeklyHours.success) return { ok: false, fieldErrors: { hours: 'hoursInvalid' } };
 
   const fieldErrors: Record<string, string> = draft.success ? {} : firstErrors(draft.error);
 
@@ -96,10 +115,12 @@ export async function saveListing(_prev: ListingFormResult | null, formData: For
       coversAllMiami: details.data.coversAllMiami === 'on',
       featureKeys: featureKeys.data,
       location,
+      weeklyHours: weeklyHours.data,
     });
     if (!result.ok) {
       if (result.error === 'locationInvalid') return { ok: false, fieldErrors: { pin: 'locationInvalid' } };
       if (result.error === 'zoneInvalid') return { ok: false, fieldErrors: { zone: 'zoneInvalid' } };
+      if (result.error === 'hoursInvalid') return { ok: false, fieldErrors: { hours: 'hoursInvalid' } };
       return { ok: false, formError: result.error };
     }
     pendingReview = result.pendingReview ?? false;

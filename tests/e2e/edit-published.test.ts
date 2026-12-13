@@ -44,7 +44,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   if (!listingId) return;
   const c = await pg();
-  for (const table of ['listing_revisions', 'listing_photos', 'listing_locations', 'listing_feature_links', 'listing_service_zones']) {
+  for (const table of ['listing_revisions', 'listing_photos', 'listing_locations', 'listing_feature_links', 'listing_service_zones', 'listing_weekly_hours', 'listing_calendar_blocks']) {
     await c.query(`delete from public.${table} where listing_id = $1`, [listingId]);
   }
   await c.query('delete from public.listings where id = $1', [listingId]);

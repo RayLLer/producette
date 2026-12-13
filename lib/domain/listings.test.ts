@@ -100,6 +100,7 @@ describe('missingForReview: qué falta para enviarla a revisión', () => {
     serviceZoneCount: 0,
     coversAllMiami: false,
     photoCount: MIN_PHOTOS,
+    hasWeeklyHours: true,
     identityVerified: true,
     hasPayoutAccount: true,
   };
@@ -116,10 +117,11 @@ describe('missingForReview: qué falta para enviarla a revisión', () => {
         capacity: null,
         hasExactLocation: false,
         photoCount: 2,
+        hasWeeklyHours: false,
         identityVerified: false,
         hasPayoutAccount: false,
       }),
-    ).toEqual(['description', 'capacity', 'location', 'photos', 'identity', 'payouts']);
+    ).toEqual(['description', 'capacity', 'location', 'hours', 'photos', 'identity', 'payouts']);
   });
 
   it('la descripción cuenta en el idioma principal', () => {
