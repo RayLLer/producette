@@ -21,6 +21,10 @@ export const NOTIFICATION_KINDS = [
   'listing-rejected',
   /** N3: the Host became a founder (8% for life) on their first approval (web + email). */
   'host-founder',
+  /** N3 4b: the panel approved the changes of a published listing (web + email). */
+  'listing-changes-approved',
+  /** N3 4b: the panel sent the changes back, with the reason (web + email). */
+  'listing-changes-rejected',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

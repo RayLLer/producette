@@ -23,12 +23,15 @@ export function ListingForm({
   features,
   zones,
   saveSecondary = false,
+  live = false,
 }: {
   listing: MyListing;
   features: { key: string; group: 'amenity' | 'equipment'; name: string }[];
   zones: { key: string; name: string }[];
   /** When the listing can be sent to review, that button is the coral one. */
   saveSecondary?: boolean;
+  /** Published or paused: say what was saved at once and what waits for review. */
+  live?: boolean;
 }) {
   const t = useTranslations('HostListings');
   const [state, action] = useActionState<ListingFormResult | null, FormData>(saveListing, null);
@@ -237,9 +240,9 @@ export function ListingForm({
       </Section>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Submit label={t('form.save')} pendingLabel={t('form.saving')} secondary={saveSecondary} />
+        <Submit label={live ? t('changes.save') : t('form.save')} pendingLabel={t('form.saving')} secondary={saveSecondary} />
         <p role="status" aria-live="polite" className="text-sm">
-          {state?.ok && t('form.saved')}
+          {state?.ok && (live ? (state.pendingReview ? t('changes.savedPending') : t('changes.savedLive')) : t('form.saved'))}
           {state && !state.ok && (state.formError ? <span className="text-destructive">{err(state.formError)}</span> : null)}
         </p>
       </div>

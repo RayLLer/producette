@@ -527,6 +527,14 @@
       "host-founder": {
         "title": "Eres Host fundador n.º {number}",
         "body": "Por estar entre los primeros 100 Hosts en publicar, tu comisión queda en {founderFee}% de por vida."
+      },
+      "listing-changes-approved": {
+        "title": "Tus cambios están publicados",
+        "body": "Los cambios de \"{title}\" ya se ven en Producette."
+      },
+      "listing-changes-rejected": {
+        "title": "Tus cambios necesitan ajustes",
+        "body": "Los cambios de \"{title}\" no se publicaron: {reason}. La versión anterior sigue visible; corrígelos y envíalos de nuevo."
       }
     }
   },
@@ -697,7 +705,7 @@
     "review": {
       "title": "Revisión de publicaciones",
       "intro": "Publicaciones que sus Hosts enviaron, de la más antigua a la más reciente. Admin y Soporte aprueban o rechazan, siempre con motivo.",
-      "empty": "No hay publicaciones esperando revisión.",
+      "empty": "No hay publicaciones nuevas esperando revisión.",
       "back": "Volver a la cola",
       "noName": "Sin nombre",
       "sentOn": "enviada el {date}",
@@ -762,7 +770,18 @@
         "notFound": "Esta publicación no existe.",
         "wrongStatus": "Ya no está en revisión: otra persona la decidió. Vuelve a la cola.",
         "generic": "No se pudo guardar. Inténtalo de nuevo."
-      }
+      },
+      "newListings": "Publicaciones nuevas ({count})",
+      "changesTitle": "Cambios en publicaciones publicadas ({count})",
+      "changesEmpty": "No hay cambios esperando revisión.",
+      "changesOf": "Cambios en una publicación publicada",
+      "seeListing": "Ver la publicación completa",
+      "before": "Ahora",
+      "after": "Cambio propuesto",
+      "newPhotos": "Fotos nuevas ({count})",
+      "decision": "Decisión",
+      "changesApproved": "Cambios aprobados: ya se ven en la publicación.",
+      "changesRejected": "Cambios rechazados. El Host recibió el motivo y sigue visible la versión anterior."
     }
   },
   "HostListings": {
@@ -903,7 +922,8 @@
       "notHost": "Primero activa el Modo Host.",
       "notFound": "Esta publicación no existe.",
       "notEditable": "Esta publicación no se puede editar en su estado actual.",
-      "generic": "No se pudo guardar. Inténtalo de nuevo."
+      "generic": "No se pudo guardar. Inténtalo de nuevo.",
+      "revisionInReview": "El título, la descripción y la ubicación están en revisión: podrás cambiarlos cuando el equipo responda. El resto de los cambios no se guardó; vuelve a intentarlo sin tocar esos campos."
     },
     "map": {
       "label": "Mapa para marcar el lugar",
@@ -932,8 +952,12 @@
         "unsupported": "{name}: no pudimos leer la imagen. Si es una foto HEIC del iPhone, compártela como JPEG o cambia la cámara a \"Más compatible\".",
         "tooSmall": "{name} es muy pequeña: el lado más corto debe medir al menos 400 px.",
         "tooLarge": "{name} tiene demasiados píxeles. Usa una versión más pequeña.",
-        "generic": "No se pudo completar. Inténtalo de nuevo."
-      }
+        "generic": "No se pudo completar. Inténtalo de nuevo.",
+        "tooFewPhotos": "Una publicación publicada necesita al menos 5 fotos visibles. Añade otra antes de eliminar esta.",
+        "revisionInReview": "Tus cambios están en revisión. Podrás añadir fotos cuando el equipo responda."
+      },
+      "liveRule": "Las fotos nuevas se muestran cuando el equipo las aprueba. Puedes eliminar o reordenar al momento, siempre que queden al menos {min} visibles.",
+      "pendingReview": "Pendiente de revisión"
     },
     "review": {
       "readyTitle": "Lista para enviar",
@@ -946,7 +970,6 @@
       "lockedInReview": "Mientras está en revisión no se puede editar.",
       "published": "Los clientes ya pueden verla y pedirte reservas.",
       "paused": "Pausada: no aparece en Explorar ni recibe solicitudes nuevas. Las reservas ya contratadas siguen.",
-      "editSoon": "Muy pronto podrás editar una publicación publicada desde aquí.",
       "pause": "Pausar",
       "resume": "Reanudar",
       "saving": "Guardando…",
@@ -957,6 +980,32 @@
         "ownershipRequired": "Marca la declaración de propiedad o autorización.",
         "generic": "No se pudo completar. Inténtalo de nuevo."
       }
+    },
+    "changes": {
+      "rule": "Esta publicación está publicada. El precio, las horas, las reglas, los incluidos, la Reserva Inmediata y los demás detalles se guardan al momento. El título, la descripción, la zona y la dirección (o las zonas de un servicio) y las fotos nuevas esperan la revisión del equipo; mientras tanto se ve la versión aprobada.",
+      "savedLive": "Guardado y publicado.",
+      "savedPending": "Guardado. Lo que pasa por revisión queda pendiente: envíalo cuando esté listo.",
+      "pendingTitle": "Cambios pendientes",
+      "inReviewTitle": "Cambios en revisión",
+      "pendingBody": "Los clientes siguen viendo la versión aprobada hasta que el equipo apruebe estos cambios.",
+      "inReview": "Enviados el {date}. Te avisaremos por la campana y por email.",
+      "rejected": "El equipo no aprobó estos cambios: {reason}",
+      "groups": {
+        "texts": "Título o descripción",
+        "location": "Ubicación o zonas"
+      },
+      "newPhotos": "{count, plural, one {# foto nueva} other {# fotos nuevas}}",
+      "submit": "Enviar cambios a revisión",
+      "discard": "Descartar cambios",
+      "errors": {
+        "notFound": "Esta publicación no existe.",
+        "wrongStatus": "Los cambios ya no se pueden enviar. Recarga la página.",
+        "nothingToReview": "No hay cambios que revisar.",
+        "incomplete": "Falta el título, la descripción o la ubicación en los cambios.",
+        "revisionInReview": "Tus cambios están en revisión. Podrás modificarlos cuando el equipo responda.",
+        "generic": "No se pudo completar. Inténtalo de nuevo."
+      },
+      "save": "Guardar cambios"
     }
   }
 }

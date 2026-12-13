@@ -19,11 +19,14 @@ export function PhotoManager({
   title,
   initial,
   minPhotos,
+  live = false,
 }: {
   listingId: string;
   title: string;
   initial: ListingPhoto[];
   minPhotos: number;
+  /** Published or paused listing: new photos wait for review (N3 4b). */
+  live?: boolean;
 }) {
   const t = useTranslations('HostListings.photos');
   const router = useRouter();
@@ -113,6 +116,7 @@ export function PhotoManager({
         <p className="text-sm text-muted-foreground">{t('count', { count: photos.length, max: MAX_PHOTOS })}</p>
       </div>
       <p className="text-sm text-muted-foreground">{t('intro', { min: minPhotos, max: MAX_PHOTOS })}</p>
+      {live && <p className="text-sm text-muted-foreground">{t('liveRule', { min: minPhotos })}</p>}
 
       {photos.length > 0 && (
         <ul className="grid grid-cols-2 gap-3 tablet:grid-cols-3 desktop:grid-cols-4">
@@ -134,6 +138,11 @@ export function PhotoManager({
                 {i === 0 && (
                   <span className="absolute left-2 top-2 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium">
                     {t('cover')}
+                  </span>
+                )}
+                {!photo.approved && (
+                  <span className="absolute bottom-2 left-2 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium">
+                    {t('pendingReview')}
                   </span>
                 )}
               </div>

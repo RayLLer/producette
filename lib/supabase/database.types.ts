@@ -488,6 +488,7 @@ export type Database = {
       }
       listing_photos: {
         Row: {
+          approved: boolean
           created_at: string
           height: number
           id: string
@@ -497,6 +498,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          approved?: boolean
           created_at?: string
           height: number
           id: string
@@ -505,6 +507,7 @@ export type Database = {
           width: number
         }
         Update: {
+          approved?: boolean
           created_at?: string
           height?: number
           id?: string
@@ -519,6 +522,94 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "listings"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      listing_revisions: {
+        Row: {
+          address: string | null
+          approx_lat: number | null
+          approx_lng: number | null
+          covers_all_miami: boolean
+          created_at: string
+          decided_at: string | null
+          description_en: string | null
+          description_es: string | null
+          id: string
+          lat: number | null
+          listing_id: string
+          lng: number | null
+          primary_locale: string
+          rejection_reason: string | null
+          service_zones: string[]
+          status: string
+          submitted_at: string | null
+          title_en: string | null
+          title_es: string | null
+          updated_at: string
+          zone_key: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          approx_lat?: number | null
+          approx_lng?: number | null
+          covers_all_miami?: boolean
+          created_at?: string
+          decided_at?: string | null
+          description_en?: string | null
+          description_es?: string | null
+          id?: string
+          lat?: number | null
+          listing_id: string
+          lng?: number | null
+          primary_locale: string
+          rejection_reason?: string | null
+          service_zones?: string[]
+          status?: string
+          submitted_at?: string | null
+          title_en?: string | null
+          title_es?: string | null
+          updated_at?: string
+          zone_key?: string | null
+        }
+        Update: {
+          address?: string | null
+          approx_lat?: number | null
+          approx_lng?: number | null
+          covers_all_miami?: boolean
+          created_at?: string
+          decided_at?: string | null
+          description_en?: string | null
+          description_es?: string | null
+          id?: string
+          lat?: number | null
+          listing_id?: string
+          lng?: number | null
+          primary_locale?: string
+          rejection_reason?: string | null
+          service_zones?: string[]
+          status?: string
+          submitted_at?: string | null
+          title_en?: string | null
+          title_es?: string | null
+          updated_at?: string
+          zone_key?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_revisions_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_revisions_zone_key_fkey"
+            columns: ["zone_key"]
+            isOneToOne: false
+            referencedRelation: "listing_zones"
+            referencedColumns: ["key"]
           },
         ]
       }

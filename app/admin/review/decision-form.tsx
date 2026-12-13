@@ -8,15 +8,23 @@ import { Label } from '@/components/ui/label';
 import { decideListing, type DecisionResult } from './actions';
 
 /** Approve or reject, with the reason (audit_log; when rejecting, the Host reads it). */
-export function DecisionForm({ listingId }: { listingId: string }) {
+export function DecisionForm({ listingId, target = 'listing' }: { listingId: string; target?: 'listing' | 'revision' }) {
   const t = useTranslations('Admin.review');
   const id = useId();
   const [state, action] = useActionState<DecisionResult | null, FormData>(decideListing, null);
 
   if (state?.ok) {
+    const done =
+      target === 'revision'
+        ? state.decision === 'approve'
+          ? t('changesApproved')
+          : t('changesRejected')
+        : state.decision === 'approve'
+          ? t('approved')
+          : t('rejected');
     return (
       <p role="status" className="rounded-md bg-secondary p-4 text-sm font-medium text-secondary-foreground">
-        {state.decision === 'approve' ? t('approved') : t('rejected')}
+        {done}
         {state.founderNumber !== null && ` ${t('founderAssigned', { number: state.founderNumber })}`}
       </p>
     );
@@ -25,6 +33,7 @@ export function DecisionForm({ listingId }: { listingId: string }) {
   return (
     <form action={action} className="grid gap-3">
       <input type="hidden" name="id" value={listingId} />
+      <input type="hidden" name="target" value={target} />
       <div className="grid gap-1.5">
         <Label htmlFor={`${id}-reason`}>{t('reason')}</Label>
         <textarea

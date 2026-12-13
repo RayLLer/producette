@@ -4,7 +4,7 @@ import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { submitForReview, togglePause, type ReviewActionResult } from './review-actions';
+import { changeRevision, submitForReview, togglePause, type ReviewActionResult } from './review-actions';
 
 /** "Enviar a revisión", with the ownership declaration for locations (alcance 69). */
 export function SubmitForReview({ listingId, needsDeclaration }: { listingId: string; needsDeclaration: boolean }) {
@@ -51,6 +51,35 @@ function Submit({ label, pendingLabel, secondary = false }: { label: string; pen
   return (
     <Button type="submit" variant={secondary ? 'outline' : 'default'} disabled={pending} className="h-11 justify-self-start px-6">
       {pending ? pendingLabel : label}
+    </Button>
+  );
+}
+
+/** Send the pending changes of a published listing, or discard them (N3 4b). */
+export function RevisionControls({ listingId, canSubmit }: { listingId: string; canSubmit: boolean }) {
+  const t = useTranslations('HostListings.changes');
+  const [state, action] = useActionState<ReviewActionResult | null, FormData>(changeRevision, null);
+  return (
+    <form action={action} className="grid gap-2">
+      <input type="hidden" name="id" value={listingId} />
+      <div className="flex flex-wrap gap-2">
+        {canSubmit && <Choice name="submit" label={t('submit')} />}
+        <Choice name="discard" label={t('discard')} secondary />
+      </div>
+      {state && !state.ok && (
+        <p role="alert" className="text-sm text-destructive">
+          {t(`errors.${state.error}` as 'errors.generic')}
+        </p>
+      )}
+    </form>
+  );
+}
+
+function Choice({ name, label, secondary = false }: { name: 'submit' | 'discard'; label: string; secondary?: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" name="action" value={name} variant={secondary ? 'outline' : 'default'} disabled={pending} className="h-11 px-5">
+      {label}
     </Button>
   );
 }

@@ -11,7 +11,7 @@ import { ListingDraftInput } from '@/lib/domain/listings';
 
 // Errors are keys of messages → HostListings.errors.
 export type ListingFormResult =
-  | { ok: true }
+  | { ok: true; pendingReview?: boolean }
   | { ok: false; fieldErrors?: Record<string, string>; formError?: string };
 
 const NewListing = z.object({
@@ -87,6 +87,7 @@ export async function saveListing(_prev: ListingFormResult | null, formData: For
   }
   if (!draft.success || Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
 
+  let pendingReview = false;
   try {
     // 3. authorization on this listing + 4. write, inside saveListingDraft's transaction
     const result = await saveListingDraft(viewer, details.data.id, draft.data, {
@@ -101,11 +102,12 @@ export async function saveListing(_prev: ListingFormResult | null, formData: For
       if (result.error === 'zoneInvalid') return { ok: false, fieldErrors: { zone: 'zoneInvalid' } };
       return { ok: false, formError: result.error };
     }
+    pendingReview = result.pendingReview ?? false;
   } catch {
     console.error('[listings] could not save draft');
     return { ok: false, formError: 'generic' };
   }
   revalidatePath(`/${locale}/host/listings`);
   revalidatePath(`/${locale}/host/listings/${details.data.id}`);
-  return { ok: true };
+  return { ok: true, pendingReview };
 }

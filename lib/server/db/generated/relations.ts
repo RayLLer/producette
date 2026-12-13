@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { usersInAuth, accounts, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, identityVerifications, notifications, listings, listingTypes, listingZones, listingLocations, listingPhotos, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
+import { usersInAuth, accounts, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, identityVerifications, notifications, listings, listingTypes, listingZones, listingRevisions, listingPhotos, listingLocations, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
 
 export const accountsRelations = relations(accounts, ({one, many}) => ({
 	usersInAuth: one(usersInAuth, {
@@ -106,8 +106,9 @@ export const listingsRelations = relations(listings, ({one, many}) => ({
 		fields: [listings.zoneKey],
 		references: [listingZones.key]
 	}),
-	listingLocations: many(listingLocations),
+	listingRevisions: many(listingRevisions),
 	listingPhotos: many(listingPhotos),
+	listingLocations: many(listingLocations),
 	listingServiceZones: many(listingServiceZones),
 	listingFeatureLinks: many(listingFeatureLinks),
 }));
@@ -118,19 +119,31 @@ export const listingTypesRelations = relations(listingTypes, ({many}) => ({
 
 export const listingZonesRelations = relations(listingZones, ({many}) => ({
 	listings: many(listings),
+	listingRevisions: many(listingRevisions),
 	listingServiceZones: many(listingServiceZones),
 }));
 
-export const listingLocationsRelations = relations(listingLocations, ({one}) => ({
+export const listingRevisionsRelations = relations(listingRevisions, ({one}) => ({
 	listing: one(listings, {
-		fields: [listingLocations.listingId],
+		fields: [listingRevisions.listingId],
 		references: [listings.id]
+	}),
+	listingZone: one(listingZones, {
+		fields: [listingRevisions.zoneKey],
+		references: [listingZones.key]
 	}),
 }));
 
 export const listingPhotosRelations = relations(listingPhotos, ({one}) => ({
 	listing: one(listings, {
 		fields: [listingPhotos.listingId],
+		references: [listings.id]
+	}),
+}));
+
+export const listingLocationsRelations = relations(listingLocations, ({one}) => ({
+	listing: one(listings, {
+		fields: [listingLocations.listingId],
 		references: [listings.id]
 	}),
 }));
