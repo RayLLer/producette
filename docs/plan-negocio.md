@@ -215,7 +215,7 @@ Cotización formal como tarjeta en el chat y en "Mis cotizaciones". Alcance: lí
 - **Vencimientos**: validez con `quoteValidUntil` (7 días y nunca después de 24 h antes del inicio) y contraoferta a las 24 h, en `sweep`.
 - **Tarjeta en el chat y "Mis cotizaciones"** sobre el mismo registro, que se actualizan solas. Cláusula adicional opcional y favoritas.
 - **Cotización automática** (Aceptada por defecto) cuando el Cliente acepta el precio de catálogo o usa Reserva Inmediata, posible entre 10 días y 3 meses antes.
-- Enviar una cotización exige KYC.
+- Enviar una cotización exige KYC y que la cuenta de cobro del Host esté **habilitada** (`stripe_transfers` activo) en ese momento (alcance, 13 de diciembre). Si no lo está, se bloquea y se le pide completar sus datos en Stripe.
 
 **Hecho cuando**:
 - los tests de la máquina de estados y de los montos pasan, con los ejemplos del alcance;
@@ -240,6 +240,7 @@ De la cotización aceptada al pago. Alcance: líneas 7-10 (recorrido), 128-140, 
 - **Firma** "Firmar y aceptar": registra nombre, fecha y hora, IP, ID verificado con KYC y hash del PDF.
 - **Pago**:
   - KYC del Cliente, una sola vez, y tarjeta con Payment Element;
+  - antes de crear el PaymentIntent, la cuenta de cobro del Host tiene que estar habilitada (`stripe_transfers` activo); si no, no se cobra (alcance, 13 de diciembre);
   - PaymentIntent por precio + 5% con `transfer_group` y clave de idempotencia;
   - el webhook `payment_intent.succeeded` marca el pago.
   - Nunca se decide un monto en el navegador.
