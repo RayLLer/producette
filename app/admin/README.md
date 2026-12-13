@@ -7,4 +7,4 @@ Panel de administración en español, sin idioma en la URL. Roles: admin, soport
 - Toda acción sobre dinero o cuentas, y toda edición del catálogo, pide motivo y escribe `audit_log` en la misma transacción.
 - Textos en `messages/*.json` → `Admin`.
 
-Secciones: Inicio, Catálogo (`docs/catalogo.md`). La cola de revisión de publicaciones llega en la N3.
+Secciones: Inicio, Revisión de publicaciones (`docs/publicaciones.md` → Revisión: Admin y Soporte deciden, Finanzas solo ve) y Catálogo (`docs/catalogo.md`).

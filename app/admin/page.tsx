@@ -13,6 +13,12 @@ export default async function AdminHome() {
       </header>
       <ul className="grid gap-4 tablet:grid-cols-2">
         <li>
+          <Link href="/admin/review" className="grid gap-1 rounded-lg border bg-card p-5 hover:bg-secondary/40">
+            <span className="font-semibold">{t('home.review.title')}</span>
+            <span className="text-sm text-muted-foreground">{t('home.review.body')}</span>
+          </Link>
+        </li>
+        <li>
           <Link href="/admin/catalog" className="grid gap-1 rounded-lg border bg-card p-5 hover:bg-secondary/40">
             <span className="font-semibold">{t('home.catalog.title')}</span>
             <span className="text-sm text-muted-foreground">{t('home.catalog.body')}</span>

@@ -515,6 +515,18 @@
       "host-payouts-action-needed": {
         "title": "Stripe needs more information for your payouts",
         "body": "Go to your Host dashboard and complete what is missing to keep receiving payments."
+      },
+      "listing-approved": {
+        "title": "Your listing is published",
+        "body": "\"{title}\" now appears on Producette."
+      },
+      "listing-rejected": {
+        "title": "Your listing needs changes",
+        "body": "\"{title}\" was not published: {reason}. Fix it and send it again."
+      },
+      "host-founder": {
+        "title": "You are founding Host #{number}",
+        "body": "As one of the first 100 Hosts to publish, your commission stays at {founderFee}% for life."
       }
     }
   },
@@ -607,7 +619,8 @@
       "label": "Panel sections",
       "home": "Home",
       "catalog": "Catalog",
-      "backToSite": "Back to the site"
+      "backToSite": "Back to the site",
+      "review": "Review"
     },
     "roles": {
       "admin": "Admin",
@@ -625,6 +638,10 @@
       "catalog": {
         "title": "Catalog",
         "body": "Location and service types, included services, equipment and areas of listings."
+      },
+      "review": {
+        "title": "Listing review",
+        "body": "Approve or reject the listings Hosts send."
       }
     },
     "catalog": {
@@ -674,6 +691,76 @@
         "keyInvalid": "The Spanish name needs at least one letter or number.",
         "keyTaken": "An item with that name already exists (key {key}).",
         "notFound": "That item no longer exists.",
+        "generic": "Could not save. Please try again."
+      }
+    },
+    "review": {
+      "title": "Listing review",
+      "intro": "Listings sent by their Hosts, oldest first. Admin and Support approve or reject, always with a reason.",
+      "empty": "No listings are waiting for review.",
+      "back": "Back to the queue",
+      "noName": "No name",
+      "sentOn": "sent on {date}",
+      "kind": {
+        "location": "Location",
+        "service": "Service"
+      },
+      "status": {
+        "draft": "Draft",
+        "in_review": "In review",
+        "published": "Published",
+        "paused": "Paused",
+        "rejected": "Rejected"
+      },
+      "photos": "Photos ({count})",
+      "photoAlt": "Photo {n} of the listing",
+      "texts": "Texts",
+      "details": "Price and details",
+      "location": "Location",
+      "host": "Host",
+      "yes": "Yes",
+      "no": "No",
+      "fields": {
+        "title": "Title",
+        "description": "Description",
+        "rules": "Rules",
+        "extras": "Other inclusions",
+        "price": "Price per hour",
+        "minHours": "minimum {hours} h",
+        "otherPrices": "Other prices",
+        "otherPricesValue": "Day {day} · Overtime {overtime} · Cleaning {cleaning}",
+        "capacity": "Capacity",
+        "included": "Included",
+        "parking": "Parking",
+        "loading": "Loading access",
+        "flags": "Options",
+        "instantBook": "Instant Booking",
+        "permits": "Has filming permits",
+        "coi": "Requires COI",
+        "zone": "Area",
+        "address": "Exact address",
+        "ownership": "Ownership statement",
+        "serviceZones": "Areas served",
+        "allMiami": "All of Miami",
+        "hostName": "Name",
+        "identity": "Identity verified",
+        "founder": "Founder",
+        "sent": "Sent"
+      },
+      "reason": "Reason",
+      "reasonHint": "It is saved in the audit log. If you reject, the Host reads it: explain what to change.",
+      "approve": "Approve and publish",
+      "reject": "Reject",
+      "approved": "Listing approved and published.",
+      "rejected": "Listing rejected. The Host received the reason:",
+      "founderAssigned": "The Host became founder #{number}.",
+      "readOnly": "Only Admin and Support approve or reject.",
+      "notInReview": "This listing is no longer in review.",
+      "errors": {
+        "reasonRequired": "Enter the reason.",
+        "reasonTooLong": "At most 1000 characters.",
+        "notFound": "This listing does not exist.",
+        "wrongStatus": "It is no longer in review: someone else decided it. Go back to the queue.",
         "generic": "Could not save. Please try again."
       }
     }
@@ -795,7 +882,8 @@
         "location": "Address and place on the map",
         "serviceZones": "Areas you serve",
         "photos": "At least {min} photos",
-        "ownership": "Ownership or authorization statement"
+        "identity": "Verify your identity",
+        "payouts": "Set up your payouts"
       },
       "labelInLanguage": "{label} in {language}"
     },
@@ -844,6 +932,29 @@
         "unsupported": "{name}: we could not read the image. If it is an iPhone HEIC photo, share it as JPEG or set the camera to \"Most Compatible\".",
         "tooSmall": "{name} is too small: the shorter side must be at least 400 px.",
         "tooLarge": "{name} has too many pixels. Use a smaller version.",
+        "generic": "Could not complete it. Please try again."
+      }
+    },
+    "review": {
+      "readyTitle": "Ready to send",
+      "readyBody": "The Producette team reviews it before publishing. We will let you know in the bell and by email.",
+      "ownership": "I declare that I own this location or am authorized to rent it.",
+      "submit": "Send to review",
+      "submitting": "Sending…",
+      "inReview": "Sent on {date}. We will let you know in the bell and by email when the team reviews it.",
+      "inReviewNoDate": "We will let you know in the bell and by email when the team reviews it.",
+      "lockedInReview": "It cannot be edited while it is in review.",
+      "published": "Clients can now see it and request bookings.",
+      "paused": "Paused: it does not appear in Explore and gets no new requests. Bookings already under contract continue.",
+      "editSoon": "Soon you will be able to edit a published listing from here.",
+      "pause": "Pause",
+      "resume": "Resume",
+      "saving": "Saving…",
+      "errors": {
+        "notFound": "This listing does not exist.",
+        "wrongStatus": "The listing changed status. Reload the page.",
+        "incomplete": "Something is still missing. Reload the page to see what.",
+        "ownershipRequired": "Check the ownership or authorization statement.",
         "generic": "Could not complete it. Please try again."
       }
     }

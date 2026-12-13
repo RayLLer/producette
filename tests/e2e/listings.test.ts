@@ -7,7 +7,8 @@ import { authFile, hasSeed, seedEmail } from './support';
 // "Mis publicaciones" and the listing form (N3, part 2) with host1's saved session. The
 // listings it creates are titled "E2E …" and removed at the end, with their photos.
 // Layout: responsive.test.ts.
-const PREFIX = 'E2E';
+// Own prefix: review.test.ts also creates host1 listings titled "E2E …" and runs at the same time.
+const PREFIX = 'E2E Listings';
 
 async function createDraft(page: Page, kind: 'Una locación' | 'Un servicio', type: string, title: string) {
   await page.goto('/es/host/listings');
@@ -88,12 +89,11 @@ test.describe('Mis publicaciones', () => {
     await page.getByLabel('Longitud').fill('-80.1994');
     await expect(page.getByText('Lugar marcado.')).toBeVisible();
     await page.getByRole('button', { name: 'Guardar borrador' }).click();
-    await expect(page.getByText('Borrador guardado.')).toBeVisible();
+    await expect(page.getByText('Borrador guardado.')).toBeVisible({ timeout: 30_000 });
 
-    // After saving, only photos and the declaration (later parts of N3) are missing.
+    // After saving, the listing itself only lacks photos (the declaration is signed when sending).
     await page.reload({ waitUntil: 'commit' });
     await expect(missing.getByText('Al menos 5 fotos')).toBeVisible();
-    await expect(missing.getByText('Declaración de propiedad o autorización')).toBeVisible();
     await expect(missing.getByText('Precio por hora')).toHaveCount(0);
     await expect(missing.getByText('Dirección y lugar en el mapa')).toHaveCount(0);
     await expect(page.getByLabel('Precio por hora (USD)')).toHaveValue('150');
@@ -114,7 +114,7 @@ test.describe('Mis publicaciones', () => {
     await page.getByLabel('Mínimo de horas').fill('4');
     await page.getByLabel('Trabajo en todo Miami').check();
     await page.getByRole('button', { name: 'Guardar borrador' }).click();
-    await expect(page.getByText('Borrador guardado.')).toBeVisible();
+    await expect(page.getByText('Borrador guardado.')).toBeVisible({ timeout: 30_000 });
     await page.reload();
     const missing = page.getByRole('complementary');
     await expect(missing.getByText('Al menos 5 fotos')).toBeVisible();

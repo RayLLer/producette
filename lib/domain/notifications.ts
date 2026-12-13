@@ -15,6 +15,12 @@ export const NOTIFICATION_KINDS = [
   'host-payouts-ready',
   /** N2: Stripe needs more data from the Host to keep paying out (web + email). */
   'host-payouts-action-needed',
+  /** N3: the panel approved a listing; it is published (web + email). */
+  'listing-approved',
+  /** N3: the panel rejected a listing, with the reason (web + email: the Host has to act). */
+  'listing-rejected',
+  /** N3: the Host became a founder (8% for life) on their first approval (web + email). */
+  'host-founder',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

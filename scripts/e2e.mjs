@@ -59,6 +59,8 @@ const RULES = [
   [/^(lib\/server\/host\.ts|lib\/domain\/host-payouts\.ts|app\/\[locale\]\/mode-actions\.ts)/, ['host']],
   [/^(app\/\[locale\]\/r\/|lib\/server\/referral\.ts|lib\/domain\/referral\.ts)/, ['referral']],
   [/^(app\/admin\/|lib\/server\/catalog\.ts|lib\/domain\/catalog\.ts)/, ['admin']],
+  [/^(app\/admin\/review\/|lib\/server\/listing-review\.ts|app\/\[locale\]\/\(app\)\/host\/listings\/\[id\]\/review-)/, ['review']],
+  [/^lib\/domain\/listings\.ts$/, ['review']],
   [/^(components\/map\/approximate|app\/\[locale\]\/\(dev\)\/)/, ['map']],
   [/^app\/api\/internal\//, ['internal-endpoints']],
 ];

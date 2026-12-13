@@ -6,6 +6,10 @@ import {
   centsToDollarsInput,
   isInMiamiArea,
   missingForReview,
+  needsOwnershipDeclaration,
+  canChangeStatus,
+  nextStatus,
+  founderNumberFor,
   type ListingForReview,
 } from './listings';
 
@@ -96,34 +100,91 @@ describe('missingForReview: qué falta para enviarla a revisión', () => {
     serviceZoneCount: 0,
     coversAllMiami: false,
     photoCount: MIN_PHOTOS,
-    ownershipDeclared: true,
+    identityVerified: true,
+    hasPayoutAccount: true,
   };
 
-  it('una locación completa no tiene pendientes', () => {
+  it('una locación completa, de un Host verificado y con cuenta de cobro, no tiene pendientes', () => {
     expect(missingForReview(location)).toEqual([]);
   });
 
-  it('lista lo que falta, en orden de formulario', () => {
+  it('lista lo que falta, en orden de formulario, y al final lo de la cuenta', () => {
     expect(
-      missingForReview({ ...location, descriptionEs: null, capacity: null, hasExactLocation: false, photoCount: 2, ownershipDeclared: false }),
-    ).toEqual(['description', 'capacity', 'location', 'photos', 'ownership']);
+      missingForReview({
+        ...location,
+        descriptionEs: null,
+        capacity: null,
+        hasExactLocation: false,
+        photoCount: 2,
+        identityVerified: false,
+        hasPayoutAccount: false,
+      }),
+    ).toEqual(['description', 'capacity', 'location', 'photos', 'identity', 'payouts']);
   });
 
   it('la descripción cuenta en el idioma principal', () => {
     expect(missingForReview({ ...location, primaryLocale: 'en', titleEn: 'Loft', descriptionEn: null })).toEqual(['description']);
   });
 
-  it('un servicio necesita zonas o Todo Miami, no dirección, capacidad ni declaración', () => {
-    const service: ListingForReview = {
-      ...location,
-      kind: 'service',
-      capacity: null,
-      zoneKey: null,
-      hasExactLocation: false,
-      ownershipDeclared: false,
-    };
+  it('un servicio necesita zonas o Todo Miami, no dirección ni capacidad', () => {
+    const service: ListingForReview = { ...location, kind: 'service', capacity: null, zoneKey: null, hasExactLocation: false };
     expect(missingForReview(service)).toEqual(['serviceZones']);
     expect(missingForReview({ ...service, serviceZoneCount: 2 })).toEqual([]);
     expect(missingForReview({ ...service, coversAllMiami: true })).toEqual([]);
+  });
+
+  it('la declaración de propiedad se pide solo a las locaciones, al enviar', () => {
+    expect(needsOwnershipDeclaration('location')).toBe(true);
+    expect(needsOwnershipDeclaration('service')).toBe(false);
+  });
+});
+
+describe('canChangeStatus: qué cambios de estado existen', () => {
+  it('el Host envía un borrador o una rechazada', () => {
+    expect(canChangeStatus('draft', 'submit')).toBe(true);
+    expect(canChangeStatus('rejected', 'submit')).toBe(true);
+    expect(canChangeStatus('in_review', 'submit')).toBe(false);
+    expect(canChangeStatus('published', 'submit')).toBe(false);
+  });
+
+  it('el panel aprueba o rechaza solo lo que está en revisión', () => {
+    for (const action of ['approve', 'reject'] as const) {
+      expect(canChangeStatus('in_review', action)).toBe(true);
+      for (const other of ['draft', 'published', 'paused', 'rejected'] as const) expect(canChangeStatus(other, action)).toBe(false);
+    }
+  });
+
+  it('el Host pausa una publicada y reanuda una pausada, sin revisión', () => {
+    expect(canChangeStatus('published', 'pause')).toBe(true);
+    expect(canChangeStatus('paused', 'resume')).toBe(true);
+    expect(canChangeStatus('draft', 'pause')).toBe(false);
+    expect(canChangeStatus('published', 'resume')).toBe(false);
+  });
+
+  it('a dónde lleva cada cambio', () => {
+    expect(nextStatus('submit')).toBe('in_review');
+    expect(nextStatus('approve')).toBe('published');
+    expect(nextStatus('reject')).toBe('rejected');
+    expect(nextStatus('pause')).toBe('paused');
+    expect(nextStatus('resume')).toBe('published');
+  });
+});
+
+describe('founderNumberFor: número de fundador al aprobar la primera publicación', () => {
+  it('el siguiente número mientras queden lugares', () => {
+    expect(founderNumberFor({ current: null, assigned: 0, highest: null })).toBe(1);
+    expect(founderNumberFor({ current: null, assigned: 41, highest: 41 })).toBe(42);
+  });
+
+  it('quien ya es fundador conserva su número', () => {
+    expect(founderNumberFor({ current: 7, assigned: 50, highest: 50 })).toBeNull();
+  });
+
+  it('con los 100 lugares tomados no hay número', () => {
+    expect(founderNumberFor({ current: null, assigned: 100, highest: 100 })).toBeNull();
+  });
+
+  it('si hay huecos en la numeración, sigue después del más alto', () => {
+    expect(founderNumberFor({ current: null, assigned: 3, highest: 9 })).toBe(10);
   });
 });

@@ -22,10 +22,13 @@ export function ListingForm({
   listing,
   features,
   zones,
+  saveSecondary = false,
 }: {
   listing: MyListing;
   features: { key: string; group: 'amenity' | 'equipment'; name: string }[];
   zones: { key: string; name: string }[];
+  /** When the listing can be sent to review, that button is the coral one. */
+  saveSecondary?: boolean;
 }) {
   const t = useTranslations('HostListings');
   const [state, action] = useActionState<ListingFormResult | null, FormData>(saveListing, null);
@@ -234,7 +237,7 @@ export function ListingForm({
       </Section>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Submit label={t('form.save')} pendingLabel={t('form.saving')} />
+        <Submit label={t('form.save')} pendingLabel={t('form.saving')} secondary={saveSecondary} />
         <p role="status" aria-live="polite" className="text-sm">
           {state?.ok && t('form.saved')}
           {state && !state.ok && (state.formError ? <span className="text-destructive">{err(state.formError)}</span> : null)}
@@ -297,10 +300,10 @@ function Check({ name, label, hint, checked }: { name: string; label: string; hi
   );
 }
 
-function Submit({ label, pendingLabel }: { label: string; pendingLabel: string }) {
+function Submit({ label, pendingLabel, secondary }: { label: string; pendingLabel: string; secondary: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending} className="h-11 px-6">
+    <Button type="submit" variant={secondary ? 'outline' : 'default'} disabled={pending} className="h-11 px-6">
       {pending ? pendingLabel : label}
     </Button>
   );
