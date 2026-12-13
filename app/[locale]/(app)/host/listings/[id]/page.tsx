@@ -5,7 +5,9 @@ import { Link } from '@/i18n/navigation';
 import { requireOnboardedUser } from '@/lib/server/onboarding';
 import { getListingFormCatalog, getMyListing } from '@/lib/server/listings';
 import { MIN_PHOTOS, missingForReview } from '@/lib/domain/listings';
+import { listListingPhotos } from '@/lib/server/photos';
 import { ListingForm } from './listing-form';
+import { PhotoManager } from './photo-manager';
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -29,6 +31,7 @@ export default async function EditListingPage({ params }: Props) {
     getTranslations('HostListings'),
   ]);
   if (!listing) notFound();
+  const photos = await listListingPhotos(listing.id); // the listing is the viewer's (checked above)
 
   const name = (x: { nameEs: string; nameEn: string }) => (locale === 'en' ? x.nameEn : x.nameEs);
   const type = catalog.types.find((x) => x.key === listing.typeKey);
@@ -51,7 +54,7 @@ export default async function EditListingPage({ params }: Props) {
     hasExactLocation: listing.location !== null,
     serviceZoneCount: listing.serviceZones.length,
     coversAllMiami: listing.coversAllMiami,
-    photoCount: 0, // photos arrive in N3, part 3
+    photoCount: photos.length,
     // The declaration is signed when sending to review (N3, part 4); it is listed so the Host knows.
     ownershipDeclared: listing.ownershipDeclared,
   });
@@ -79,7 +82,10 @@ export default async function EditListingPage({ params }: Props) {
       <div className="grid gap-6 desktop:grid-cols-[1fr_300px] desktop:items-start">
         <div className="min-w-0">
           {editable ? (
-            <ListingForm listing={listing} features={features} zones={zones} />
+            <div className="grid gap-6">
+              <PhotoManager listingId={listing.id} title={title} initial={photos} minPhotos={MIN_PHOTOS} />
+              <ListingForm listing={listing} features={features} zones={zones} />
+            </div>
           ) : (
             <p className="rounded-lg border bg-card p-5 text-sm">{t('form.notEditable')}</p>
           )}
@@ -97,7 +103,6 @@ export default async function EditListingPage({ params }: Props) {
               ))}
             </ul>
           )}
-          {missing.includes('photos') && <p className="text-xs text-muted-foreground">{t('form.photosSoon')}</p>}
         </aside>
       </div>
     </div>

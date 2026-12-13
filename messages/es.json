@@ -785,7 +785,6 @@
       "saved": "Borrador guardado.",
       "missingTitle": "Lo que falta para enviarla a revisión",
       "missingNone": "Está completa. Muy pronto podrás enviarla a revisión desde aquí.",
-      "photosSoon": "Las fotos se suben en el siguiente paso, que llega muy pronto.",
       "missing": {
         "title": "Título en el idioma principal",
         "description": "Descripción en el idioma principal",
@@ -821,6 +820,32 @@
     "map": {
       "label": "Mapa para marcar el lugar",
       "unavailable": "El mapa no está disponible en este momento. Puedes escribir las coordenadas."
+    },
+    "photos": {
+      "title": "Fotos",
+      "count": "{count} de {max}",
+      "intro": "Sube al menos {min} fotos con buena luz (hasta {max}). La primera es la portada. JPEG, PNG o WebP de hasta 25 MB.",
+      "privacy": "Al subirlas quitamos los datos de ubicación y de la cámara de cada foto.",
+      "add": "Añadir fotos",
+      "uploading": "Subiendo…",
+      "working": "Subiendo {name}…",
+      "done": "{name} lista.",
+      "cover": "Portada",
+      "alt": "{title}, foto {n}",
+      "moveUp": "Mover la foto {n} antes",
+      "moveDown": "Mover la foto {n} después",
+      "remove": "Eliminar la foto {n}",
+      "errors": {
+        "notFound": "Esta publicación no existe.",
+        "notEditable": "Esta publicación no se puede editar en su estado actual.",
+        "tooMany": "Ya tienes el máximo de {max} fotos.",
+        "typeInvalid": "{name}: solo JPEG, PNG o WebP de hasta 25 MB.",
+        "uploadFailed": "No se pudo subir {name}. Inténtalo de nuevo.",
+        "unsupported": "{name}: no pudimos leer la imagen. Si es una foto HEIC del iPhone, compártela como JPEG o cambia la cámara a \"Más compatible\".",
+        "tooSmall": "{name} es muy pequeña: el lado más corto debe medir al menos 400 px.",
+        "tooLarge": "{name} tiene demasiados píxeles. Usa una versión más pequeña.",
+        "generic": "No se pudo completar. Inténtalo de nuevo."
+      }
     }
   }
 }

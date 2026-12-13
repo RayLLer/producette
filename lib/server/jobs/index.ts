@@ -4,14 +4,16 @@ import { db } from '@/lib/server/db';
 import { jobRuns } from '@/lib/server/db/generated/schema';
 import { closeAbandonedRunsJob } from './close-abandoned-runs';
 import { sendEmailOutboxJob } from '@/lib/server/emails/outbox';
+import { cleanPhotoUploadsJob } from './clean-photo-uploads';
 import type { Job } from './types';
 
 /** Run every minute by /api/internal/sweep. Expiry jobs (requests, quotes, contracts,
  *  release windows, disputes…) are added here as their tables arrive. */
 export const SWEEP_JOBS: readonly Job[] = [closeAbandonedRunsJob, sendEmailOutboxJob];
 
-/** Run at 08:00 UTC by /api/internal/nightly. The Host ranking arrives later. */
-export const NIGHTLY_JOBS: readonly Job[] = [];
+/** Run at 08:00 UTC by /api/internal/nightly: housekeeping that can wait a day. The Host
+ *  ranking arrives later. */
+export const NIGHTLY_JOBS: readonly Job[] = [cleanPhotoUploadsJob];
 
 export interface JobResult {
   job: string;

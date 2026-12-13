@@ -28,7 +28,7 @@ const FULL = [
   /^components\/site\//,
   /^components\/ui\//,
   /^i18n\//,
-  /^lib\/supabase\//,
+  /^lib\/supabase\/(?!database\.types\.ts$)/, // the generated types change with every migration
   /^lib\/server\/(auth|onboarding|db\/index|site|request-locale)\.ts$/,
   /^lib\/(env|app-env)\.ts$/,
   /^playwright\.config\.ts$/,
@@ -54,6 +54,7 @@ const RULES = [
   [/^(app\/\[locale\]\/\(app\)\/notifications\/|lib\/server\/notifications\.ts|app\/api\/internal\/notification-test\/)/, ['notifications']],
   [/^app\/\[locale\]\/\(app\)\/host\/listings\//, ['listings']],
   [/^(lib\/server\/listings\.ts|lib\/domain\/listings\.ts|components\/map\/location-pin)/, ['listings']],
+  [/^(lib\/server\/(photos|image-processing|supabase-admin)\.ts|lib\/domain\/photos\.ts)/, ['listings']],
   [/^app\/\[locale\]\/\(app\)\/host\/(?!listings\/)/, ['host', 'referral']],
   [/^(lib\/server\/host\.ts|lib\/domain\/host-payouts\.ts|app\/\[locale\]\/mode-actions\.ts)/, ['host']],
   [/^(app\/\[locale\]\/r\/|lib\/server\/referral\.ts|lib\/domain\/referral\.ts)/, ['referral']],

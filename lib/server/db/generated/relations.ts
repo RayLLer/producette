@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { usersInAuth, accounts, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, identityVerifications, notifications, listings, listingTypes, listingZones, listingLocations, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
+import { usersInAuth, accounts, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, identityVerifications, notifications, listings, listingTypes, listingZones, listingLocations, listingPhotos, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
 
 export const accountsRelations = relations(accounts, ({one, many}) => ({
 	usersInAuth: one(usersInAuth, {
@@ -107,6 +107,7 @@ export const listingsRelations = relations(listings, ({one, many}) => ({
 		references: [listingZones.key]
 	}),
 	listingLocations: many(listingLocations),
+	listingPhotos: many(listingPhotos),
 	listingServiceZones: many(listingServiceZones),
 	listingFeatureLinks: many(listingFeatureLinks),
 }));
@@ -123,6 +124,13 @@ export const listingZonesRelations = relations(listingZones, ({many}) => ({
 export const listingLocationsRelations = relations(listingLocations, ({one}) => ({
 	listing: one(listings, {
 		fields: [listingLocations.listingId],
+		references: [listings.id]
+	}),
+}));
+
+export const listingPhotosRelations = relations(listingPhotos, ({one}) => ({
+	listing: one(listings, {
+		fields: [listingPhotos.listingId],
 		references: [listings.id]
 	}),
 }));

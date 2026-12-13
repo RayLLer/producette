@@ -785,7 +785,6 @@
       "saved": "Draft saved.",
       "missingTitle": "What is missing to send it to review",
       "missingNone": "It is complete. Soon you will be able to send it to review from here.",
-      "photosSoon": "Photos are uploaded in the next step, coming soon.",
       "missing": {
         "title": "Title in the main language",
         "description": "Description in the main language",
@@ -821,6 +820,32 @@
     "map": {
       "label": "Map to mark the place",
       "unavailable": "The map is not available right now. You can enter the coordinates."
+    },
+    "photos": {
+      "title": "Photos",
+      "count": "{count} of {max}",
+      "intro": "Upload at least {min} well-lit photos (up to {max}). The first one is the cover. JPEG, PNG or WebP up to 25 MB.",
+      "privacy": "When you upload them, we remove the location and camera data from each photo.",
+      "add": "Add photos",
+      "uploading": "Uploading…",
+      "working": "Uploading {name}…",
+      "done": "{name} is ready.",
+      "cover": "Cover",
+      "alt": "{title}, photo {n}",
+      "moveUp": "Move photo {n} earlier",
+      "moveDown": "Move photo {n} later",
+      "remove": "Delete photo {n}",
+      "errors": {
+        "notFound": "This listing does not exist.",
+        "notEditable": "This listing cannot be edited in its current status.",
+        "tooMany": "You already have the maximum of {max} photos.",
+        "typeInvalid": "{name}: only JPEG, PNG or WebP up to 25 MB.",
+        "uploadFailed": "Could not upload {name}. Please try again.",
+        "unsupported": "{name}: we could not read the image. If it is an iPhone HEIC photo, share it as JPEG or set the camera to \"Most Compatible\".",
+        "tooSmall": "{name} is too small: the shorter side must be at least 400 px.",
+        "tooLarge": "{name} has too many pixels. Use a smaller version.",
+        "generic": "Could not complete it. Please try again."
+      }
     }
   }
 }
