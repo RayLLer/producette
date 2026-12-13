@@ -527,6 +527,14 @@
       "host-founder": {
         "title": "You are founding Host #{number}",
         "body": "As one of the first 100 Hosts to publish, your commission stays at {founderFee}% for life."
+      },
+      "listing-changes-approved": {
+        "title": "Your changes are published",
+        "body": "The changes to \"{title}\" now appear on Producette."
+      },
+      "listing-changes-rejected": {
+        "title": "Your changes need adjustments",
+        "body": "The changes to \"{title}\" were not published: {reason}. The previous version is still visible; fix them and send them again."
       }
     }
   },
@@ -697,7 +705,7 @@
     "review": {
       "title": "Listing review",
       "intro": "Listings sent by their Hosts, oldest first. Admin and Support approve or reject, always with a reason.",
-      "empty": "No listings are waiting for review.",
+      "empty": "No new listings are waiting for review.",
       "back": "Back to the queue",
       "noName": "No name",
       "sentOn": "sent on {date}",
@@ -762,7 +770,18 @@
         "notFound": "This listing does not exist.",
         "wrongStatus": "It is no longer in review: someone else decided it. Go back to the queue.",
         "generic": "Could not save. Please try again."
-      }
+      },
+      "newListings": "New listings ({count})",
+      "changesTitle": "Changes to published listings ({count})",
+      "changesEmpty": "No changes are waiting for review.",
+      "changesOf": "Changes to a published listing",
+      "seeListing": "See the whole listing",
+      "before": "Now",
+      "after": "Proposed change",
+      "newPhotos": "New photos ({count})",
+      "decision": "Decision",
+      "changesApproved": "Changes approved: they now show on the listing.",
+      "changesRejected": "Changes rejected. The Host received the reason and the previous version stays visible."
     }
   },
   "HostListings": {
@@ -903,7 +922,8 @@
       "notHost": "Activate Host Mode first.",
       "notFound": "This listing does not exist.",
       "notEditable": "This listing cannot be edited in its current status.",
-      "generic": "Could not save. Please try again."
+      "generic": "Could not save. Please try again.",
+      "revisionInReview": "The title, description and location are in review: you can change them once the team answers. The rest of the changes were not saved; try again without touching those fields."
     },
     "map": {
       "label": "Map to mark the place",
@@ -932,8 +952,12 @@
         "unsupported": "{name}: we could not read the image. If it is an iPhone HEIC photo, share it as JPEG or set the camera to \"Most Compatible\".",
         "tooSmall": "{name} is too small: the shorter side must be at least 400 px.",
         "tooLarge": "{name} has too many pixels. Use a smaller version.",
-        "generic": "Could not complete it. Please try again."
-      }
+        "generic": "Could not complete it. Please try again.",
+        "tooFewPhotos": "A published listing needs at least 5 visible photos. Add another one before deleting this one.",
+        "revisionInReview": "Your changes are in review. You can add photos once the team answers."
+      },
+      "liveRule": "New photos appear once the team approves them. You can delete or reorder at once, as long as at least {min} visible photos remain.",
+      "pendingReview": "Pending review"
     },
     "review": {
       "readyTitle": "Ready to send",
@@ -946,7 +970,6 @@
       "lockedInReview": "It cannot be edited while it is in review.",
       "published": "Clients can now see it and request bookings.",
       "paused": "Paused: it does not appear in Explore and gets no new requests. Bookings already under contract continue.",
-      "editSoon": "Soon you will be able to edit a published listing from here.",
       "pause": "Pause",
       "resume": "Resume",
       "saving": "Saving…",
@@ -957,6 +980,32 @@
         "ownershipRequired": "Check the ownership or authorization statement.",
         "generic": "Could not complete it. Please try again."
       }
+    },
+    "changes": {
+      "rule": "This listing is published. Price, hours, rules, included items, Instant Booking and the other details are saved at once. The title, description, area and address (or a service's areas) and new photos wait for the team's review; meanwhile the approved version stays visible.",
+      "savedLive": "Saved and published.",
+      "savedPending": "Saved. What goes through review is pending: send it when it is ready.",
+      "pendingTitle": "Pending changes",
+      "inReviewTitle": "Changes in review",
+      "pendingBody": "Clients keep seeing the approved version until the team approves these changes.",
+      "inReview": "Sent on {date}. We will let you know in the bell and by email.",
+      "rejected": "The team did not approve these changes: {reason}",
+      "groups": {
+        "texts": "Title or description",
+        "location": "Location or areas"
+      },
+      "newPhotos": "{count, plural, one {# new photo} other {# new photos}}",
+      "submit": "Send changes to review",
+      "discard": "Discard changes",
+      "errors": {
+        "notFound": "This listing does not exist.",
+        "wrongStatus": "The changes can no longer be sent. Reload the page.",
+        "nothingToReview": "There are no changes to review.",
+        "incomplete": "The changes are missing the title, description or location.",
+        "revisionInReview": "Your changes are in review. You can modify them once the team answers.",
+        "generic": "Could not complete it. Please try again."
+      },
+      "save": "Save changes"
     }
   }
 }

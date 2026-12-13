@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { getLocale } from 'next-intl/server';
 import { requireOnboardedUser } from '@/lib/server/onboarding';
 import { setListingPaused, submitListing } from '@/lib/server/listing-review';
+import { discardRevision, submitRevision } from '@/lib/server/listing-revisions';
 
 // Host side of the review (N3, part 4a). Errors are keys of messages → HostListings.review.errors.
 export type ReviewActionResult = { ok: true } | { ok: false; error: string };
@@ -45,6 +46,25 @@ export async function togglePause(_prev: ReviewActionResult | null, formData: Fo
     if (!result.ok) return { ok: false, error: result.error };
   } catch {
     console.error('[listings] could not change pause');
+    return { ok: false, error: 'generic' };
+  }
+  await refresh(parsed.data.id);
+  return { ok: true };
+}
+
+const Revision = z.object({ id: z.uuid(), action: z.enum(['submit', 'discard']) });
+
+/** Send or discard the pending changes of a published listing (N3 4b). */
+export async function changeRevision(_prev: ReviewActionResult | null, formData: FormData): Promise<ReviewActionResult> {
+  const viewer = await requireOnboardedUser();
+  const parsed = Revision.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { ok: false, error: 'generic' };
+  try {
+    const run = parsed.data.action === 'submit' ? submitRevision : discardRevision;
+    const result = await run(viewer, parsed.data.id);
+    if (!result.ok) return { ok: false, error: result.error };
+  } catch {
+    console.error('[listings] could not change the pending revision');
     return { ok: false, error: 'generic' };
   }
   await refresh(parsed.data.id);

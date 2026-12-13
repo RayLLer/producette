@@ -483,6 +483,86 @@ export const listingZones = pgTable("listing_zones", {
 	check("listing_zones_sort_order_check", sql`(sort_order >= 0) AND (sort_order <= 9999)`),
 ]);
 
+export const listingRevisions = pgTable("listing_revisions", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	listingId: uuid("listing_id").notNull(),
+	status: text().default('draft').notNull(),
+	primaryLocale: text("primary_locale").notNull(),
+	titleEs: text("title_es"),
+	titleEn: text("title_en"),
+	descriptionEs: text("description_es"),
+	descriptionEn: text("description_en"),
+	zoneKey: text("zone_key"),
+	address: text(),
+	lat: doublePrecision(),
+	lng: doublePrecision(),
+	approxLat: doublePrecision("approx_lat"),
+	approxLng: doublePrecision("approx_lng"),
+	coversAllMiami: boolean("covers_all_miami").default(false).notNull(),
+	serviceZones: text("service_zones").array().default([""]).notNull(),
+	rejectionReason: text("rejection_reason"),
+	submittedAt: timestamp("submitted_at", { withTimezone: true, mode: 'string' }),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("listing_revisions_listing_id_idx").using("btree", table.listingId.asc().nullsLast().op("uuid_ops")),
+	uniqueIndex("listing_revisions_open_idx").using("btree", table.listingId.asc().nullsLast().op("uuid_ops")).where(sql`(status = ANY (ARRAY['draft'::text, 'in_review'::text]))`),
+	index("listing_revisions_status_idx").using("btree", table.status.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.listingId],
+			foreignColumns: [listings.id],
+			name: "listing_revisions_listing_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.zoneKey],
+			foreignColumns: [listingZones.key],
+			name: "listing_revisions_zone_key_fkey"
+		}).onDelete("restrict"),
+	pgPolicy("listing_revisions: solo su Host", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(EXISTS ( SELECT 1
+   FROM listings l
+  WHERE ((l.id = listing_revisions.listing_id) AND (l.host_user_id = ( SELECT auth.uid() AS uid)))))` }),
+	check("listing_revisions_address_check", sql`(address IS NULL) OR ((length(TRIM(BOTH FROM address)) >= 5) AND (length(TRIM(BOTH FROM address)) <= 300))`),
+	check("listing_revisions_approx_lat_check", sql`(approx_lat >= ('-90'::integer)::double precision) AND (approx_lat <= (90)::double precision)`),
+	check("listing_revisions_approx_lng_check", sql`(approx_lng >= ('-180'::integer)::double precision) AND (approx_lng <= (180)::double precision)`),
+	check("listing_revisions_check", sql`((primary_locale = 'es'::text) AND (title_es IS NOT NULL)) OR ((primary_locale = 'en'::text) AND (title_en IS NOT NULL))`),
+	check("listing_revisions_check1", sql`(lat IS NULL) = (lng IS NULL)`),
+	check("listing_revisions_check2", sql`(approx_lat IS NULL) = (approx_lng IS NULL)`),
+	check("listing_revisions_description_en_check", sql`length(description_en) <= 4000`),
+	check("listing_revisions_description_es_check", sql`length(description_es) <= 4000`),
+	check("listing_revisions_lat_check", sql`(lat >= ('-90'::integer)::double precision) AND (lat <= (90)::double precision)`),
+	check("listing_revisions_lng_check", sql`(lng >= ('-180'::integer)::double precision) AND (lng <= (180)::double precision)`),
+	check("listing_revisions_primary_locale_check", sql`primary_locale = ANY (ARRAY['es'::text, 'en'::text])`),
+	check("listing_revisions_status_check", sql`status = ANY (ARRAY['draft'::text, 'in_review'::text, 'approved'::text, 'discarded'::text])`),
+	check("listing_revisions_title_en_check", sql`length(title_en) <= 80`),
+	check("listing_revisions_title_es_check", sql`length(title_es) <= 80`),
+]);
+
+export const listingPhotos = pgTable("listing_photos", {
+	id: uuid().primaryKey().notNull(),
+	listingId: uuid("listing_id").notNull(),
+	position: integer().notNull(),
+	width: integer().notNull(),
+	height: integer().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	approved: boolean().default(true).notNull(),
+}, (table) => [
+	index("listing_photos_listing_id_idx").using("btree", table.listingId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.listingId],
+			foreignColumns: [listings.id],
+			name: "listing_photos_listing_id_fkey"
+		}).onDelete("restrict"),
+	unique("listing_photos_position_key").on(table.listingId, table.position),
+	pgPolicy("listing_photos: aprobadas de publicadas", { as: "permissive", for: "select", to: ["anon", "authenticated"], using: sql`(approved AND (EXISTS ( SELECT 1
+   FROM listings l
+  WHERE ((l.id = listing_photos.listing_id) AND (l.status = 'published'::text)))))` }),
+	pgPolicy("listing_photos: su Host ve todas", { as: "permissive", for: "select", to: ["authenticated"] }),
+	check("listing_photos_height_check", sql`height > 0`),
+	check("listing_photos_position_check", sql`("position" >= 0) AND ("position" <= 99)`),
+	check("listing_photos_width_check", sql`width > 0`),
+]);
+
 export const listingLocations = pgTable("listing_locations", {
 	listingId: uuid("listing_id").primaryKey().notNull(),
 	address: text().notNull(),
@@ -502,29 +582,6 @@ export const listingLocations = pgTable("listing_locations", {
 	check("listing_locations_address_check", sql`(length(TRIM(BOTH FROM address)) >= 5) AND (length(TRIM(BOTH FROM address)) <= 300)`),
 	check("listing_locations_lat_check", sql`(lat >= ('-90'::integer)::double precision) AND (lat <= (90)::double precision)`),
 	check("listing_locations_lng_check", sql`(lng >= ('-180'::integer)::double precision) AND (lng <= (180)::double precision)`),
-]);
-
-export const listingPhotos = pgTable("listing_photos", {
-	id: uuid().primaryKey().notNull(),
-	listingId: uuid("listing_id").notNull(),
-	position: integer().notNull(),
-	width: integer().notNull(),
-	height: integer().notNull(),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-}, (table) => [
-	index("listing_photos_listing_id_idx").using("btree", table.listingId.asc().nullsLast().op("uuid_ops")),
-	foreignKey({
-			columns: [table.listingId],
-			foreignColumns: [listings.id],
-			name: "listing_photos_listing_id_fkey"
-		}).onDelete("restrict"),
-	unique("listing_photos_position_key").on(table.listingId, table.position),
-	pgPolicy("listing_photos: de publicadas o propias", { as: "permissive", for: "select", to: ["anon", "authenticated"], using: sql`(EXISTS ( SELECT 1
-   FROM listings l
-  WHERE ((l.id = listing_photos.listing_id) AND ((l.status = 'published'::text) OR (l.host_user_id = ( SELECT auth.uid() AS uid))))))` }),
-	check("listing_photos_height_check", sql`height > 0`),
-	check("listing_photos_position_check", sql`("position" >= 0) AND ("position" <= 99)`),
-	check("listing_photos_width_check", sql`width > 0`),
 ]);
 
 export const listingServiceZones = pgTable("listing_service_zones", {

@@ -1,6 +1,6 @@
 # Publicaciones (listings)
 
-N3 en cuatro partes: (1) catálogo y panel, (2) publicaciones y formulario del Host, (3) fotos, (4) envío a revisión, revisión del admin y número de fundador. Este documento cubre las partes 2, 3 y 4a (la edición de publicaciones publicadas es la 4b).
+N3 en cuatro partes: (1) catálogo y panel, (2) publicaciones y formulario del Host, (3) fotos, (4) envío a revisión, revisión del admin y número de fundador. Este documento cubre las partes 2, 3, 4a y 4b.
 
 | Pieza | Dónde |
 | --- | --- |
@@ -119,8 +119,27 @@ Las locaciones firman en ese paso la **declaración de propiedad o autorización
 
 **Pausada**: no aparece en Explorar ni recibe solicitudes nuevas (N5 y N6). Las reservas ya contratadas siguen. Reanudar no pasa por revisión (decisión del 13 de diciembre).
 
-**Editar una publicada** (parte 4b, decisión del 13 de diciembre):
-- precio, horas, reglas, incluidos y Reserva Inmediata se guardan al momento;
-- título, descripción, fotos, tipo o ubicación vuelven a revisión, y mientras tanto sigue visible la versión aprobada.
+## Editar una publicada (parte 4b)
 
-Hasta la parte 4b, una publicación publicada no se edita.
+Decisiones del 13 de diciembre (alcance, sección 5). Reglas en `lib/domain/listing-revisions.ts`, servidor en `lib/server/listing-revisions.ts`.
+
+| Se aplica al momento | Espera la revisión del panel |
+| --- | --- |
+| Precio, mínimo de horas, día, hora extra, limpieza | Título y descripción (y el idioma principal) |
+| Reglas, incluidos y otros incluidos | Zona y dirección exacta de una locación |
+| Reserva Inmediata, permisos de rodaje, COI | Zonas de un servicio o Todo Miami |
+| Capacidad, estacionamiento, acceso de carga | Fotos nuevas |
+| Eliminar y reordenar fotos (si quedan al menos 5 visibles) | |
+
+- **Cambio pendiente** (`listing_revisions`, uno abierto por publicación): guarda los campos que esperan revisión. Mientras tanto, el público ve la versión aprobada.
+  - La dirección nueva vive ahí y **solo la lee su Host** (RLS).
+  - El centro aproximado nuevo se calcula una vez, al mover el punto, y pasa a la publicación al aprobarse.
+- **Fotos nuevas** de una publicada se guardan con `approved = false`: no se ven en público hasta que se aprueba el cambio.
+  - Eliminar o reordenar se aplica al momento, pero una publicada nunca baja de 5 fotos visibles.
+- **Estados del cambio**:
+  - **en preparación** → **en revisión** ("Enviar cambios a revisión") → **aprobado**, que lo aplica a la publicación;
+  - si el panel lo **rechaza**, vuelve a "en preparación" con el motivo y sin perder nada;
+  - el Host puede **descartarlo**, y entonces se borran las fotos nuevas.
+- **Mientras está en revisión**, esos campos no cambian. Si el formulario intenta cambiarlos, no se guarda nada y se explica por qué. Los campos que se aplican al momento sí se pueden guardar, si los otros quedan como se enviaron.
+- **Volver a los valores aprobados**, sin fotos nuevas, cierra el cambio pendiente solo.
+- **Panel**: la cola de `/admin/review` tiene dos listas, publicaciones nuevas y cambios. Cada cambio se ve en `/admin/review/changes/<id>` como "Ahora" frente a "Cambio propuesto", con las fotos nuevas. Se aprueba o rechaza con motivo (`audit_log`: `listing.changes.approve` o `listing.changes.reject`). El Host recibe el aviso en la campana y por email.

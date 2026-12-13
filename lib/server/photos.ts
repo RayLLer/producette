@@ -16,6 +16,8 @@ import {
   uploadPath,
 } from '@/lib/domain/photos';
 import type { ListingStatus } from '@/lib/domain/listings';
+import { canRemovePhoto, editsLive } from '@/lib/domain/listing-revisions';
+import { ensureRevisionForPhotos } from '@/lib/server/listing-revisions';
 
 // Listing photos (N3, part 3; docs/publicaciones.md → Fotos). Flow:
 // 1. createPhotoUpload: the server checks the listing and issues a signed upload URL to the
@@ -30,13 +32,23 @@ const PUBLIC = 'listing-photos';
 const EDITABLE: readonly ListingStatus[] = ['draft', 'rejected'];
 const YEAR_SECONDS = String(60 * 60 * 24 * 365);
 
-export type PhotoError = 'notFound' | 'notEditable' | 'tooMany' | 'typeInvalid' | 'uploadFailed' | ImageRejectReason;
+export type PhotoError =
+  | 'notFound'
+  | 'notEditable'
+  | 'tooMany'
+  | 'typeInvalid'
+  | 'uploadFailed'
+  | 'tooFewPhotos'
+  | 'revisionInReview'
+  | ImageRejectReason;
 
 export interface ListingPhoto {
   id: string;
   position: number;
   width: number;
   height: number;
+  /** False: a new photo of a published listing, waiting for review (not shown to the public). */
+  approved: boolean;
   /** Public URLs by width (400, 800, 1600). */
   src: Record<(typeof PHOTO_WIDTHS)[number], string>;
 }
@@ -50,7 +62,13 @@ function urlsFor(listingId: string, photoId: string): ListingPhoto['src'] {
 /** Photos of a listing in order (the first one is the cover). The caller authorizes. */
 export async function listListingPhotos(listingId: string): Promise<ListingPhoto[]> {
   const rows = await db
-    .select({ id: listingPhotos.id, position: listingPhotos.position, width: listingPhotos.width, height: listingPhotos.height })
+    .select({
+      id: listingPhotos.id,
+      position: listingPhotos.position,
+      width: listingPhotos.width,
+      height: listingPhotos.height,
+      approved: listingPhotos.approved,
+    })
     .from(listingPhotos)
     .where(eq(listingPhotos.listingId, listingId))
     .orderBy(asc(listingPhotos.position));
@@ -64,8 +82,13 @@ async function ownEditableListing(viewer: Viewer, listingId: string): Promise<Ph
     .from(listings)
     .where(eq(listings.id, listingId));
   if (!row || row.host !== viewer.id) return 'notFound';
-  if (!EDITABLE.includes(row.status as ListingStatus)) return 'notEditable';
+  if (!EDITABLE.includes(row.status as ListingStatus) && !editsLive(row.status as ListingStatus)) return 'notEditable';
   return null;
+}
+
+async function isLive(listingId: string): Promise<boolean> {
+  const [row] = await db.select({ status: listings.status }).from(listings).where(eq(listings.id, listingId));
+  return Boolean(row && editsLive(row.status as ListingStatus));
 }
 
 async function photoCount(listingId: string): Promise<number> {
@@ -128,26 +151,40 @@ export async function processUploadedPhoto(
     }
 
     // Position and the limit are decided with the listing row locked (concurrent uploads).
+    // A new photo of a published listing waits for review in its open revision (N3 4b).
+    const live = await isLive(listingId);
     const saved = await db.transaction(async (tx) => {
       await tx.select({ id: listings.id }).from(listings).where(eq(listings.id, listingId)).for('update');
       const [{ n } = { n: 0 }] = await tx.select({ n: count() }).from(listingPhotos).where(eq(listingPhotos.listingId, listingId));
-      if (n >= MAX_PHOTOS) return null;
+      if (n >= MAX_PHOTOS) return 'tooMany' as const;
+      if (live) {
+        const revision = await ensureRevisionForPhotos(tx, listingId);
+        if (!revision.ok) return 'revisionInReview' as const;
+      }
       await tx.insert(listingPhotos).values({
         id: photoId,
         listingId,
         position: n,
         width: processed.width,
         height: processed.height,
+        approved: !live,
       });
       return n;
     });
-    if (saved === null) {
+    if (typeof saved === 'string') {
       await storage.from(PUBLIC).remove(published);
-      return { ok: false, error: 'tooMany' };
+      return { ok: false, error: saved };
     }
     return {
       ok: true,
-      photo: { id: photoId, position: saved, width: processed.width, height: processed.height, src: urlsFor(listingId, photoId) },
+      photo: {
+        id: photoId,
+        position: saved,
+        width: processed.width,
+        height: processed.height,
+        approved: !live,
+        src: urlsFor(listingId, photoId),
+      },
     };
   } finally {
     await storage.from(UPLOADS).remove([path]);
@@ -162,19 +199,32 @@ export async function deleteListingPhoto(
 ): Promise<{ ok: true } | { ok: false; error: PhotoError }> {
   const denied = await ownEditableListing(viewer, listingId);
   if (denied) return { ok: false, error: denied };
+  const live = await isLive(listingId);
   const removed = await db.transaction(async (tx) => {
+    // A live listing never drops below MIN_PHOTOS visible photos (decision of 2026-12-13).
+    const [target] = await tx
+      .select({ approved: listingPhotos.approved })
+      .from(listingPhotos)
+      .where(sql`${listingPhotos.id} = ${photoId} and ${listingPhotos.listingId} = ${listingId}`)
+      .for('update');
+    if (!target) return 'notFound' as const;
+    const [{ n: approvedCount } = { n: 0 }] = await tx
+      .select({ n: count() })
+      .from(listingPhotos)
+      .where(sql`${listingPhotos.listingId} = ${listingId} and ${listingPhotos.approved}`);
+    if (!canRemovePhoto({ live, approvedPhotos: approvedCount, removingApproved: target.approved })) return 'tooFewPhotos' as const;
     const [row] = await tx
       .delete(listingPhotos)
       .where(sql`${listingPhotos.id} = ${photoId} and ${listingPhotos.listingId} = ${listingId}`)
       .returning({ position: listingPhotos.position });
-    if (!row) return false;
+    if (!row) return 'notFound' as const;
     await tx
       .update(listingPhotos)
       .set({ position: sql`${listingPhotos.position} - 1` })
       .where(sql`${listingPhotos.listingId} = ${listingId} and ${listingPhotos.position} > ${row.position}`);
-    return true;
+    return 'ok' as const;
   });
-  if (!removed) return { ok: false, error: 'notFound' };
+  if (removed !== 'ok') return { ok: false, error: removed };
   await supabaseAdmin()
     .storage.from(PUBLIC)
     .remove(PHOTO_WIDTHS.map((w) => photoVariantPath(listingId, photoId, w)));

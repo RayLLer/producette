@@ -15,6 +15,8 @@ import type { Viewer } from '@/lib/server/auth';
 import { getHostState } from '@/lib/server/host';
 import { approximateAreaCenter, type LatLng } from '@/lib/domain/approximate-area';
 import { isInMiamiArea, type ListingDraft, type ListingStatus } from '@/lib/domain/listings';
+import { editsLive } from '@/lib/domain/listing-revisions';
+import { saveLiveEdits, type RevisionError } from '@/lib/server/listing-revisions';
 import type { ListingKind } from '@/lib/domain/catalog';
 
 /** Statuses the Host can edit in this stage (review and publishing arrive in N3, part 4). */
@@ -183,7 +185,15 @@ export async function getListingFormCatalog() {
   return { types, features, zones };
 }
 
-export type ListingWriteError = 'notHost' | 'typeInvalid' | 'notFound' | 'notEditable' | 'zoneInvalid' | 'featureInvalid' | 'locationInvalid';
+export type ListingWriteError =
+  | 'notHost'
+  | 'typeInvalid'
+  | 'notFound'
+  | 'notEditable'
+  | 'zoneInvalid'
+  | 'featureInvalid'
+  | 'locationInvalid'
+  | RevisionError;
 
 /** New draft: kind, type, primary language and title. The rest is filled in the edit form. */
 export async function createListingDraft(
@@ -221,7 +231,8 @@ export interface ListingDetailsInput {
 }
 
 /**
- * Saves the edit form of a draft (or a rejected listing) of the viewer, in one transaction.
+ * Saves the edit form of a listing of the viewer, in one transaction. Drafts and rejected
+ * listings are saved whole; published or paused ones follow the rule of saveLiveEdits.
  * Checks ownership and status on the row itself, that every zone and feature is active and fits
  * the kind, and that the pin is in the Miami area. The approximate center is computed only when
  * the exact pin changes (docs/mapa.md), with a secure random source.
@@ -231,15 +242,12 @@ export async function saveListingDraft(
   id: string,
   draft: ListingDraft,
   details: ListingDetailsInput,
-): Promise<{ ok: true } | { ok: false; error: ListingWriteError }> {
+): Promise<{ ok: true; pendingReview?: boolean } | { ok: false; error: ListingWriteError }> {
   return db.transaction(async (tx) => {
-    const [row] = await tx
-      .select({ kind: listings.kind, status: listings.status, hostUserId: listings.hostUserId })
-      .from(listings)
-      .where(eq(listings.id, id))
-      .for('update');
+    const [row] = await tx.select().from(listings).where(eq(listings.id, id)).for('update');
     if (!row || row.hostUserId !== viewer.id) return { ok: false as const, error: 'notFound' as const };
-    if (!EDITABLE.includes(row.status as ListingStatus)) return { ok: false as const, error: 'notEditable' as const };
+    const live = editsLive(row.status as ListingStatus);
+    if (!live && !EDITABLE.includes(row.status as ListingStatus)) return { ok: false as const, error: 'notEditable' as const };
     const kind = row.kind as ListingKind;
 
     // Zones and features must exist, be active and fit the kind.
@@ -264,6 +272,9 @@ export async function saveListingDraft(
     if (kind === 'location' && details.location && !isInMiamiArea(details.location)) {
       return { ok: false as const, error: 'locationInvalid' as const };
     }
+
+    // Published or paused: minor fields now, reviewed fields to the open revision (N3 4b).
+    if (live) return saveLiveEdits(tx, row, draft, details);
 
     const locationFields =
       kind === 'location'

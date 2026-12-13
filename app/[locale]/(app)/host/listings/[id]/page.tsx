@@ -3,13 +3,15 @@ import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { requireOnboardedUser } from '@/lib/server/onboarding';
-import { getListingFormCatalog, getMyListing } from '@/lib/server/listings';
+import { getListingFormCatalog, getMyListing, type MyListing } from '@/lib/server/listings';
 import { MIN_PHOTOS, missingForReview, needsOwnershipDeclaration, type MissingItem } from '@/lib/domain/listings';
+import { editsLive } from '@/lib/domain/listing-revisions';
 import { hostReadiness } from '@/lib/server/listing-review';
+import { getRevisionView, type RevisionView } from '@/lib/server/listing-revisions';
 import { listListingPhotos } from '@/lib/server/photos';
 import { ListingForm } from './listing-form';
 import { PhotoManager } from './photo-manager';
-import { PauseToggle, SubmitForReview } from './review-controls';
+import { PauseToggle, RevisionControls, SubmitForReview } from './review-controls';
 
 // Items of "what is missing" that are fixed elsewhere: a link to where.
 const FIX_LINK: Partial<Record<MissingItem, string>> = { identity: '/account/verification', payouts: '/host' };
@@ -24,7 +26,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** The form of a published listing shows the pending values of the reviewed fields, if any. */
+function withRevision(listing: MyListing, revision: RevisionView | null): MyListing {
+  if (!revision) return listing;
+  const f = revision.fields;
+  return {
+    ...listing,
+    primaryLocale: f.primaryLocale,
+    texts: { ...listing.texts, titleEs: f.titleEs, titleEn: f.titleEn, descriptionEs: f.descriptionEs, descriptionEn: f.descriptionEn },
+    zoneKey: f.zoneKey,
+    coversAllMiami: f.coversAllMiami,
+    serviceZones: f.serviceZones,
+    location: f.address && f.lat !== null && f.lng !== null ? { address: f.address, lat: f.lat, lng: f.lng } : listing.location,
+  };
+}
+
 // Edit form of one of the Host's own listings. Someone else's id answers 404, like a missing one.
+// Drafts and rejected listings are edited whole; published and paused ones follow the rule of
+// N3 part 4b (minor changes at once, reviewed ones wait for the panel).
 export default async function EditListingPage({ params }: Props) {
   const { locale, id } = await params;
   setRequestLocale(locale);
@@ -37,7 +56,13 @@ export default async function EditListingPage({ params }: Props) {
   ]);
   if (!listing) notFound();
   // The listing is the viewer's (checked above).
-  const [photos, readiness, format] = await Promise.all([listListingPhotos(listing.id), hostReadiness(viewer.id), getFormatter()]);
+  const live = editsLive(listing.status);
+  const [photos, readiness, format, revision] = await Promise.all([
+    listListingPhotos(listing.id),
+    hostReadiness(viewer.id),
+    getFormatter(),
+    live ? getRevisionView(listing.id) : Promise.resolve(null),
+  ]);
 
   const name = (x: { nameEs: string; nameEn: string }) => (locale === 'en' ? x.nameEn : x.nameEs);
   const type = catalog.types.find((x) => x.key === listing.typeKey);
@@ -65,6 +90,7 @@ export default async function EditListingPage({ params }: Props) {
   });
   const editable = listing.status === 'draft' || listing.status === 'rejected';
   const title = (listing.primaryLocale === 'en' ? listing.texts.titleEn : listing.texts.titleEs) ?? '';
+  const hasPending = Boolean(revision && (revision.changed.length > 0 || revision.newPhotos > 0));
 
   return (
     <div className="grid gap-6">
@@ -86,16 +112,21 @@ export default async function EditListingPage({ params }: Props) {
 
       <div className="grid gap-6 desktop:grid-cols-[1fr_300px] desktop:items-start">
         <div className="min-w-0">
-          {editable ? (
+          {editable || live ? (
             <div className="grid gap-6">
-              <PhotoManager listingId={listing.id} title={title} initial={photos} minPhotos={MIN_PHOTOS} />
-              {/* Once it can be sent, "Enviar a revisión" is the one coral button. */}
-              <ListingForm listing={listing} features={features} zones={zones} saveSecondary={missing.length === 0} />
+              {live && <p className="rounded-lg border bg-card p-4 text-sm">{t('changes.rule')}</p>}
+              <PhotoManager listingId={listing.id} title={title} initial={photos} minPhotos={MIN_PHOTOS} live={live} />
+              {/* Once it can be sent, "Enviar a revisión" / "Enviar cambios" is the one coral button. */}
+              <ListingForm
+                listing={withRevision(listing, revision)}
+                features={features}
+                zones={zones}
+                saveSecondary={editable ? missing.length === 0 : hasPending && revision?.status === 'draft'}
+                live={live}
+              />
             </div>
           ) : (
-            <p className="rounded-lg border bg-card p-5 text-sm">
-              {listing.status === 'in_review' ? t('review.lockedInReview') : t('review.editSoon')}
-            </p>
+            <p className="rounded-lg border bg-card p-5 text-sm">{t('review.lockedInReview')}</p>
           )}
         </div>
         <aside aria-labelledby="status-title" className="grid gap-3 rounded-lg border bg-card p-5 desktop:sticky desktop:top-4">
@@ -136,10 +167,39 @@ export default async function EditListingPage({ params }: Props) {
               )}
               {listing.status === 'published' && <p className="text-sm">{t('review.published')}</p>}
               {listing.status === 'paused' && <p className="text-sm">{t('review.paused')}</p>}
-              {(listing.status === 'published' || listing.status === 'paused') && (
-                <PauseToggle listingId={listing.id} paused={listing.status === 'paused'} />
-              )}
+              {live && <PauseToggle listingId={listing.id} paused={listing.status === 'paused'} />}
             </>
+          )}
+
+          {live && revision && hasPending && (
+            <section aria-labelledby="changes-title" className="grid gap-2 border-t pt-3">
+              <h3 id="changes-title" className="font-semibold">
+                {revision.status === 'in_review' ? t('changes.inReviewTitle') : t('changes.pendingTitle')}
+              </h3>
+              <ul className="grid list-disc gap-1 pl-5 text-sm">
+                {revision.changed.map((g) => (
+                  <li key={g}>{t(`changes.groups.${g}`)}</li>
+                ))}
+                {revision.newPhotos > 0 && <li>{t('changes.newPhotos', { count: revision.newPhotos })}</li>}
+              </ul>
+              {revision.rejectionReason && revision.status === 'draft' && (
+                <p role="alert" className="text-sm text-destructive">
+                  {t('changes.rejected', { reason: revision.rejectionReason })}
+                </p>
+              )}
+              {revision.status === 'in_review' ? (
+                <p className="text-sm">
+                  {revision.submittedAt
+                    ? t('changes.inReview', { date: format.dateTime(new Date(revision.submittedAt), { dateStyle: 'medium' }) })
+                    : t('review.inReviewNoDate')}
+                </p>
+              ) : (
+                <>
+                  <p className="text-sm text-muted-foreground">{t('changes.pendingBody')}</p>
+                  <RevisionControls listingId={listing.id} canSubmit />
+                </>
+              )}
+            </section>
           )}
         </aside>
       </div>

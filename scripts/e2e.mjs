@@ -61,6 +61,8 @@ const RULES = [
   [/^(app\/admin\/|lib\/server\/catalog\.ts|lib\/domain\/catalog\.ts)/, ['admin']],
   [/^(app\/admin\/review\/|lib\/server\/listing-review\.ts|app\/\[locale\]\/\(app\)\/host\/listings\/\[id\]\/review-)/, ['review']],
   [/^lib\/domain\/listings\.ts$/, ['review']],
+  [/^(lib\/server\/listing-revisions\.ts|lib\/domain\/listing-revisions\.ts|app\/admin\/review\/changes\/)/, ['edit-published', 'review']],
+  [/^app\/\[locale\]\/\(app\)\/host\/listings\/\[id\]\//, ['edit-published']],
   [/^(components\/map\/approximate|app\/\[locale\]\/\(dev\)\/)/, ['map']],
   [/^app\/api\/internal\//, ['internal-endpoints']],
 ];
