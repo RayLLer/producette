@@ -1,9 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { Client } from 'pg';
+import sharp from 'sharp';
+import { createClient } from '@supabase/supabase-js';
 import { authFile, hasSeed, seedEmail } from './support';
 
 // "Mis publicaciones" and the listing form (N3, part 2) with host1's saved session. The
-// listings it creates are titled "E2E …" and removed at the end. Layout: responsive.test.ts.
+// listings it creates are titled "E2E …" and removed at the end, with their photos.
+// Layout: responsive.test.ts.
 const PREFIX = 'E2E';
 
 async function createDraft(page: Page, kind: 'Una locación' | 'Un servicio', type: string, title: string) {
@@ -45,10 +48,18 @@ test.describe('Mis publicaciones', () => {
       [`${PREFIX} %`, seedEmail('host1')],
     );
     const ids = rows.map((r) => r.id);
-    for (const table of ['listing_locations', 'listing_service_zones', 'listing_feature_links']) {
+    for (const table of ['listing_locations', 'listing_service_zones', 'listing_feature_links', 'listing_photos']) {
       await pg.query(`delete from public.${table} where listing_id = any($1)`, [ids]);
     }
     await pg.query('delete from public.listings where id = any($1)', [ids]);
+    // Published photo variants (the originals are deleted when processed).
+    const storage = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
+      auth: { persistSession: false },
+    }).storage.from('listing-photos');
+    for (const id of ids) {
+      const { data } = await storage.list(id);
+      if (data?.length) await storage.remove(data.map((o) => `${id}/${o.name}`));
+    }
     await pg.end();
   });
 
@@ -112,5 +123,44 @@ test.describe('Mis publicaciones', () => {
 
     await page.goto('/es/host/listings?tab=service');
     await expect(page.getByRole('listitem').filter({ hasText: title })).toBeVisible();
+  });
+
+  test('fotos: subir, portada, reordenar y eliminar', async ({ page }) => {
+    test.setTimeout(120_000); // upload to Storage + sharp, twice
+    const title = `${PREFIX} Fotos ${Date.now()}`;
+    await createDraft(page, 'Un servicio', 'Catering', title);
+
+    // Two camera photos with GPS in their EXIF, made on the fly (no binary files in the repo).
+    const photo = (r: number) =>
+      sharp({ create: { width: 1200, height: 900, channels: 3, background: { r, g: 120, b: 80 } } })
+        .withExif({ IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '25/1 46/1 3054/100' } })
+        .jpeg()
+        .toBuffer();
+    await page.getByLabel('Añadir fotos').setInputFiles([
+      { name: 'uno.jpg', mimeType: 'image/jpeg', buffer: await photo(200) },
+      { name: 'dos.jpg', mimeType: 'image/jpeg', buffer: await photo(40) },
+    ]);
+    await expect(page.getByText('dos.jpg lista.')).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText('2 de 20')).toBeVisible();
+    const photos = page.getByRole('img', { name: new RegExp(`^${title}, foto`) });
+    await expect(photos).toHaveCount(2);
+    await expect(page.getByText('Portada', { exact: true })).toBeVisible();
+
+    // The published photo carries no EXIF (GPS included).
+    const src = await photos.first().getAttribute('src');
+    const published = Buffer.from(await (await page.request.get(src!)).body());
+    expect((await sharp(published).metadata()).exif).toBeUndefined();
+
+    // Move the second photo first, then delete one.
+    const secondSrc = await photos.nth(1).getAttribute('src');
+    await page.getByRole('button', { name: 'Mover la foto 2 antes' }).click();
+    await expect(photos.first()).toHaveAttribute('src', secondSrc!);
+    await page.getByRole('button', { name: 'Eliminar la foto 2' }).click();
+    await expect(photos).toHaveCount(1); // optimistic: the screen updates before the server answers
+    // The buttons are disabled while the action runs; enabled again = the server confirmed.
+    await expect(page.getByRole('button', { name: 'Eliminar la foto 1' })).toBeEnabled({ timeout: 30_000 });
+    await page.reload();
+    await expect(page.getByText('1 de 20')).toBeVisible();
+    await expect(page.getByRole('complementary').getByText('Al menos 5 fotos')).toBeVisible();
   });
 });

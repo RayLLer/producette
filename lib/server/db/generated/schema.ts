@@ -504,6 +504,29 @@ export const listingLocations = pgTable("listing_locations", {
 	check("listing_locations_lng_check", sql`(lng >= ('-180'::integer)::double precision) AND (lng <= (180)::double precision)`),
 ]);
 
+export const listingPhotos = pgTable("listing_photos", {
+	id: uuid().primaryKey().notNull(),
+	listingId: uuid("listing_id").notNull(),
+	position: integer().notNull(),
+	width: integer().notNull(),
+	height: integer().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("listing_photos_listing_id_idx").using("btree", table.listingId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.listingId],
+			foreignColumns: [listings.id],
+			name: "listing_photos_listing_id_fkey"
+		}).onDelete("restrict"),
+	unique("listing_photos_position_key").on(table.listingId, table.position),
+	pgPolicy("listing_photos: de publicadas o propias", { as: "permissive", for: "select", to: ["anon", "authenticated"], using: sql`(EXISTS ( SELECT 1
+   FROM listings l
+  WHERE ((l.id = listing_photos.listing_id) AND ((l.status = 'published'::text) OR (l.host_user_id = ( SELECT auth.uid() AS uid))))))` }),
+	check("listing_photos_height_check", sql`height > 0`),
+	check("listing_photos_position_check", sql`("position" >= 0) AND ("position" <= 99)`),
+	check("listing_photos_width_check", sql`width > 0`),
+]);
+
 export const listingServiceZones = pgTable("listing_service_zones", {
 	listingId: uuid("listing_id").notNull(),
 	zoneKey: text("zone_key").notNull(),

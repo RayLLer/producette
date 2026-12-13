@@ -1,6 +1,6 @@
 # Publicaciones (listings)
 
-N3 en cuatro partes: (1) catálogo y panel, (2) publicaciones y formulario del Host, (3) fotos, (4) envío a revisión, revisión del admin y número de fundador. Este documento cubre la parte 2.
+N3 en cuatro partes: (1) catálogo y panel, (2) publicaciones y formulario del Host, (3) fotos, (4) envío a revisión, revisión del admin y número de fundador. Este documento cubre las partes 2 y 3.
 
 | Pieza | Dónde |
 | --- | --- |
@@ -47,3 +47,38 @@ El navegador no escribe ninguna de estas tablas: crear y guardar pasan por las a
 - locaciones: capacidad, zona, dirección y punto, y la declaración de propiedad o autorización (se firma al enviar, en la parte 4);
 - servicios: zonas o Todo Miami;
 - al menos 5 fotos (parte 3).
+
+## Fotos (parte 3)
+
+| Pieza | Dónde |
+| --- | --- |
+| Reglas: rutas, tipos aceptados, tope, orden | `lib/domain/photos.ts` |
+| Procesado con sharp (con tests de privacidad) | `lib/server/image-processing.ts` |
+| Subida, procesado, orden y borrado | `lib/server/photos.ts` |
+| Acciones y componente del formulario | `app/[locale]/(app)/host/listings/[id]/photo-actions.ts` y `photo-manager.tsx` |
+| Tabla | `listing_photos` (una fila por foto ya procesada; `position` 0 es la portada) |
+| Limpieza de originales huérfanos | `lib/server/jobs/clean-photo-uploads.ts` (cada noche) |
+
+Flujo, una foto a la vez (los archivos nunca pasan por una Server Action, que tiene un límite de 1 MB):
+
+1. **Pedir la subida**: el servidor comprueba que la publicación es del Host y editable, el tipo declarado (JPEG, PNG, WebP o HEIC de hasta 25 MB) y el tope de 20 fotos. Devuelve una URL firmada para subir el original al bucket **privado** `photo-uploads`, en `<publicación>/<uuid>`. El navegador nunca elige la ruta.
+2. **Subir**: el navegador sube el original directo a Storage con esa URL.
+3. **Procesar**: el servidor descarga el original y lo procesa con sharp:
+   - aplica la orientación de la cámara;
+   - **quita todos los metadatos**: EXIF, GPS, modelo de cámara, ICC y XMP;
+   - genera tres anchos en WebP (400, 800 y 1600 px), sin agrandar fotos chicas.
+
+   Las variantes se publican en el bucket público `listing-photos` y se guarda la fila. El original **se borra siempre**, salga bien o mal.
+4. Las fotos se muestran con `srcset`: el navegador elige el ancho que necesita.
+
+Reglas:
+- **Mínimo 5 fotos para enviar a revisión** (decisión del 1 de diciembre) y **máximo 20** (decisión técnica, para acotar el almacenamiento).
+- **La primera es la portada.** El Host las reordena con "antes/después" y puede eliminarlas. Al eliminar, se borran la fila y las tres variantes, y el orden no deja huecos.
+- **Se rechazan**:
+  - lo que no es una imagen;
+  - las fotos cuyo lado más corto mide menos de 400 px;
+  - las de más de 50 megapíxeles.
+- **HEIC del iPhone**: el sharp instalado no lo lee, porque sus binarios solo traen AVIF. La foto se rechaza con un mensaje que pide compartirla como JPEG o cambiar la cámara a "Más compatible".
+- **Originales huérfanos**: un original que nadie procesó (por ejemplo, porque se cerró el navegador a mitad de la subida) puede traer GPS. Cada noche, el job `clean-photo-uploads` borra los que tienen más de 24 horas.
+
+Quién lee `listing_photos`: las fotos de una publicación publicada, cualquiera; las de un borrador, solo su Host. El navegador no escribe la tabla ni los buckets.
