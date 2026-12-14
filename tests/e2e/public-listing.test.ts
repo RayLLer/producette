@@ -1,0 +1,102 @@
+import { expect, test } from '@playwright/test';
+import { Client } from 'pg';
+import { hasSeed, scrollsSideways, seedEmail } from './support';
+
+// Public listing page (N5, part 2a), without a session. The listing of fundador1 (open every day
+// 09:00–17:00) is built in the database; fundador1 gets a verified identity for the run and it is
+// restored at the end. Only this spec changes fundador1's identity (review.test.ts uses host1).
+const TITLE = `E2E Ficha ${Date.now()}`;
+const ADDRESS = '987 Hidden E2E Street, Miami';
+let listingId = '';
+let draftId = '';
+let hostId = '';
+let savedVerifiedAt: string | null = null;
+// A date a week ahead, in Miami, so its hours are never in the past.
+const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(Date.now() + 7 * 86_400_000));
+
+async function pg() {
+  const c = new Client({ connectionString: process.env.DATABASE_URL });
+  await c.connect();
+  return c;
+}
+
+test.beforeAll(async () => {
+  if (!hasSeed || !process.env.DATABASE_URL) return;
+  const c = await pg();
+  hostId = (await c.query('select id from auth.users where email = $1', [seedEmail('fundador1')])).rows[0].id;
+  savedVerifiedAt = (await c.query('select identity_verified_at from public.accounts where id = $1', [hostId])).rows[0].identity_verified_at;
+  await c.query('update public.accounts set identity_verified_at = coalesce(identity_verified_at, now()) where id = $1', [hostId]);
+  const insert = `insert into public.listings (host_user_id, kind, type_key, status, primary_locale, title_es, description_es, rules_es,
+      hourly_price_cents, min_hours, zone_key, approx_lat, approx_lng, published_at)
+    values ($1, 'location', 'loft-o-estudio', $2, 'es', $3, 'Loft luminoso para pruebas de punta a punta.', 'Sin fiestas.', 15000, 3,
+      'wynwood', 25.80, -80.20, now()) returning id`;
+  listingId = (await c.query(insert, [hostId, 'published', TITLE])).rows[0].id;
+  draftId = (await c.query(insert, [hostId, 'draft', `${TITLE} borrador`])).rows[0].id;
+  await c.query('insert into public.listing_locations (listing_id, address, lat, lng) values ($1, $2, 25.8005, -80.1994)', [listingId, ADDRESS]);
+  for (let weekday = 1; weekday <= 7; weekday++) {
+    await c.query('insert into public.listing_weekly_hours (listing_id, weekday, start_minute, duration_minutes) values ($1, $2, 540, 480)', [listingId, weekday]);
+  }
+  await c.end();
+});
+
+test.afterAll(async () => {
+  if (!hostId) return;
+  const c = await pg();
+  const ids = [listingId, draftId].filter(Boolean);
+  for (const table of ['listing_weekly_hours', 'listing_locations']) {
+    await c.query(`delete from public.${table} where listing_id = any($1)`, [ids]);
+  }
+  await c.query('delete from public.listings where id = any($1)', [ids]);
+  await c.query('update public.accounts set identity_verified_at = $1 where id = $2', [savedVerifiedAt, hostId]);
+  await c.end();
+});
+
+test.describe('ficha pública', () => {
+  test.skip(!hasSeed || !process.env.DATABASE_URL, 'sin usuarios del seed');
+
+  test('un visitante ve la ficha, las tarifas y el área aproximada, nunca la dirección', async ({ page }) => {
+    await page.goto(`/es/listings/${listingId}`);
+    await expect(page.locator('h1')).toHaveText(TITLE);
+    await expect(page.getByText('Identidad verificada')).toBeVisible();
+    await expect(page.getByRole('row', { name: /Por hora/ })).toContainText('$150 / hora');
+    await expect(page.getByRole('row', { name: /Por hora/ })).toContainText('mínimo 3 horas');
+    await expect(page.getByText(/de Pago Protegido/).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Reglas de la casa' })).toBeVisible();
+    await expect(page.getByText('Wynwood, Miami. La dirección exacta se muestra después del pago')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ver el área en el mapa' })).toBeVisible();
+    expect(await page.content()).not.toContain('Hidden E2E Street');
+  });
+
+  test('en inglés avisa que el texto solo está en español', async ({ page }) => {
+    await page.goto(`/en/listings/${listingId}`);
+    await expect(page.locator('h1')).toHaveText(TITLE);
+    await expect(page.getByText('Only available in Spanish')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Rates' })).toBeVisible();
+  });
+
+  test('el calendario muestra las horas libres del día elegido', async ({ page }) => {
+    await page.goto(`/es/listings/${listingId}?date=${day}`);
+    const aside = page.getByRole('complementary');
+    await expect(aside.locator('a[aria-current="date"]')).toHaveAccessibleName(/con horas libres/);
+    await expect(aside.getByRole('listitem')).toHaveCount(1); // 09:00 to 17:00
+    // Another free day: the URL and the selected day change.
+    const next = aside.getByRole('link', { name: /con horas libres/ }).filter({ hasNot: page.locator('[aria-current]') }).last();
+    await next.click();
+    await expect(page).toHaveURL(/\?date=\d{4}-\d{2}-\d{2}$/);
+    await expect(page).not.toHaveURL(new RegExp(`date=${day}$`));
+  });
+
+  test('un borrador no existe para el público', async ({ page }) => {
+    const response = await page.goto(`/es/listings/${draftId}`);
+    expect(response?.status()).toBe(404);
+  });
+
+  test('se ve bien en teléfono, tableta y escritorio', async ({ page }) => {
+    for (const width of [412, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/es/listings/${listingId}`);
+      await expect(page.locator('h1'), `@ ${width}`).toBeVisible();
+      expect(await scrollsSideways(page), `@ ${width} se desplaza de lado`).toBe(false);
+    }
+  });
+});

@@ -19,7 +19,7 @@ export const RANKING_BATCH_SIZE = 500;
 export const RANKING_MAX_BATCHES = 20;
 
 /**
- * The Host components. Reviews (N11), requests answered within 24 h (N7), completed bookings
+ * The Host components. Reviews (N11), requests answered within 24 h (N6), completed bookings
  * (N10), Host cancellations (N9) and no-shows (N10) do not exist yet: every Host starts with no
  * history. Each stage fills its component here (reading through the caller's connection), over
  * the windows in lib/domain/ranking.ts.

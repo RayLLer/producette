@@ -1,0 +1,213 @@
+import 'server-only';
+import { and, asc, eq, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
+import { db } from '@/lib/server/db';
+import {
+  accounts,
+  listingFeatureLinks,
+  listingFeatures,
+  listingPhotos,
+  listingServiceZones,
+  listingTypes,
+  listingWeeklyHours,
+  listingZones,
+  listings,
+  profiles,
+} from '@/lib/server/db/generated/schema';
+import { listingAvailability } from '@/lib/server/calendar';
+import { publicStorageUrl } from '@/lib/server/supabase-admin';
+import { initialsFor } from '@/lib/domain/account-display';
+import { PHOTO_WIDTHS, photoVariantPath } from '@/lib/domain/photos';
+import {
+  bookableRanges,
+  daysWithFreeTime,
+  listingTextLocale,
+  localizedText,
+  minBookingMinutes,
+  rangesStartingOn,
+  type Locale,
+} from '@/lib/domain/public-listing';
+import { monthGrid } from '@/lib/domain/calendar-view';
+import { addDays, calendarDateIn } from '@/lib/domain/time-zone';
+import type { Interval } from '@/lib/domain/availability';
+
+// Public data of listings (N5; docs/explorar.md → Ficha): no session, so this module only ever
+// returns what anyone may see. Never the exact address, never the Host's account data beyond
+// their public name and founder number, and only approved photos.
+
+/** A listing anyone may see: published, by a Host with verified identity and an active account. */
+export function publicListingCondition(): SQL {
+  return and(
+    eq(listings.status, 'published'),
+    isNotNull(accounts.identityVerifiedAt),
+    isNull(accounts.anonymizedAt),
+  )!;
+}
+
+export interface PublicPhoto {
+  id: string;
+  width: number;
+  height: number;
+  src: Record<(typeof PHOTO_WIDTHS)[number], string>;
+}
+
+export interface PublicListing {
+  id: string;
+  kind: 'location' | 'service';
+  typeKey: string;
+  typeName: string;
+  /** Language of the texts below; differs from the viewer's when the Host did not write it. */
+  textLocale: Locale;
+  title: string;
+  description: string;
+  rules: string | null;
+  extras: string | null;
+  parking: string | null;
+  loadingAccess: string | null;
+  hourlyPriceCents: number | null;
+  minHours: number | null;
+  dailyPriceCents: number | null;
+  overtimeHourlyCents: number | null;
+  cleaningFeeCents: number | null;
+  capacity: number | null;
+  hasFilmingPermits: boolean;
+  requiresCoi: boolean;
+  zoneName: string | null;
+  /** Center of the approximate area (never the exact point). */
+  approxCenter: { lat: number; lng: number } | null;
+  coversAllMiami: boolean;
+  serviceZones: string[];
+  amenities: string[];
+  equipment: string[];
+  photos: PublicPhoto[];
+  host: { name: string | null; initials: string; founderNumber: number | null };
+  hasWeeklyHours: boolean;
+  publishedAt: string | null;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function getPublicListing(id: string, viewerLocale: Locale): Promise<PublicListing | null> {
+  if (!UUID.test(id)) return null;
+  const [row] = await db
+    .select({
+      l: listings,
+      typeNameEs: listingTypes.nameEs,
+      typeNameEn: listingTypes.nameEn,
+      zoneNameEs: listingZones.nameEs,
+      zoneNameEn: listingZones.nameEn,
+      hostName: profiles.displayName,
+      founderNumber: profiles.founderNumber,
+      hasWeeklyHours: sql<boolean>`exists (select 1 from ${listingWeeklyHours} w where w.listing_id = "listings"."id")`,
+    })
+    .from(listings)
+    .innerJoin(accounts, eq(accounts.id, listings.hostUserId))
+    .innerJoin(listingTypes, eq(listingTypes.key, listings.typeKey))
+    .leftJoin(listingZones, eq(listingZones.key, listings.zoneKey))
+    .leftJoin(profiles, and(eq(profiles.userId, listings.hostUserId), eq(profiles.segment, 'host')))
+    .where(and(eq(listings.id, id), publicListingCondition()));
+  if (!row) return null;
+  const l = row.l;
+
+  const [photos, features, zones] = await Promise.all([
+    db
+      .select({ id: listingPhotos.id, width: listingPhotos.width, height: listingPhotos.height })
+      .from(listingPhotos)
+      .where(and(eq(listingPhotos.listingId, id), eq(listingPhotos.approved, true)))
+      .orderBy(asc(listingPhotos.position)),
+    db
+      .select({ group: listingFeatures.featureGroup, nameEs: listingFeatures.nameEs, nameEn: listingFeatures.nameEn })
+      .from(listingFeatureLinks)
+      .innerJoin(listingFeatures, eq(listingFeatures.key, listingFeatureLinks.featureKey))
+      .where(eq(listingFeatureLinks.listingId, id))
+      .orderBy(asc(listingFeatures.sortOrder)),
+    db
+      .select({ nameEs: listingZones.nameEs, nameEn: listingZones.nameEn })
+      .from(listingServiceZones)
+      .innerJoin(listingZones, eq(listingZones.key, listingServiceZones.zoneKey))
+      .where(eq(listingServiceZones.listingId, id))
+      .orderBy(asc(listingZones.sortOrder)),
+  ]);
+
+  // Catalog names (types, zones, features) are ours: always in the viewer's language.
+  const name = (es: string, en: string) => (viewerLocale === 'en' ? en : es);
+  const primaryLocale = l.primaryLocale as Locale;
+  const textLocale = listingTextLocale({ ...l, primaryLocale }, viewerLocale);
+  const text = (es: string | null, en: string | null) => localizedText(es, en, textLocale);
+
+  return {
+    id: l.id,
+    kind: l.kind as 'location' | 'service',
+    typeKey: l.typeKey,
+    typeName: name(row.typeNameEs, row.typeNameEn),
+    textLocale,
+    title: text(l.titleEs, l.titleEn) ?? '',
+    description: text(l.descriptionEs, l.descriptionEn) ?? '',
+    rules: text(l.rulesEs, l.rulesEn),
+    extras: text(l.extrasEs, l.extrasEn),
+    parking: text(l.parkingEs, l.parkingEn),
+    loadingAccess: text(l.loadingAccessEs, l.loadingAccessEn),
+    hourlyPriceCents: l.hourlyPriceCents,
+    minHours: l.minHours,
+    dailyPriceCents: l.dailyPriceCents,
+    overtimeHourlyCents: l.overtimeHourlyCents,
+    cleaningFeeCents: l.cleaningFeeCents,
+    capacity: l.capacity,
+    hasFilmingPermits: l.hasFilmingPermits,
+    requiresCoi: l.requiresCoi,
+    zoneName: row.zoneNameEs && row.zoneNameEn ? name(row.zoneNameEs, row.zoneNameEn) : null,
+    approxCenter: l.approxLat !== null && l.approxLng !== null ? { lat: l.approxLat, lng: l.approxLng } : null,
+    coversAllMiami: l.coversAllMiami,
+    serviceZones: zones.map((z) => name(z.nameEs, z.nameEn)),
+    amenities: features.filter((f) => f.group === 'amenity').map((f) => name(f.nameEs, f.nameEn)),
+    equipment: features.filter((f) => f.group === 'equipment').map((f) => name(f.nameEs, f.nameEn)),
+    photos: photos.map((p) => ({
+      ...p,
+      src: Object.fromEntries(
+        PHOTO_WIDTHS.map((w) => [w, publicStorageUrl('listing-photos', photoVariantPath(id, p.id, w))]),
+      ) as PublicPhoto['src'],
+    })),
+    host: { name: row.hostName, initials: initialsFor(row.hostName), founderNumber: row.founderNumber },
+    hasWeeklyHours: row.hasWeeklyHours,
+    publishedAt: l.publishedAt,
+  };
+}
+
+export interface PublicMonth {
+  /** 'YYYY-MM' of the selected date. */
+  month: string;
+  /** Monday-first grid: null for the blanks before day 1. */
+  cells: (string | null)[];
+  /** Days where a booking of the minimum length can start. */
+  freeDays: string[];
+  /** Ranges where a booking can start on the selected date. */
+  ranges: Interval[];
+}
+
+/** Free time of a public listing in the month of `date` (the caller checked it is public). */
+export async function getPublicMonth(listing: Pick<PublicListing, 'id' | 'minHours'>, date: string, now = new Date()): Promise<PublicMonth> {
+  const month = date.slice(0, 7);
+  const today = calendarDateIn(now);
+  const cells = monthGrid(month);
+  const days = cells.filter((d): d is string => d !== null);
+  const from = days[0]! < today ? today : days[0]!;
+  const last = days[days.length - 1]!;
+  const span = Math.round((Date.parse(addDays(last, 1)) - Date.parse(from)) / 86_400_000) + 1; // one more: nights past midnight
+  const minMinutes = minBookingMinutes(listing.minHours);
+  const ranges = from > last ? [] : bookableRanges(await listingAvailability(listing.id, from, span), minMinutes, now);
+  return {
+    month,
+    cells,
+    freeDays: [...daysWithFreeTime(days, ranges, minMinutes)],
+    ranges: rangesStartingOn(date, ranges, minMinutes),
+  };
+}
+
+/** Listings for the sitemap: public and with weekly hours (the ones Explore shows). */
+export async function listSitemapListings(): Promise<{ id: string; updatedAt: string }[]> {
+  return db
+    .select({ id: listings.id, updatedAt: listings.updatedAt })
+    .from(listings)
+    .innerJoin(accounts, eq(accounts.id, listings.hostUserId))
+    .where(and(publicListingCondition(), sql`exists (select 1 from ${listingWeeklyHours} w where w.listing_id = "listings"."id")`))
+    .orderBy(asc(listings.id));
+}

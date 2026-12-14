@@ -196,6 +196,7 @@ Primer contacto entre Cliente y Host. Alcance: líneas 31, 89, 93-106 y 119.
 **Preguntas abiertas**
 - ¿La conversación es **por pareja** Cliente-Host, o **por publicación**? El alcance dice que el chat queda libre "entre ellos" después de un trabajo, lo que sugiere por pareja.
 - Lista de **tipos de producción** de la solicitud.
+- **Ranking, respuesta en 24 h sin solicitudes** (anotado el 14 de diciembre): hoy un Host sin solicitudes saca 0 en ese componente (20 puntos), igual que uno que nunca responde; el bono de 30 días lo compensa al principio. Decidir si un Host sin solicitudes recibe 0, la tasa media de la plataforma o un valor neutro (como el promedio bayesiano de las reviews). Se aplica en `hostInputs` de `lib/server/ranking.ts`.
 
 **Hecho cuando**:
 - los tests del filtro cubren los casos del alcance;
@@ -383,7 +384,7 @@ Esta etapa completa el resto.
 | N3 | Tipos de locación y de servicio; servicios incluidos y equipo; fotos mínimas; cómo se cobran los servicios; cuándo se asigna el número de fundador |
 | N4 | Tiempo libre entre reservas |
 | N5 | Zonas del filtro; testimonios; categorías con página propia |
-| N6 | Conversación por pareja o por publicación; tipos de producción |
+| N6 | Conversación por pareja o por publicación; tipos de producción; respuesta en 24 h del ranking cuando el Host no tiene solicitudes |
 | N8 | Versión que prevalece en contratos bilingües; orden de firma; reservas de varios días |
 | N9 | Cargo del monto mayor confirmado antes de la liberación |
 | N10 | Quién declara que el Cliente no se presentó; aviso en reservas de varios días; suspensión automática o confirmada |

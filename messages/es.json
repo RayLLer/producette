@@ -984,7 +984,9 @@
         "incomplete": "Falta completar algo. Recarga la página para ver qué.",
         "ownershipRequired": "Marca la declaración de propiedad o autorización.",
         "generic": "No se pudo completar. Inténtalo de nuevo."
-      }
+      },
+      "viewPublic": "Ver la ficha pública",
+      "noHoursHidden": "Sin horario semanal, esta publicación no aparece en Explorar. Agrega al menos un tramo en el formulario."
     },
     "changes": {
       "rule": "Esta publicación está publicada. El precio, las horas, las reglas, los incluidos, la Reserva Inmediata y los demás detalles se guardan al momento. El título, la descripción, la zona y la dirección (o las zonas de un servicio) y las fotos nuevas esperan la revisión del equipo; mientras tanto se ve la versión aprobada.",
@@ -1083,5 +1085,84 @@
       "booked": "Esa hora tiene una reserva.",
       "generic": "No se pudo guardar. Inténtalo de nuevo."
     }
+  },
+  "PublicListing": {
+    "meta": {
+      "fallbackDescription": "{type} en Miami, con contrato digital y Pago Protegido en Producette."
+    },
+    "kind": {
+      "location": "Locación",
+      "service": "Servicio"
+    },
+    "allMiami": "Toda Miami",
+    "capacity": "Hasta {count, plural, one {# persona} other {# personas}}",
+    "founder": "Host fundador #{number}",
+    "photoAlt": "{title}, foto {n} de {total}",
+    "noPhotos": "Esta publicación todavía no tiene fotos.",
+    "hostBlock": {
+      "location": "Espacio de {name}",
+      "service": "Servicio de {name}",
+      "unnamed": "Host de Producette"
+    },
+    "onlyIn": {
+      "es": "Solo disponible en español: el Host no agregó la versión en inglés.",
+      "en": "Solo disponible en inglés: el Host no agregó la versión en español."
+    },
+    "rates": {
+      "title": "Tarifas",
+      "type": "Tipo",
+      "price": "Precio",
+      "hourly": "Por hora",
+      "hourlyValue": "{price} / hora",
+      "minHours": "mínimo {count, plural, one {# hora} other {# horas}}",
+      "daily": "Por día",
+      "dailyValue": "{price} / día",
+      "overtime": "Hora extra",
+      "overtimeValue": "{price} / hora",
+      "cleaning": "Limpieza",
+      "cleaningValue": "{price} por reserva",
+      "protectedFee": "Al precio se suma {fee}% de Pago Protegido. La cotización final la envía el Host."
+    },
+    "included": "Qué incluye",
+    "equipment": "Equipo incluido",
+    "details": {
+      "title": "Detalles",
+      "capacity": "Capacidad",
+      "parking": "Estacionamiento",
+      "loading": "Acceso de carga",
+      "permits": "Tiene permisos de filmación",
+      "coi": "Pide certificado de seguro (COI) al cliente"
+    },
+    "rules": "Reglas de la casa",
+    "location": {
+      "title": "Ubicación",
+      "approximate": "{zone}, Miami. La dirección exacta se muestra después del pago, por seguridad del Host.",
+      "showMap": "Ver el área en el mapa",
+      "noZone": "Miami. La dirección exacta se muestra después del pago, por seguridad del Host."
+    },
+    "serviceZones": {
+      "title": "Zonas que cubre",
+      "all": "Toda Miami"
+    },
+    "availability": {
+      "title": "Disponibilidad",
+      "prevMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente",
+      "weekdays": "L,M,X,J,V,S,D",
+      "free": "Con horas libres",
+      "selected": "Horas libres el {date}",
+      "none": "No hay horas libres ese día.",
+      "range": "{from} a {to}",
+      "rangeNextDay": "{from} a {to} del día siguiente",
+      "minNote": "Cada reserva dura al menos {count, plural, one {# hora} other {# horas}}.",
+      "noHours": "Esta publicación todavía no tiene horario. El Host lo publicará pronto.",
+      "dayLabel": "{date}, con horas libres",
+      "dayLabelBusy": "{date}, sin horas libres"
+    },
+    "protection": {
+      "title": "Pago Protegido",
+      "body": "El Host recibe el dinero cuando confirmas que el trabajo está hecho."
+    },
+    "verified": "Identidad verificada"
   }
 }

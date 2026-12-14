@@ -134,10 +134,11 @@ test.describe('revisión de publicaciones', () => {
       const aside = page.getByRole('complementary');
       await expect(aside.getByRole('heading', { name: 'Publicada' })).toBeVisible();
       await page.waitForLoadState('networkidle');
+      // Server actions: under the load of the full suite they can take more than the default 10 s.
       await aside.getByRole('button', { name: 'Pausar' }).click();
-      await expect(aside.getByRole('heading', { name: 'Pausada' })).toBeVisible();
+      await expect(aside.getByRole('heading', { name: 'Pausada' })).toBeVisible({ timeout: 30_000 });
       await aside.getByRole('button', { name: 'Reanudar' }).click();
-      await expect(aside.getByRole('heading', { name: 'Publicada' })).toBeVisible();
+      await expect(aside.getByRole('heading', { name: 'Publicada' })).toBeVisible({ timeout: 30_000 });
 
       await page.goto(`/es/host/listings/${ids.reject}`);
       await expect(page.getByText('El equipo de Producette la rechazó: Faltan fotos del acceso de carga')).toBeVisible();

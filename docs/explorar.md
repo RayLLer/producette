@@ -1,12 +1,15 @@
 # Explorar, ficha pública y perfil del Host
 
-La N5 en tres partes: (1) ranking, el orden por defecto; (2) Explorar con filtros y mapa, la ficha pública y las páginas por categoría; (3) perfil público del Host, landing, testimonios y el reporte "no coincide con las fotos". Este documento cubre por ahora la parte 1.
+La N5 en partes: (1) ranking, el orden por defecto; (2a) la ficha pública; (2b) Explorar con filtros y mapa y las páginas por categoría; (3) perfil público del Host, landing, testimonios y el reporte "no coincide con las fotos". Este documento cubre por ahora las partes 1 y 2a.
 
 | Pieza | Dónde |
 | --- | --- |
 | Reglas del ranking: pesos, promedio ajustado, listing completo, bono | `lib/domain/ranking.ts` |
 | Calcular y guardar, proceso nocturno `rank-listings` | `lib/server/ranking.ts` |
 | Tabla | `listing_rankings` (interna: sin grants al navegador) |
+| Ficha: idioma de los textos, horas libres por día | `lib/domain/public-listing.ts` |
+| Datos públicos de una publicación, mes de disponibilidad, sitemap | `lib/server/public-listings.ts` |
+| Página | `app/[locale]/(public)/listings/[id]/page.tsx` (`/es/listings/<id>`, `/en/listings/<id>`) |
 
 ## Ranking
 
@@ -37,7 +40,7 @@ Las etapas que traen cada dato llenan su parte en `hostInputs` y `platformMean` 
 | Dato | Etapa |
 | --- | --- |
 | Reviews y promedio de la plataforma | N11 |
-| Tasa de respuesta en 24 h (sin solicitudes cuenta 0) | N7 |
+| Tasa de respuesta en 24 h (sin solicitudes cuenta 0; pregunta abierta de la N6) | N6 |
 | Reservas completadas, No se presentó | N10 |
 | Cancelaciones del Host | N9 |
 
@@ -53,3 +56,16 @@ Hoy el puntaje va de 36 a 56: calificación base, listing completo y bono.
 ### Privacidad
 
 El desglose deja ver cancelaciones y No se presentó del Host. Por eso `listing_rankings` no tiene grants para el navegador: Explorar ordena en el servidor y solo muestra el resultado. La fila se borra con su publicación (cascade desde `listings`, nunca desde usuarios); es un dato derivado.
+
+## Ficha
+
+Página pública de una publicación, sin sesión: `/es/listings/<id>` y `/en/listings/<id>`.
+
+- **Quién se ve**: publicada, de un Host con identidad verificada y cuenta sin anonimizar (`publicListingCondition`, que también usarán Explorar y las categorías). Borradores, publicaciones en revisión, pausadas o rechazadas devuelven 404.
+- **Qué nunca sale**: la dirección exacta y sus coordenadas, los ids de cuenta, las fotos sin aprobar. El mapa usa el centro del área aproximada guardado con la publicación y solo carga Mapbox cuando el visitante toca "Ver el área en el mapa" (cada carga cuenta en la cuota mensual).
+- **Idioma**: los textos van en el idioma del visitante si el Host escribió título y descripción en ese idioma; si no, en el original, con el aviso "Solo disponible en español" o "Only available in English". Nunca se traducen. Los nombres del catálogo (tipo, zonas, incluidos, equipo) sí van en el idioma del visitante.
+- **Tarifas**: por hora con mínimo, por día, hora extra y limpieza, con montos en formato de EE. UU. (`lib/format.ts`). Debajo, "Al precio se suma 5% de Pago Protegido", con la tasa vigente de `fee_settings`. La ficha no calcula totales: cómo se combinan horas, limpieza y comisión lo resuelve la cotización (N7).
+- **Disponibilidad**: un mes con los días que tienen horas libres y, para el día elegido (`?date=`), los tramos donde cabe una reserva del mínimo de horas (o de 30 minutos si no hay mínimo), desde la siguiente media hora. Las horas libres son el horario semanal menos los bloqueos manuales y las reservas con su margen; el público no distingue unos de otros. Un tramo que cruza la medianoche cuenta para los dos días. El calendario va desde hoy hasta un año (es solo un límite de navegación). Sin horario semanal, la ficha lo dice y no aparece en Explorar.
+- **Pedir una cotización** llega con las solicitudes (N6). Hoy la ficha muestra la disponibilidad y el bloque de Pago Protegido.
+- **SEO**: título y descripción de la publicación, canonical y `hreflang` (`alternatesFor`), imagen Open Graph de la portada. El `sitemap` (solo en producción, se regenera cada hora) incluye las fichas públicas con horario.
+- **Host**: en su publicación publicada ve "Ver la ficha pública" y, si se quedó sin horario semanal, el aviso de que no aparece en Explorar.

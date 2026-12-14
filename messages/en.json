@@ -984,7 +984,9 @@
         "incomplete": "Something is still missing. Reload the page to see what.",
         "ownershipRequired": "Check the ownership or authorization statement.",
         "generic": "Could not complete it. Please try again."
-      }
+      },
+      "viewPublic": "View the public page",
+      "noHoursHidden": "Without weekly hours, this listing does not appear in Explore. Add at least one time range in the form."
     },
     "changes": {
       "rule": "This listing is published. Price, hours, rules, included items, Instant Booking and the other details are saved at once. The title, description, area and address (or a service's areas) and new photos wait for the team's review; meanwhile the approved version stays visible.",
@@ -1083,5 +1085,84 @@
       "booked": "That time has a booking.",
       "generic": "Could not save. Please try again."
     }
+  },
+  "PublicListing": {
+    "meta": {
+      "fallbackDescription": "{type} in Miami, with a digital contract and Protected Payment on Producette."
+    },
+    "kind": {
+      "location": "Location",
+      "service": "Service"
+    },
+    "allMiami": "All of Miami",
+    "capacity": "Up to {count, plural, one {# person} other {# people}}",
+    "founder": "Founding Host #{number}",
+    "photoAlt": "{title}, photo {n} of {total}",
+    "noPhotos": "This listing has no photos yet.",
+    "hostBlock": {
+      "location": "Space hosted by {name}",
+      "service": "Service by {name}",
+      "unnamed": "Producette Host"
+    },
+    "onlyIn": {
+      "es": "Only available in Spanish: the Host has not added an English version.",
+      "en": "Only available in English: the Host has not added a Spanish version."
+    },
+    "rates": {
+      "title": "Rates",
+      "type": "Type",
+      "price": "Price",
+      "hourly": "Hourly",
+      "hourlyValue": "{price} / hour",
+      "minHours": "{count, plural, one {# hour} other {# hours}} minimum",
+      "daily": "Daily",
+      "dailyValue": "{price} / day",
+      "overtime": "Overtime",
+      "overtimeValue": "{price} / hour",
+      "cleaning": "Cleaning",
+      "cleaningValue": "{price} per booking",
+      "protectedFee": "A {fee}% Protected Payment fee is added to the price. The Host sends the final quote."
+    },
+    "included": "What's included",
+    "equipment": "Equipment included",
+    "details": {
+      "title": "Details",
+      "capacity": "Capacity",
+      "parking": "Parking",
+      "loading": "Loading access",
+      "permits": "Has filming permits",
+      "coi": "Requires a certificate of insurance (COI) from the client"
+    },
+    "rules": "House rules",
+    "location": {
+      "title": "Location",
+      "approximate": "{zone}, Miami. The exact address is shown after payment, for the Host’s safety.",
+      "showMap": "Show the area on the map",
+      "noZone": "Miami. The exact address is shown after payment, for the Host’s safety."
+    },
+    "serviceZones": {
+      "title": "Areas covered",
+      "all": "All of Miami"
+    },
+    "availability": {
+      "title": "Availability",
+      "prevMonth": "Previous month",
+      "nextMonth": "Next month",
+      "weekdays": "M,T,W,T,F,S,S",
+      "free": "Has free hours",
+      "selected": "Free hours on {date}",
+      "none": "No free hours that day.",
+      "range": "{from} to {to}",
+      "rangeNextDay": "{from} to {to} the next day",
+      "minNote": "Each booking lasts at least {count, plural, one {# hour} other {# hours}}.",
+      "noHours": "This listing has no schedule yet. The Host will publish it soon.",
+      "dayLabel": "{date}, has free hours",
+      "dayLabelBusy": "{date}, no free hours"
+    },
+    "protection": {
+      "title": "Protected Payment",
+      "body": "The Host gets paid when you confirm the work is done."
+    },
+    "verified": "Verified identity"
   }
 }

@@ -7,7 +7,7 @@
  *   no-shows) are shared by all the Host's listings; completeness and the new-listing bonus are
  *   each listing's own.
  * - The weights are a starting point to tune with real data (alcance 88): change them here.
- * - Components from stages not built yet (reviews N11, requests N7, bookings N8–N10) arrive as
+ * - Components from stages not built yet (reviews N11, requests N6, bookings N8–N10) arrive as
  *   zero/null and are filled in by those stages.
  */
 

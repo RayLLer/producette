@@ -63,10 +63,11 @@ const RULES = [
   [/^lib\/domain\/listings\.ts$/, ['review']],
   [/^(lib\/server\/listing-revisions\.ts|lib\/domain\/listing-revisions\.ts|app\/admin\/review\/changes\/)/, ['edit-published', 'review']],
   [/^app\/\[locale\]\/\(app\)\/host\/listings\/\[id\]\//, ['edit-published']],
-  [/^(lib\/server\/calendar\.ts|lib\/domain\/(availability|time-zone)\.ts)/, ['listings', 'review']],
-  [/^(app\/\[locale\]\/\(app\)\/host\/calendar\/|lib\/server\/host-calendar\.ts|lib\/domain\/calendar-view\.ts)/, ['calendar']],
-  [/^(components\/map\/approximate|app\/\[locale\]\/\(dev\)\/)/, ['map']],
+  [/^(lib\/server\/calendar\.ts|lib\/domain\/(availability|time-zone)\.ts)/, ['listings', 'review', 'public-listing']],
+  [/^(app\/\[locale\]\/\(app\)\/host\/calendar\/|lib\/server\/host-calendar\.ts|lib\/domain\/calendar-view\.ts)/, ['calendar', 'public-listing']],
+  [/^(components\/map\/approximate|app\/\[locale\]\/\(dev\)\/)/, ['map', 'public-listing']],
   [/^app\/api\/internal\//, ['internal-endpoints']],
+  [/^(app\/\[locale\]\/\(public\)\/listings\/|lib\/server\/public-listings\.ts|lib\/domain\/public-listing\.ts|app\/sitemap\.ts)/, ['public-listing']],
 ];
 
 // Anything a screen is made of: run responsive.test.ts (phone, tablet, desktop layouts).

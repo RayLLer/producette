@@ -1,0 +1,391 @@
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
+import { cache } from 'react';
+import { notFound } from 'next/navigation';
+import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
+import { ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
+import { Link } from '@/i18n/navigation';
+import { alternatesFor } from '@/lib/seo';
+import { formatUsd } from '@/lib/format';
+import { getCurrentFeeSettings } from '@/lib/server/site';
+import { getPublicListing, getPublicMonth, type PublicListing } from '@/lib/server/public-listings';
+import { feePercents } from '@/lib/domain/account-display';
+import { publicDateWindow, PUBLIC_CALENDAR_DAYS, type Locale } from '@/lib/domain/public-listing';
+import { addDays, calendarDateIn } from '@/lib/domain/time-zone';
+import { IdentityBadge } from '@/components/site/identity-badge';
+import { AreaMap } from './area-map';
+
+// Public listing page (N5; prototype "Ficha del espacio"; docs/explorar.md → Ficha). No session:
+// everything comes from lib/server/public-listings.ts, which only returns public data.
+
+type Props = {
+  params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<{ date?: string | string[] }>;
+};
+
+const listingFor = cache((id: string, locale: Locale) => getPublicListing(id, locale));
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale, id } = await params;
+  const listing = await listingFor(id, locale as Locale);
+  if (!listing) return {};
+  const t = await getTranslations({ locale, namespace: 'PublicListing.meta' });
+  const description = listing.description.replace(/\s+/g, ' ').slice(0, 160) || t('fallbackDescription', { type: listing.typeName });
+  const cover = listing.photos[0];
+  return {
+    title: listing.title,
+    description,
+    alternates: alternatesFor(`/listings/${listing.id}`, locale as Locale),
+    openGraph: {
+      title: listing.title,
+      description,
+      type: 'website',
+      images: cover ? [{ url: cover.src[1600], width: 1600, height: Math.round((1600 * cover.height) / cover.width) }] : undefined,
+    },
+  };
+}
+
+export default async function PublicListingPage({ params, searchParams }: Props) {
+  const { locale, id } = await params;
+  setRequestLocale(locale);
+  const listing = await listingFor(id, locale as Locale);
+  if (!listing) notFound();
+
+  const raw = (await searchParams).date;
+  const today = calendarDateIn(new Date());
+  const date = publicDateWindow(Array.isArray(raw) ? raw[0] : raw, today);
+  const [t, rates, month] = await Promise.all([
+    getTranslations('PublicListing'),
+    getCurrentFeeSettings().then(feePercents),
+    listing.hasWeeklyHours ? getPublicMonth(listing, date) : Promise.resolve(null),
+  ]);
+
+  const money = (cents: number) => formatUsd(cents, locale, { whole: cents % 100 === 0 });
+  const place = listing.zoneName ?? t('allMiami');
+  const hostName = listing.host.name ?? t('hostBlock.unnamed');
+
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-6 tablet:px-6 desktop:py-10">
+      <p className="text-sm text-muted-foreground">
+        {t(`kind.${listing.kind}`)} · {listing.typeName}
+        {listing.kind === 'location' && listing.zoneName ? ` · ${listing.zoneName}` : ''}
+      </p>
+      <h1 className="mt-1 text-3xl font-bold tracking-tight tablet:text-4xl">{listing.title}</h1>
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        <IdentityBadge verified />
+        {listing.host.founderNumber !== null && (
+          <span className="rounded-full border px-2.5 py-1 font-medium">{t('founder', { number: listing.host.founderNumber })}</span>
+        )}
+        {listing.kind === 'location' && listing.capacity !== null && (
+          <span className="text-muted-foreground">{t('capacity', { count: listing.capacity })}</span>
+        )}
+      </div>
+
+      <Gallery listing={listing} alt={(n) => t('photoAlt', { title: listing.title, n, total: listing.photos.length })} empty={t('noPhotos')} />
+
+      <div className="mt-8 grid gap-8 desktop:grid-cols-[minmax(0,1fr)_360px] desktop:items-start">
+        <div className="grid min-w-0 gap-8">
+          <div className="flex items-center gap-3 border-b pb-6">
+            <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary font-bold text-secondary-foreground">
+              {listing.host.initials}
+            </span>
+            <p className="font-semibold">{t(`hostBlock.${listing.kind}`, { name: hostName })}</p>
+          </div>
+
+          <section className="grid gap-2" lang={listing.textLocale}>
+            <p className="whitespace-pre-line text-base leading-7">{listing.description}</p>
+            {listing.textLocale !== locale && (
+              <p className="text-sm text-muted-foreground" lang={locale}>
+                {t(`onlyIn.${listing.textLocale}`)}
+              </p>
+            )}
+          </section>
+
+          <Section title={t('rates.title')}>
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full text-sm">
+                <thead className="bg-muted text-left">
+                  <tr>
+                    <th scope="col" className="px-4 py-2 font-medium">{t('rates.type')}</th>
+                    <th scope="col" className="px-4 py-2 font-medium">{t('rates.price')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {listing.hourlyPriceCents !== null && (
+                    <RateRow label={t('rates.hourly')}>
+                      <b>{t('rates.hourlyValue', { price: money(listing.hourlyPriceCents) })}</b>
+                      {listing.minHours !== null && <span className="text-muted-foreground"> · {t('rates.minHours', { count: listing.minHours })}</span>}
+                    </RateRow>
+                  )}
+                  {listing.dailyPriceCents !== null && (
+                    <RateRow label={t('rates.daily')}>
+                      <b>{t('rates.dailyValue', { price: money(listing.dailyPriceCents) })}</b>
+                    </RateRow>
+                  )}
+                  {listing.overtimeHourlyCents !== null && (
+                    <RateRow label={t('rates.overtime')}>{t('rates.overtimeValue', { price: money(listing.overtimeHourlyCents) })}</RateRow>
+                  )}
+                  {listing.cleaningFeeCents !== null && listing.cleaningFeeCents > 0 && (
+                    <RateRow label={t('rates.cleaning')}>{t('rates.cleaningValue', { price: money(listing.cleaningFeeCents) })}</RateRow>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">{t('rates.protectedFee', { fee: rates.clientFee })}</p>
+          </Section>
+
+          {(listing.amenities.length > 0 || listing.extras) && (
+            <Section title={t('included')}>
+              <Chips items={listing.amenities} />
+              {listing.extras && (
+                <p className="mt-3 whitespace-pre-line text-sm" lang={listing.textLocale}>
+                  {listing.extras}
+                </p>
+              )}
+            </Section>
+          )}
+
+          {listing.equipment.length > 0 && (
+            <Section title={t('equipment')}>
+              <Chips items={listing.equipment} />
+            </Section>
+          )}
+
+          <Details listing={listing} t={t} />
+
+          {listing.rules && (
+            <Section title={t('rules')}>
+              <p className="whitespace-pre-line rounded-lg bg-muted p-4 text-sm leading-6" lang={listing.textLocale}>
+                {listing.rules}
+              </p>
+            </Section>
+          )}
+
+          {listing.kind === 'location' ? (
+            <Section title={t('location.title')}>
+              {listing.approxCenter && <AreaMap center={listing.approxCenter} place={place} />}
+              <p className="mt-2 text-sm text-muted-foreground">
+                {listing.zoneName ? t('location.approximate', { zone: listing.zoneName }) : t('location.noZone')}
+              </p>
+            </Section>
+          ) : (
+            <Section title={t('serviceZones.title')}>
+              {listing.coversAllMiami || listing.serviceZones.length === 0 ? (
+                <p className="text-sm">{t('serviceZones.all')}</p>
+              ) : (
+                <Chips items={listing.serviceZones} />
+              )}
+            </Section>
+          )}
+        </div>
+
+        <aside className="grid gap-5 rounded-lg border bg-card p-5 desktop:sticky desktop:top-4">
+          <h2 className="text-lg font-semibold">{t('availability.title')}</h2>
+          {month ? (
+            <MonthView listingId={listing.id} month={month} date={date} today={today} minHours={listing.minHours} />
+          ) : (
+            <p className="text-sm text-muted-foreground">{t('availability.noHours')}</p>
+          )}
+          <div className="flex gap-3 rounded-lg bg-protect/10 p-4 text-sm">
+            <ShieldCheck className="size-5 shrink-0 text-protect" aria-hidden="true" />
+            <div>
+              <p className="font-semibold text-protect">{t('protection.title')}</p>
+              <p className="mt-1">{t('protection.body')}</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  );
+
+}
+
+async function MonthView({
+  listingId,
+  month,
+  date,
+  today,
+  minHours,
+}: {
+  listingId: string;
+  month: NonNullable<Awaited<ReturnType<typeof getPublicMonth>>>;
+  date: string;
+  today: string;
+  minHours: number | null;
+}) {
+  const [t, format] = await Promise.all([getTranslations('PublicListing'), getFormatter()]);
+  const free = new Set(month.freeDays);
+  const first = `${month.month}-01`;
+  const prevMonthDay = addDays(first, -1);
+  const prev = prevMonthDay.slice(0, 7) >= today.slice(0, 7) ? (prevMonthDay.slice(0, 7) === today.slice(0, 7) ? today : `${prevMonthDay.slice(0, 7)}-01`) : null;
+  const nextFirst = `${addDays(`${month.month}-28`, 7).slice(0, 7)}-01`;
+  const next = nextFirst <= addDays(today, PUBLIC_CALENDAR_DAYS) ? nextFirst : null;
+  const dayName = (d: string) => format.dateTime(new Date(`${d}T17:00:00Z`), { weekday: 'long', day: 'numeric', month: 'long' });
+  const time = (d: Date) => format.dateTime(d, { hour: 'numeric', minute: '2-digit' });
+  const href = (d: string) => `/listings/${listingId}?date=${d}`;
+  // Only the first letter: CSS capitalize would also turn Spanish "de" into "De".
+  const rawMonth = format.dateTime(new Date(`${month.month}-15T17:00:00Z`), { month: 'long', year: 'numeric' });
+  const monthLabel = rawMonth.charAt(0).toUpperCase() + rawMonth.slice(1);
+  const navClass = 'grid size-11 place-items-center rounded-md border hover:bg-muted';
+
+  return (
+    <div className="grid gap-4">
+      <div className="flex items-center justify-between gap-2">
+        {prev ? (
+          <Link href={href(prev)} scroll={false} className={navClass} aria-label={t('availability.prevMonth')}>
+            <ChevronLeft className="size-4" aria-hidden="true" />
+          </Link>
+        ) : (
+          <span className="size-11" />
+        )}
+        <p className="font-medium">{monthLabel}</p>
+        {next ? (
+          <Link href={href(next)} scroll={false} className={navClass} aria-label={t('availability.nextMonth')}>
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </Link>
+        ) : (
+          <span className="size-11" />
+        )}
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center text-xs">
+        {t('availability.weekdays')
+          .split(',')
+          .map((d, i) => (
+            <span key={i} aria-hidden="true" className="py-1 font-medium text-muted-foreground">
+              {d}
+            </span>
+          ))}
+        {month.cells.map((d, i) => {
+          if (!d) return <span key={`b${i}`} />;
+          const day = Number(d.slice(8));
+          const isFree = free.has(d);
+          const label = t(isFree ? 'availability.dayLabel' : 'availability.dayLabelBusy', { date: dayName(d) });
+          const base = 'grid h-10 place-items-center rounded-md text-sm';
+          if (d < today) {
+            return (
+              <span key={d} className={`${base} text-muted-foreground/50`} aria-hidden="true">
+                {day}
+              </span>
+            );
+          }
+          return (
+            <Link
+              key={d}
+              href={href(d)}
+              scroll={false}
+              aria-label={label}
+              aria-current={d === date ? 'date' : undefined}
+              className={`${base} ${d === date ? 'bg-foreground font-semibold text-background' : isFree ? 'font-semibold hover:bg-muted' : 'text-muted-foreground line-through hover:bg-muted'}`}
+            >
+              {day}
+            </Link>
+          );
+        })}
+      </div>
+      <div className="grid gap-2 border-t pt-4 text-sm">
+        <p className="font-medium">{t('availability.selected', { date: dayName(date) })}</p>
+        {month.ranges.length === 0 ? (
+          <p className="text-muted-foreground">{t('availability.none')}</p>
+        ) : (
+          <ul className="grid gap-1">
+            {month.ranges.map((r) => {
+              const nextDay = calendarDateIn(new Date(r.end.getTime() - 1)) !== date;
+              return (
+                <li key={r.start.toISOString()}>
+                  {t(nextDay ? 'availability.rangeNextDay' : 'availability.range', { from: time(r.start), to: time(r.end) })}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {minHours !== null && minHours > 1 && <p className="text-muted-foreground">{t('availability.minNote', { count: minHours })}</p>}
+      </div>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="mb-3 text-xl font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function RateRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <tr>
+      <th scope="row" className="px-4 py-3 text-left font-normal">
+        {label}
+      </th>
+      <td className="px-4 py-3">{children}</td>
+    </tr>
+  );
+}
+
+function Chips({ items }: { items: string[] }) {
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {items.map((item) => (
+        <li key={item} className="rounded-full border px-3 py-1 text-sm">
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Gallery({ listing, alt, empty }: { listing: PublicListing; alt: (n: number) => string; empty: string }) {
+  if (listing.photos.length === 0) {
+    return <p className="mt-6 rounded-lg bg-muted p-8 text-center text-sm text-muted-foreground">{empty}</p>;
+  }
+  // Mobile: a horizontal strip that scrolls inside its box. Tablet and up: cover plus a grid.
+  return (
+    <ul className="mt-6 flex snap-x gap-2 overflow-x-auto pb-2 tablet:grid tablet:grid-cols-4 tablet:overflow-visible tablet:pb-0">
+      {listing.photos.map((p, i) => (
+        <li key={p.id} className={`w-[85%] shrink-0 snap-start tablet:w-auto ${i === 0 ? 'tablet:col-span-2 tablet:row-span-2' : ''}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={p.src[800]}
+            srcSet={`${p.src[400]} 400w, ${p.src[800]} 800w, ${p.src[1600]} 1600w`}
+            sizes={i === 0 ? '(min-width: 600px) 50vw, 85vw' : '(min-width: 600px) 25vw, 85vw'}
+            alt={alt(i + 1)}
+            width={p.width}
+            height={p.height}
+            loading={i < 3 ? 'eager' : 'lazy'}
+            className="aspect-4/3 h-full w-full rounded-lg object-cover"
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Details({ listing, t }: { listing: PublicListing; t: Awaited<ReturnType<typeof getTranslations<'PublicListing'>>> }) {
+  const rows: { label: string; value: ReactNode }[] = [];
+  if (listing.kind === 'location' && listing.capacity !== null) rows.push({ label: t('details.capacity'), value: t('capacity', { count: listing.capacity }) });
+  if (listing.parking) rows.push({ label: t('details.parking'), value: <span lang={listing.textLocale}>{listing.parking}</span> });
+  if (listing.loadingAccess) rows.push({ label: t('details.loading'), value: <span lang={listing.textLocale}>{listing.loadingAccess}</span> });
+  const flags = [listing.hasFilmingPermits && t('details.permits'), listing.requiresCoi && t('details.coi')].filter(Boolean) as string[];
+  if (rows.length === 0 && flags.length === 0) return null;
+  return (
+    <Section title={t('details.title')}>
+      <dl className="grid gap-3 text-sm">
+        {rows.map((r) => (
+          <div key={r.label} className="grid gap-1 tablet:grid-cols-[180px_1fr]">
+            <dt className="text-muted-foreground">{r.label}</dt>
+            <dd>{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {flags.length > 0 && (
+        <ul className="mt-3 grid gap-1 text-sm">
+          {flags.map((f) => (
+            <li key={f}>· {f}</li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
