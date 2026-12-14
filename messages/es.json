@@ -4,7 +4,122 @@
       "title": "Producette · Locaciones y servicios audiovisuales en Miami",
       "description": "Encuentra y reserva locaciones únicas y servicios audiovisuales en Miami. Pago Protegido."
     },
-    "title": "Próximamente"
+    "hero": {
+      "campaign": "Tu idea, en cuadro.",
+      "title": "Ofrece tu trabajo.",
+      "titleAccent": "Quédate con lo que ganas.",
+      "lede": "Locaciones y servicios en Miami con personas verificadas, contrato claro y pago protegido hasta que el trabajo esté hecho. Tarifas bajas y reglas justas para quien trabaja y para quien contrata.",
+      "tabsLabel": "Qué quieres hacer",
+      "tabs": {
+        "hire": "Quiero contratar",
+        "offer": "Quiero ofrecer"
+      },
+      "search": {
+        "what": "Qué necesitas",
+        "placeholder": "Ej.: rooftop, catering, drone",
+        "where": "Dónde",
+        "anyZone": "Toda Miami",
+        "when": "Cuándo",
+        "submit": "Buscar"
+      },
+      "offer": {
+        "space": {
+          "title": "Tengo un espacio",
+          "body": "Loft, rooftop, casa, yate o estudio."
+        },
+        "service": {
+          "title": "Ofrezco un servicio",
+          "body": "Catering, limpieza, seguridad, drone y más."
+        }
+      },
+      "fees": {
+        "host": "<b>{rate}%</b> de comisión al Host",
+        "client": "<b>{rate}%</b> de Pago Protegido al cliente",
+        "founder": "<b>{rate}%</b> de por vida para fundadores"
+      },
+      "bilingual": "Bilingüe, hecho para Miami."
+    },
+    "trust": {
+      "identity": {
+        "title": "Identidad verificada",
+        "body": "Todos los que pagan o cobran pasan por verificación."
+      },
+      "contract": {
+        "title": "Contrato digital",
+        "body": "Generado desde la cotización y firmado por ambos."
+      },
+      "reviews": {
+        "title": "Reviews verificadas",
+        "body": "Solo quien reservó puede calificar."
+      }
+    },
+    "categories": {
+      "title": "Explora por categoría",
+      "subtitle": "Locaciones y servicios verificados en Miami.",
+      "all": "Ver todo",
+      "spaces": "{count, plural, one {# espacio} other {# espacios}}",
+      "services": "{count, plural, one {# servicio} other {# servicios}}",
+      "linksLabel": "Todas las categorías",
+      "locations": "Locaciones",
+      "servicesTitle": "Servicios"
+    },
+    "featured": {
+      "title": "Destacados en Miami",
+      "all": "Ver todos"
+    },
+    "how": {
+      "title": "Cómo funciona",
+      "more": "Ver en detalle",
+      "s1": {
+        "title": "Pide",
+        "body": "Elige un espacio o un servicio y envía fecha, horario, personas y tipo de producción."
+      },
+      "s2": {
+        "title": "Recibe la cotización",
+        "body": "El Host responde en menos de 24 horas con una cotización formal en el chat."
+      },
+      "s3": {
+        "title": "Firma y paga",
+        "body": "La cotización aceptada se vuelve contrato. Pagas y Producette retiene el dinero."
+      },
+      "s4": {
+        "title": "Confirma y libera",
+        "body": "Al terminar, el Host marca el trabajo completado y tú liberas el pago con un clic."
+      }
+    },
+    "protected": {
+      "badge": "Pago Protegido",
+      "title": "Tu dinero no se mueve hasta que el trabajo esté hecho",
+      "body": "Pagas el precio acordado más {clientFee}% de Pago Protegido. Cuando el Host marca el trabajo completado tienes 48 horas: confirmas y se libera, o reportas un problema y los fondos se congelan."
+    },
+    "testimonials": {
+      "title": "Lo que dicen quienes ya reservaron",
+      "sampleNote": "Testimonios de ejemplo para diseñar: no aparecen en producción.",
+      "stars": "5 de 5 estrellas",
+      "t1": {
+        "quote": "\"Contraté catering, seguridad y limpieza para el lanzamiento de mi marca. Todo quedó por escrito y liberé el pago con un clic al terminar.\"",
+        "name": "Daniela R.",
+        "role": "Lanzamiento de skincare"
+      },
+      "t2": {
+        "quote": "\"Por fin un sitio donde el contrato se firma antes de mover un dólar. Lo usamos para todas las locaciones.\"",
+        "name": "Agencia Gala",
+        "role": "Comercial para TV"
+      },
+      "t3": {
+        "quote": "\"Mis clientes de Instagram ahora reservan con mi enlace y solo pago 3%. Cobro siempre a tiempo.\"",
+        "name": "Lucía M.",
+        "role": "Host · Casa Art Deco"
+      }
+    },
+    "founders": {
+      "badge": "Oferta de fundadores",
+      "title": "¿Tienes un espacio o un servicio?",
+      "body": "Los primeros {limit} Hosts en publicar pagan {rate}% de comisión de por vida y reciben 6 meses de Pro gratis cuando exista.",
+      "taken": "/ {limit} lugares tomados",
+      "left": "{left, plural, one {Queda # lugar.} other {Quedan # lugares.}}",
+      "cta": "Publica tu espacio"
+    }
   },
   "NotFound": {
     "title": "Página no encontrada",
