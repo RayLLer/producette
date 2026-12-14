@@ -15,7 +15,9 @@ import { logAudit, type PanelViewer, type Viewer } from '@/lib/server/auth';
 import { notify } from '@/lib/server/notifications';
 import { supabaseAdmin } from '@/lib/server/supabase-admin';
 import { approximateAreaCenter } from '@/lib/domain/approximate-area';
-import type { ListingDraft, ListingStatus } from '@/lib/domain/listings';
+import { MIN_PHOTOS, type ListingDraft, type ListingStatus } from '@/lib/domain/listings';
+import { revisionHasSomethingToReview, statusAfterRevisionApproval } from '@/lib/domain/listing-reports';
+import { rankListings } from '@/lib/server/ranking';
 import { PHOTO_WIDTHS, photoVariantPath } from '@/lib/domain/photos';
 import {
   canChangeRevision,
@@ -246,12 +248,26 @@ export async function submitRevision(viewer: Viewer, listingId: string): Promise
     const [listing] = await tx.select().from(listings).where(eq(listings.id, listingId)).for('update');
     if (!listing || listing.hostUserId !== viewer.id) return { ok: false as const, error: 'notFound' as const };
     if (!editsLive(listing.status as ListingStatus)) return { ok: false as const, error: 'wrongStatus' as const };
-    const open = await openRevision(tx, listingId);
+    const panelPaused = listing.panelPausedAt !== null;
+    let open = await openRevision(tx, listingId);
+    // Paused by the panel (N5 3c): it goes to review even if the Host only deleted photos, so
+    // there may be no open revision yet: one is opened from the live version.
+    if (!open && panelPaused) {
+      const [created] = await tx.insert(listingRevisions).values({ listingId, ...revisionValues(await liveFields(tx, listing)) }).returning();
+      open = created ?? null;
+    }
     if (!open || !canChangeRevision(open.status as RevisionStatus, 'submit')) return { ok: false as const, error: 'wrongStatus' as const };
 
     const fields = revisionFields(open);
     const changes = reviewedChanges(await liveFields(tx, listing), fields);
-    if (changes.length === 0 && (await pendingPhotoCount(tx, listingId)) === 0) return { ok: false as const, error: 'nothingToReview' as const };
+    const pendingPhotos = await pendingPhotoCount(tx, listingId);
+    if (!revisionHasSomethingToReview({ changes: changes.length, pendingPhotos, panelPaused })) {
+      return { ok: false as const, error: 'nothingToReview' as const };
+    }
+    // Never back to the public with fewer than MIN_PHOTOS (the Host may have deleted some).
+    if (panelPaused && (await approvedPhotoCount(tx, listingId)) + pendingPhotos < MIN_PHOTOS) {
+      return { ok: false as const, error: 'tooFewPhotos' as const };
+    }
     const es = fields.primaryLocale === 'es';
     const complete =
       Boolean(es ? fields.titleEs : fields.titleEn) &&
@@ -363,6 +379,7 @@ export async function getRevisionForReview(revisionId: string) {
     status: rev.status as RevisionStatus,
     submittedAt: rev.submittedAt,
     hostName: host?.name ?? null,
+    panelPauseReason: listing.panelPauseReason,
     before,
     after,
     changed: reviewedChanges(before, after),
@@ -415,9 +432,30 @@ export async function approveRevision(
       .set({ status: 'approved', decidedAt: sql`now()`, rejectionReason: null })
       .where(eq(listingRevisions.id, rev.id));
 
-    await logAudit(tx, { actor, action: 'listing.changes.approve', entityType: 'listing', entityId: listing.id, reason, data: { revisionId: rev.id } });
+    // Paused by the panel (N5 3c): approving its review publishes it again.
+    const reinstated = listing.panelPausedAt !== null;
+    if (reinstated) {
+      const status = statusAfterRevisionApproval({ status: listing.status as ListingStatus, panelPaused: true });
+      await tx.update(listings).set({ status, panelPausedAt: null, panelPauseReason: null }).where(eq(listings.id, listing.id));
+      await rankListings([listing.id], tx);
+    }
+
+    await logAudit(tx, {
+      actor,
+      action: 'listing.changes.approve',
+      entityType: 'listing',
+      entityId: listing.id,
+      reason,
+      data: reinstated ? { revisionId: rev.id, from: listing.status, to: 'published', reinstated: true } : { revisionId: rev.id },
+    });
     const title = (f.primaryLocale === 'en' ? f.titleEn : f.titleEs) ?? '';
-    await notify(tx, { userId: listing.hostUserId, kind: 'listing-changes-approved', params: { title }, link: `/host/listings/${listing.id}`, email: true });
+    await notify(tx, {
+      userId: listing.hostUserId,
+      kind: reinstated ? 'listing-reinstated' : 'listing-changes-approved',
+      params: { title },
+      link: `/host/listings/${listing.id}`,
+      email: true,
+    });
     return { ok: true as const };
   });
 }

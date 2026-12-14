@@ -15,7 +15,7 @@ const APPROVE = `E2E Revisión aprobar ${stamp}`;
 const REJECT = `E2E Revisión rechazar ${stamp}`;
 const ids: Record<string, string> = {};
 let hostId = '';
-let saved: { verifiedAt: string | null; founder: number | null; payouts: boolean } = { verifiedAt: null, founder: null, payouts: false };
+let saved: { founder: number | null; payouts: boolean } = { founder: null, payouts: false };
 const startedAt = new Date();
 
 async function pg() {
@@ -28,12 +28,10 @@ test.beforeAll(async () => {
   if (!hasSeed || !process.env.DATABASE_URL) return;
   const c = await pg();
   hostId = (await c.query('select id from auth.users where email = $1', [seedEmail('host1')])).rows[0].id;
-  const acc = await c.query('select identity_verified_at from public.accounts where id = $1', [hostId]);
   const prof = await c.query(`select founder_number from public.profiles where user_id = $1 and segment = 'host'`, [hostId]);
   const pay = await c.query('select 1 from public.host_stripe_accounts where user_id = $1', [hostId]);
-  saved = { verifiedAt: acc.rows[0].identity_verified_at, founder: prof.rows[0].founder_number, payouts: pay.rowCount === 1 };
+  saved = { founder: prof.rows[0].founder_number, payouts: pay.rowCount === 1 };
 
-  await c.query('update public.accounts set identity_verified_at = coalesce(identity_verified_at, now()) where id = $1', [hostId]);
   if (!saved.payouts) {
     await c.query('insert into public.host_stripe_accounts (user_id, stripe_account_id) values ($1, $2)', [hostId, `acct_test_e2e_${stamp}`]);
   }
@@ -66,7 +64,6 @@ test.afterAll(async () => {
     await c.query(`delete from public.${table} where listing_id = any($1)`, [list]);
   }
   await c.query('delete from public.listings where id = any($1)', [list]);
-  await c.query('update public.accounts set identity_verified_at = $1 where id = $2', [saved.verifiedAt, hostId]);
   await c.query(`update public.profiles set founder_number = $1 where user_id = $2 and segment = 'host'`, [saved.founder, hostId]);
   if (!saved.payouts) await c.query('delete from public.host_stripe_accounts where user_id = $1', [hostId]);
   const notes = await c.query(

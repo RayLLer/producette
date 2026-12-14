@@ -17,6 +17,7 @@ import { notify } from '@/lib/server/notifications';
 import { getCurrentFeeSettings } from '@/lib/server/site';
 import { rankListings } from '@/lib/server/ranking';
 import { feePercents } from '@/lib/domain/account-display';
+import { canHostResume } from '@/lib/domain/listing-reports';
 import {
   canChangeStatus,
   founderNumberFor,
@@ -31,7 +32,7 @@ import {
 // Review of listings (N3, part 4a; docs/publicaciones.md → Revisión). Every change of status is
 // one transaction with the listing row locked, and checks the transition with canChangeStatus.
 
-export type ReviewError = 'notFound' | 'wrongStatus' | 'incomplete' | 'ownershipRequired';
+export type ReviewError = 'notFound' | 'wrongStatus' | 'incomplete' | 'ownershipRequired' | 'pausedByPanel';
 
 /** The Host's side of "what is missing": identity and payout account (shared by page and submit). */
 export async function hostReadiness(userId: string, conn: Tx | typeof db = db) {
@@ -104,7 +105,10 @@ export async function submitListing(
   });
 }
 
-/** Pause or resume (Host, no review: decision of 2026-12-13). */
+/**
+ * Pause or resume (Host, no review: decision of 2026-12-13). A listing paused by the panel can't
+ * be resumed here: it comes back when the panel approves its review (N5 3c, 2026-12-14).
+ */
 export async function setListingPaused(
   viewer: Viewer,
   id: string,
@@ -113,6 +117,9 @@ export async function setListingPaused(
   return db.transaction(async (tx) => {
     const row = await lockListing(tx, id);
     if (!row || row.hostUserId !== viewer.id) return { ok: false as const, error: 'notFound' as const };
+    if (action === 'resume' && !canHostResume({ status: row.status as ListingStatus, panelPaused: row.panelPausedAt !== null })) {
+      return { ok: false as const, error: row.panelPausedAt !== null ? ('pausedByPanel' as const) : ('wrongStatus' as const) };
+    }
     if (!canChangeStatus(row.status as ListingStatus, action)) return { ok: false as const, error: 'wrongStatus' as const };
     await tx.update(listings).set({ status: nextStatus(action) }).where(eq(listings.id, id));
     return { ok: true as const };

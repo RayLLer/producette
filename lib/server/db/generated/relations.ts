@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { usersInAuth, accounts, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, identityVerifications, notifications, listings, listingTypes, listingZones, listingRevisions, listingPhotos, listingLocations, listingWeeklyHours, listingCalendarBlocks, listingRankings, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
+import { usersInAuth, accounts, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, identityVerifications, notifications, listings, listingTypes, listingZones, listingRevisions, listingPhotos, listingLocations, listingWeeklyHours, listingReports, listingCalendarBlocks, listingRankings, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
 
 export const accountsRelations = relations(accounts, ({one, many}) => ({
 	usersInAuth: one(usersInAuth, {
@@ -24,6 +24,12 @@ export const accountsRelations = relations(accounts, ({one, many}) => ({
 	identityVerifications: many(identityVerifications),
 	notifications: many(notifications),
 	listings: many(listings),
+	listingReports_reporterUserId: many(listingReports, {
+		relationName: "listingReports_reporterUserId_accounts_id"
+	}),
+	listingReports_resolvedBy: many(listingReports, {
+		relationName: "listingReports_resolvedBy_accounts_id"
+	}),
 }));
 
 export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
@@ -110,6 +116,7 @@ export const listingsRelations = relations(listings, ({one, many}) => ({
 	listingPhotos: many(listingPhotos),
 	listingLocations: many(listingLocations),
 	listingWeeklyHours: many(listingWeeklyHours),
+	listingReports: many(listingReports),
 	listingCalendarBlocks: many(listingCalendarBlocks),
 	listingRankings: many(listingRankings),
 	listingServiceZones: many(listingServiceZones),
@@ -155,6 +162,23 @@ export const listingWeeklyHoursRelations = relations(listingWeeklyHours, ({one})
 	listing: one(listings, {
 		fields: [listingWeeklyHours.listingId],
 		references: [listings.id]
+	}),
+}));
+
+export const listingReportsRelations = relations(listingReports, ({one}) => ({
+	listing: one(listings, {
+		fields: [listingReports.listingId],
+		references: [listings.id]
+	}),
+	account_reporterUserId: one(accounts, {
+		fields: [listingReports.reporterUserId],
+		references: [accounts.id],
+		relationName: "listingReports_reporterUserId_accounts_id"
+	}),
+	account_resolvedBy: one(accounts, {
+		fields: [listingReports.resolvedBy],
+		references: [accounts.id],
+		relationName: "listingReports_resolvedBy_accounts_id"
 	}),
 }));
 

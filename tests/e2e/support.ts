@@ -27,6 +27,13 @@ export function authFile(user: SeedUser): string {
   return path.join(__dirname, '.auth', `${user}.json`);
 }
 
+/**
+ * Hosts with verified identity during the whole run (hosts.setup.ts sets it, hosts.teardown.ts
+ * restores the seed's value). Specs don't change it themselves: parallel workers would undo it.
+ */
+export const VERIFIED_HOSTS: SeedUser[] = ['host1', 'fundador1'];
+export const verifiedHostsFile = path.join(__dirname, '.auth', 'verified-hosts.json');
+
 /** Logs in through the form. Only for tests about the login itself or that sign out. */
 export async function loginThroughForm(page: Page, user: SeedUser, next = ''): Promise<void> {
   await page.goto(`/es/login${next}`);

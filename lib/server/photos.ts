@@ -17,6 +17,7 @@ import {
 } from '@/lib/domain/photos';
 import type { ListingStatus } from '@/lib/domain/listings';
 import { canRemovePhoto, editsLive } from '@/lib/domain/listing-revisions';
+import { photoMinimumApplies } from '@/lib/domain/listing-reports';
 import { ensureRevisionForPhotos } from '@/lib/server/listing-revisions';
 
 // Listing photos (N3, part 3; docs/publicaciones.md → Fotos). Flow:
@@ -89,6 +90,11 @@ async function ownEditableListing(viewer: Viewer, listingId: string): Promise<Ph
 async function isLive(listingId: string): Promise<boolean> {
   const [row] = await db.select({ status: listings.status }).from(listings).where(eq(listings.id, listingId));
   return Boolean(row && editsLive(row.status as ListingStatus));
+}
+
+async function minimumApplies(listingId: string): Promise<boolean> {
+  const [row] = await db.select({ status: listings.status, panelPausedAt: listings.panelPausedAt }).from(listings).where(eq(listings.id, listingId));
+  return Boolean(row && photoMinimumApplies({ status: row.status as ListingStatus, panelPaused: row.panelPausedAt !== null }));
 }
 
 async function photoCount(listingId: string): Promise<number> {
@@ -199,9 +205,10 @@ export async function deleteListingPhoto(
 ): Promise<{ ok: true } | { ok: false; error: PhotoError }> {
   const denied = await ownEditableListing(viewer, listingId);
   if (denied) return { ok: false, error: denied };
-  const live = await isLive(listingId);
+  const live = await minimumApplies(listingId);
   const removed = await db.transaction(async (tx) => {
-    // A live listing never drops below MIN_PHOTOS visible photos (decision of 2026-12-13).
+    // A live listing never drops below MIN_PHOTOS visible photos (decision of 2026-12-13), except
+    // while the panel has it paused (N5 3c): checked again when it is sent to review.
     const [target] = await tx
       .select({ approved: listingPhotos.approved })
       .from(listingPhotos)

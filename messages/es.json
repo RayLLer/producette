@@ -653,6 +653,18 @@
       "listing-changes-rejected": {
         "title": "Tus cambios necesitan ajustes",
         "body": "Los cambios de \"{title}\" no se publicaron: {reason}. La versión anterior sigue visible; corrígelos y envíalos de nuevo."
+      },
+      "listing-paused-by-panel": {
+        "title": "Pausamos tu publicación",
+        "body": "\"{title}\" no se ve en Producette por un reporte: {reason}. Actualiza las fotos y envíala a revisión para que vuelva."
+      },
+      "listing-reinstated": {
+        "title": "Tu publicación volvió",
+        "body": "Aprobamos los cambios de \"{title}\" y ya está publicada otra vez."
+      },
+      "listing-report-reviewed": {
+        "title": "Revisamos tu reporte",
+        "body": "Gracias por avisarnos sobre \"{title}\". El equipo de Producette ya lo revisó."
       }
     }
   },
@@ -746,7 +758,8 @@
       "home": "Inicio",
       "catalog": "Catálogo",
       "backToSite": "Volver a la web",
-      "review": "Revisión"
+      "review": "Revisión",
+      "reports": "Reportes"
     },
     "roles": {
       "admin": "Admin",
@@ -908,7 +921,57 @@
       "newPhotos": "Fotos nuevas ({count})",
       "decision": "Decisión",
       "changesApproved": "Cambios aprobados: ya se ven en la publicación.",
-      "changesRejected": "Cambios rechazados. El Host recibió el motivo y sigue visible la versión anterior."
+      "changesRejected": "Cambios rechazados. El Host recibió el motivo y sigue visible la versión anterior.",
+      "panelPaused": "Pausada por un reporte: {reason}. Si apruebas, vuelve a publicarse.",
+      "seeReports": "Ver los reportes",
+      "allPhotos": "{count, plural, one {# foto} other {# fotos}} (todas, para verificar que coinciden)"
+    },
+    "reports": {
+      "title": "Reportes de fotos",
+      "intro": "Publicaciones que alguien reportó porque no coinciden con sus fotos. Descarta los reportes si coincide, o pausa la publicación: el Host ve el motivo, actualiza las fotos y la envía a revisión.",
+      "openTitle": "{count, plural, =0 {Sin reportes abiertos} one {# publicación con reportes} other {# publicaciones con reportes}}",
+      "empty": "No hay reportes abiertos.",
+      "noName": "Sin nombre",
+      "reportCount": "{count, plural, one {# reporte} other {# reportes}}",
+      "since": "desde el {date}",
+      "back": "Volver a los reportes",
+      "seeListing": "Ver la publicación completa",
+      "listingStatus": {
+        "draft": "Borrador",
+        "in_review": "En revisión",
+        "published": "Publicada",
+        "paused": "Pausada por su Host",
+        "rejected": "Rechazada",
+        "panelPaused": "Pausada por el panel"
+      },
+      "panelPauseReason": "Motivo de la pausa: {reason}",
+      "reportsTitle": "{count, plural, one {# reporte} other {# reportes}}",
+      "reportStatus": {
+        "open": "Abierto",
+        "dismissed": "Descartado",
+        "paused": "Publicación pausada"
+      },
+      "resolution": "Resuelto el {date}: {reason}",
+      "photosTitle": "{count, plural, one {# foto publicada} other {# fotos publicadas}}",
+      "photoAlt": "Foto {n}",
+      "decision": "Decisión",
+      "decisionHint": "Descartar cierra los reportes abiertos. Pausar saca la publicación de Explorar y de su página, cierra los reportes y avisa al Host con el motivo. A quien reportó le llega un aviso sin el resultado.",
+      "nothingOpen": "No hay reportes abiertos para esta publicación.",
+      "readOnly": "Finanzas solo consulta: deciden Admin y Soporte.",
+      "reason": "Motivo",
+      "reasonHint": "Queda en la bitácora. Si pausas, el Host lo lee: escríbelo claro.",
+      "pause": "Pausar la publicación",
+      "dismiss": "Descartar reportes",
+      "paused": "Publicación pausada. Avisamos al Host y a quien reportó.",
+      "dismissed": "Reportes descartados. Avisamos a quien reportó.",
+      "errors": {
+        "reasonRequired": "Escribe el motivo.",
+        "reasonTooLong": "El motivo es demasiado largo.",
+        "notFound": "Esta publicación no existe.",
+        "noOpenReports": "Ya no hay reportes abiertos. Recarga la página.",
+        "cannotPause": "La publicación ya no se puede pausar. Recarga la página.",
+        "generic": "No se pudo completar. Inténtalo de nuevo."
+      }
     }
   },
   "HostListings": {
@@ -1109,7 +1172,8 @@
         "wrongStatus": "La publicación cambió de estado. Recarga la página.",
         "incomplete": "Falta completar algo. Recarga la página para ver qué.",
         "ownershipRequired": "Marca la declaración de propiedad o autorización.",
-        "generic": "No se pudo completar. Inténtalo de nuevo."
+        "generic": "No se pudo completar. Inténtalo de nuevo.",
+        "pausedByPanel": "Producette pausó esta publicación. Vuelve cuando el equipo apruebe su revisión."
       },
       "viewPublic": "Ver la ficha pública",
       "noHoursHidden": "Sin horario semanal, esta publicación no aparece en Explorar. Agrega al menos un tramo en el formulario."
@@ -1136,7 +1200,8 @@
         "nothingToReview": "No hay cambios que revisar.",
         "incomplete": "Falta el título, la descripción o la ubicación en los cambios.",
         "revisionInReview": "Tus cambios están en revisión. Podrás modificarlos cuando el equipo responda.",
-        "generic": "No se pudo completar. Inténtalo de nuevo."
+        "generic": "No se pudo completar. Inténtalo de nuevo.",
+        "tooFewPhotos": "Necesita al menos {min} fotos para volver a publicarse."
       },
       "save": "Guardar cambios"
     },
@@ -1165,6 +1230,14 @@
       "minutes": "{minutes} min",
       "hours": "{hours} h",
       "hoursMinutes": "{hours} h {minutes} min"
+    },
+    "panelPause": {
+      "title": "Pausada por Producette",
+      "reason": "Pausamos esta publicación por un reporte: {reason}",
+      "body": "No aparece en Explorar ni en su página. Cambia las fotos que no coinciden (puedes borrarlas y subir nuevas) y envíala a revisión: vuelve a publicarse cuando el equipo la apruebe.",
+      "inReview": "Enviada a revisión el {date}. Vuelve a publicarse cuando el equipo la apruebe.",
+      "submit": "Enviar a revisión",
+      "rule": "Esta publicación no se ve mientras la revisamos. El precio, las horas, las reglas y los demás detalles se guardan al momento. El título, la descripción, la ubicación y las fotos nuevas se revisan con ella cuando la envías a revisión."
     }
   },
   "HostCalendar": {
@@ -1290,7 +1363,10 @@
       "title": "Pago Protegido",
       "body": "El Host recibe el dinero cuando confirmas que el trabajo está hecho."
     },
-    "verified": "Identidad verificada"
+    "verified": "Identidad verificada",
+    "report": {
+      "link": "¿Las fotos no coinciden? Repórtalo"
+    }
   },
   "Explore": {
     "meta": {
@@ -1470,6 +1546,28 @@
     "whatClientsSee": {
       "title": "Qué ven los clientes",
       "body": "Tu nombre con la inicial del apellido, tu presentación, el badge de identidad verificada, tus publicaciones visibles, tus reviews con tus respuestas, tus reservas completadas y tus cancelaciones de los últimos 6 meses. Nunca ven tu email, tu teléfono ni la dirección exacta de tus espacios antes del pago. Tu perfil no aparece en Google."
+    }
+  },
+  "ListingReport": {
+    "metaTitle": "Reportar una publicación",
+    "title": "Reportar: no coincide con las fotos",
+    "intro": "Cuéntanos qué es distinto de lo que muestran las fotos. El equipo de Producette lo revisa; el Host no sabrá quién lo reportó.",
+    "description": "¿Qué no coincide?",
+    "hint": "Entre {min} y {max} caracteres.",
+    "submit": "Enviar reporte",
+    "sending": "Enviando…",
+    "cancel": "Cancelar",
+    "sent": "Gracias. Recibimos tu reporte y te avisaremos por la campana cuando lo revisemos.",
+    "back": "Volver a la publicación",
+    "ownListing": "Es tu publicación: no puedes reportarla. Si las fotos ya no coinciden, actualízalas desde Mis publicaciones.",
+    "alreadyReported": "Ya reportaste esta publicación. Te avisaremos por la campana cuando lo revisemos.",
+    "errors": {
+      "tooShort": "Escribe al menos {min} caracteres.",
+      "tooLong": "Escribe como máximo {max} caracteres.",
+      "notFound": "Esta publicación ya no está disponible.",
+      "ownListing": "Es tu publicación: no puedes reportarla.",
+      "alreadyReported": "Ya reportaste esta publicación.",
+      "generic": "No se pudo enviar. Inténtalo de nuevo."
     }
   }
 }

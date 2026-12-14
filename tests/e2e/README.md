@@ -32,6 +32,7 @@ Al crear una pantalla nueva, añade su regla en `RULES` y su ruta en `responsive
 
 - **Contra la app compilada** (`next build` + `next start`, en el puerto 3000, el que permite el token de Mapbox): las páginas responden sin compilar al vuelo. Antes de correrlos, cierra `npm run dev`: Playwright no usa un puerto ocupado.
 - **Un login por usuario**: `auth.setup.ts` inicia sesión una vez con cada usuario del seed y guarda la sesión en `.auth/` (en `.gitignore`). Los tests la usan con `test.use({ storageState: authFile('host1') })`.
+- **Hosts verificados**: `hosts.setup.ts` deja host1 y fundador1 con la identidad verificada durante toda la corrida y `hosts.teardown.ts` les devuelve el valor del seed. Ningún spec la cambia por su cuenta: con dos workers, uno la devolvía mientras otro todavía la necesitaba.
   - Solo pasan por el formulario de login los tests del login y los que cierran sesión: cerrar sesión invalida esa sesión, y las guardadas tienen que seguir sirviendo.
 - **Escritorio para los recorridos, teléfono para el diseño**:
   - El proyecto `escritorio` corre todos los specs.

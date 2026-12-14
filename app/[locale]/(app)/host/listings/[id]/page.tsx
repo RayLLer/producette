@@ -92,6 +92,8 @@ export default async function EditListingPage({ params }: Props) {
   const editable = listing.status === 'draft' || listing.status === 'rejected';
   const title = (listing.primaryLocale === 'en' ? listing.texts.titleEn : listing.texts.titleEs) ?? '';
   const hasPending = Boolean(revision && (revision.changed.length > 0 || revision.newPhotos > 0));
+  // Paused by the panel over a report (N5 3c): comes back only through review.
+  const panelPaused = listing.status === 'paused' && listing.panelPauseReason !== null;
 
   return (
     <div className="grid gap-6">
@@ -109,20 +111,25 @@ export default async function EditListingPage({ params }: Props) {
             {t('form.rejected', { reason: listing.rejectionReason })}
           </p>
         )}
+        {panelPaused && (
+          <p role="alert" className="mt-2 text-sm text-destructive">
+            {t('panelPause.reason', { reason: listing.panelPauseReason! })}
+          </p>
+        )}
       </header>
 
       <div className="grid gap-6 desktop:grid-cols-[1fr_300px] desktop:items-start">
         <div className="min-w-0">
           {editable || live ? (
             <div className="grid gap-6">
-              {live && <p className="rounded-lg border bg-card p-4 text-sm">{t('changes.rule')}</p>}
-              <PhotoManager listingId={listing.id} title={title} initial={photos} minPhotos={MIN_PHOTOS} live={live} />
+              {live && <p className="rounded-lg border bg-card p-4 text-sm">{panelPaused ? t('panelPause.rule') : t('changes.rule')}</p>}
+              <PhotoManager listingId={listing.id} title={title} initial={photos} minPhotos={MIN_PHOTOS} live={live && !panelPaused} />
               {/* Once it can be sent, "Enviar a revisión" / "Enviar cambios" is the one coral button. */}
               <ListingForm
                 listing={withRevision(listing, revision)}
                 features={features}
                 zones={zones}
-                saveSecondary={editable ? missing.length === 0 : hasPending && revision?.status === 'draft'}
+                saveSecondary={editable ? missing.length === 0 : panelPaused ? revision?.status !== 'in_review' : hasPending && revision?.status === 'draft'}
                 live={live}
               />
             </div>
@@ -157,7 +164,7 @@ export default async function EditListingPage({ params }: Props) {
           ) : (
             <>
               <h2 id="status-title" className="font-semibold">
-                {t(`status.${listing.status}`)}
+                {panelPaused ? t('panelPause.title') : t(`status.${listing.status}`)}
               </h2>
               {listing.status === 'in_review' && (
                 <p className="text-sm">
@@ -175,12 +182,41 @@ export default async function EditListingPage({ params }: Props) {
                   </Link>
                 </>
               )}
-              {listing.status === 'paused' && <p className="text-sm">{t('review.paused')}</p>}
-              {live && <PauseToggle listingId={listing.id} paused={listing.status === 'paused'} />}
+              {listing.status === 'paused' && !panelPaused && <p className="text-sm">{t('review.paused')}</p>}
+              {live && !panelPaused && <PauseToggle listingId={listing.id} paused={listing.status === 'paused'} />}
+              {panelPaused && (
+                <div className="grid gap-2">
+                  {revision?.status === 'in_review' ? (
+                    <p className="text-sm">
+                      {revision.submittedAt
+                        ? t('panelPause.inReview', { date: format.dateTime(new Date(revision.submittedAt), { dateStyle: 'medium' }) })
+                        : t('review.inReviewNoDate')}
+                    </p>
+                  ) : (
+                    <>
+                      <p className="text-sm">{t('panelPause.body')}</p>
+                      {revision && hasPending && (
+                        <ul className="grid list-disc gap-1 pl-5 text-sm">
+                          {revision.changed.map((g) => (
+                            <li key={g}>{t(`changes.groups.${g}`)}</li>
+                          ))}
+                          {revision.newPhotos > 0 && <li>{t('changes.newPhotos', { count: revision.newPhotos })}</li>}
+                        </ul>
+                      )}
+                      {revision?.rejectionReason && (
+                        <p role="alert" className="text-sm text-destructive">
+                          {t('changes.rejected', { reason: revision.rejectionReason })}
+                        </p>
+                      )}
+                      <RevisionControls listingId={listing.id} canSubmit canDiscard={Boolean(revision && hasPending)} submitLabel={t('panelPause.submit')} />
+                    </>
+                  )}
+                </div>
+              )}
             </>
           )}
 
-          {live && revision && hasPending && (
+          {live && !panelPaused && revision && hasPending && (
             <section aria-labelledby="changes-title" className="grid gap-2 border-t pt-3">
               <h3 id="changes-title" className="font-semibold">
                 {revision.status === 'in_review' ? t('changes.inReviewTitle') : t('changes.pendingTitle')}

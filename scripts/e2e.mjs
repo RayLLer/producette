@@ -62,6 +62,7 @@ const RULES = [
   [/^(app\/admin\/|lib\/server\/catalog\.ts|lib\/domain\/catalog\.ts)/, ['admin']],
   [/^(app\/admin\/review\/|lib\/server\/listing-review\.ts|app\/\[locale\]\/\(app\)\/host\/listings\/\[id\]\/review-)/, ['review']],
   [/^lib\/domain\/listings\.ts$/, ['review']],
+  [/^(app\/admin\/reports\/|app\/\[locale\]\/\(app\)\/report\/|lib\/server\/listing-reports\.ts|lib\/domain\/listing-reports\.ts)/, ['reports', 'review', 'edit-published']],
   [/^(lib\/server\/listing-revisions\.ts|lib\/domain\/listing-revisions\.ts|app\/admin\/review\/changes\/)/, ['edit-published', 'review']],
   [/^app\/\[locale\]\/\(app\)\/host\/listings\/\[id\]\//, ['edit-published']],
   [/^(lib\/server\/calendar\.ts|lib\/domain\/(availability|time-zone)\.ts)/, ['listings', 'review', 'public-listing']],

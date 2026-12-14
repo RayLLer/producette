@@ -4,6 +4,7 @@ import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { MIN_PHOTOS } from '@/lib/domain/listings';
 import { changeRevision, submitForReview, togglePause, type ReviewActionResult } from './review-actions';
 
 /** "Enviar a revisión", with the ownership declaration for locations (alcance 69). */
@@ -56,19 +57,30 @@ function Submit({ label, pendingLabel, secondary = false }: { label: string; pen
 }
 
 /** Send the pending changes of a published listing, or discard them (N3 4b). */
-export function RevisionControls({ listingId, canSubmit }: { listingId: string; canSubmit: boolean }) {
+export function RevisionControls({
+  listingId,
+  canSubmit,
+  canDiscard = true,
+  submitLabel,
+}: {
+  listingId: string;
+  canSubmit: boolean;
+  canDiscard?: boolean;
+  /** A listing paused by the panel is "sent to review", even without changes (N5 3c). */
+  submitLabel?: string;
+}) {
   const t = useTranslations('HostListings.changes');
   const [state, action] = useActionState<ReviewActionResult | null, FormData>(changeRevision, null);
   return (
     <form action={action} className="grid gap-2">
       <input type="hidden" name="id" value={listingId} />
       <div className="flex flex-wrap gap-2">
-        {canSubmit && <Choice name="submit" label={t('submit')} />}
-        <Choice name="discard" label={t('discard')} secondary />
+        {canSubmit && <Choice name="submit" label={submitLabel ?? t('submit')} />}
+        {canDiscard && <Choice name="discard" label={t('discard')} secondary />}
       </div>
       {state && !state.ok && (
         <p role="alert" className="text-sm text-destructive">
-          {t(`errors.${state.error}` as 'errors.generic')}
+          {t(`errors.${state.error}` as 'errors.generic', { min: MIN_PHOTOS })}
         </p>
       )}
     </form>

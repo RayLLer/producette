@@ -22,7 +22,10 @@ export default async function ReviewChangesPage({ params }: { params: Promise<{ 
   if (!UUID.test(id)) notFound();
   const [rev, catalog, t] = await Promise.all([getRevisionForReview(id), listCatalog(), getTranslations('Admin.review')]);
   if (!rev) notFound();
-  const photos = (await listListingPhotos(rev.listingId)).filter((p) => !p.approved);
+  // Paused by the panel over a report (N5 3c): approving publishes it again, so every photo is
+  // shown (the Host may have only deleted some), not just the new ones.
+  const panelPaused = rev.panelPauseReason !== null;
+  const photos = (await listListingPhotos(rev.listingId)).filter((p) => panelPaused || !p.approved);
   const canDecide = (viewer.role === 'admin' || viewer.role === 'soporte') && rev.status === 'in_review';
   const zone = (k: string | null) => catalog.zones.find((z) => z.key === k)?.nameEs ?? k ?? '—';
 
@@ -62,6 +65,14 @@ export default async function ReviewChangesPage({ params }: { params: Promise<{ 
         <Link href={`/admin/review/${rev.listingId}`} className="text-sm underline underline-offset-4">
           {t('seeListing')}
         </Link>
+        {panelPaused && (
+          <p className="mt-3 rounded-md border border-primary/40 bg-card p-3 text-sm">
+            {t('panelPaused', { reason: rev.panelPauseReason! })}{' '}
+            <Link href={`/admin/reports/${rev.listingId}`} className="underline underline-offset-4">
+              {t('seeReports')}
+            </Link>
+          </p>
+        )}
       </header>
 
       <div className="grid gap-6 desktop:grid-cols-[1fr_320px] desktop:items-start">
@@ -72,7 +83,7 @@ export default async function ReviewChangesPage({ params }: { params: Promise<{ 
           )}
           {photos.length > 0 && (
             <section className="grid gap-3 rounded-lg border bg-card p-5">
-              <h2 className="font-semibold">{t('newPhotos', { count: photos.length })}</h2>
+              <h2 className="font-semibold">{panelPaused ? t('allPhotos', { count: photos.length }) : t('newPhotos', { count: photos.length })}</h2>
               <ul className="grid grid-cols-2 gap-3 tablet:grid-cols-3">
                 {photos.map((p, i) => (
                   <li key={p.id}>

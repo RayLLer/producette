@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { cache } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
-import { ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Flag, ShieldCheck } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { alternatesForPaths } from '@/lib/seo';
 import { formatUsd } from '@/lib/format';
@@ -217,6 +217,11 @@ export default async function PublicListingPage({ params, searchParams }: Props)
               <p className="mt-1">{t('protection.body')}</p>
             </div>
           </div>
+          {/* Report (N5 3c): signed-in people only; the report page asks to log in first. */}
+          <Link href={`/report/${listing.id}`} className="inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground underline-offset-4 hover:underline">
+            <Flag className="size-4" aria-hidden="true" />
+            {t('report.link')}
+          </Link>
         </aside>
       </div>
     </main>

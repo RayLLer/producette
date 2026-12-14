@@ -25,6 +25,12 @@ export const NOTIFICATION_KINDS = [
   'listing-changes-approved',
   /** N3 4b: the panel sent the changes back, with the reason (web + email). */
   'listing-changes-rejected',
+  /** N5 3c: the panel paused a reported listing, with the reason (web + email: the Host has to act). */
+  'listing-paused-by-panel',
+  /** N5 3c: the panel approved the review of a listing it had paused; it is published again (web + email). */
+  'listing-reinstated',
+  /** N5 3c: the panel handled a report (web only; never says whether it paused or dismissed). */
+  'listing-report-reviewed',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

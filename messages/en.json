@@ -653,6 +653,18 @@
       "listing-changes-rejected": {
         "title": "Your changes need adjustments",
         "body": "The changes to \"{title}\" were not published: {reason}. The previous version is still visible; fix them and send them again."
+      },
+      "listing-paused-by-panel": {
+        "title": "We paused your listing",
+        "body": "\"{title}\" is hidden on Producette because of a report: {reason}. Update the photos and send it to review to bring it back."
+      },
+      "listing-reinstated": {
+        "title": "Your listing is back",
+        "body": "We approved the changes to \"{title}\" and it is published again."
+      },
+      "listing-report-reviewed": {
+        "title": "We reviewed your report",
+        "body": "Thanks for letting us know about \"{title}\". The Producette team has reviewed it."
       }
     }
   },
@@ -746,7 +758,8 @@
       "home": "Home",
       "catalog": "Catalog",
       "backToSite": "Back to the site",
-      "review": "Review"
+      "review": "Review",
+      "reports": "Reports"
     },
     "roles": {
       "admin": "Admin",
@@ -908,7 +921,57 @@
       "newPhotos": "New photos ({count})",
       "decision": "Decision",
       "changesApproved": "Changes approved: they now show on the listing.",
-      "changesRejected": "Changes rejected. The Host received the reason and the previous version stays visible."
+      "changesRejected": "Changes rejected. The Host received the reason and the previous version stays visible.",
+      "panelPaused": "Paused over a report: {reason}. Approving publishes it again.",
+      "seeReports": "See the reports",
+      "allPhotos": "{count, plural, one {# photo} other {# photos}} (all of them, to check they match)"
+    },
+    "reports": {
+      "title": "Photo reports",
+      "intro": "Listings someone reported because they don't match their photos. Dismiss the reports if it matches, or pause the listing: the Host sees the reason, updates the photos and sends it to review.",
+      "openTitle": "{count, plural, =0 {No open reports} one {# listing with reports} other {# listings with reports}}",
+      "empty": "There are no open reports.",
+      "noName": "No name",
+      "reportCount": "{count, plural, one {# report} other {# reports}}",
+      "since": "since {date}",
+      "back": "Back to reports",
+      "seeListing": "See the full listing",
+      "listingStatus": {
+        "draft": "Draft",
+        "in_review": "In review",
+        "published": "Published",
+        "paused": "Paused by its Host",
+        "rejected": "Rejected",
+        "panelPaused": "Paused by the panel"
+      },
+      "panelPauseReason": "Pause reason: {reason}",
+      "reportsTitle": "{count, plural, one {# report} other {# reports}}",
+      "reportStatus": {
+        "open": "Open",
+        "dismissed": "Dismissed",
+        "paused": "Listing paused"
+      },
+      "resolution": "Resolved on {date}: {reason}",
+      "photosTitle": "{count, plural, one {# published photo} other {# published photos}}",
+      "photoAlt": "Photo {n}",
+      "decision": "Decision",
+      "decisionHint": "Dismissing closes the open reports. Pausing takes the listing off Explore and its page, closes the reports and tells the Host the reason. Reporters get a notice without the outcome.",
+      "nothingOpen": "This listing has no open reports.",
+      "readOnly": "Finance can only view: Admin and Support decide.",
+      "reason": "Reason",
+      "reasonHint": "It goes to the audit log. If you pause, the Host reads it: write it clearly.",
+      "pause": "Pause the listing",
+      "dismiss": "Dismiss reports",
+      "paused": "Listing paused. We told the Host and the reporters.",
+      "dismissed": "Reports dismissed. We told the reporters.",
+      "errors": {
+        "reasonRequired": "Write the reason.",
+        "reasonTooLong": "The reason is too long.",
+        "notFound": "This listing doesn't exist.",
+        "noOpenReports": "There are no open reports anymore. Reload the page.",
+        "cannotPause": "The listing can't be paused anymore. Reload the page.",
+        "generic": "It couldn't be completed. Try again."
+      }
     }
   },
   "HostListings": {
@@ -1109,7 +1172,8 @@
         "wrongStatus": "The listing changed status. Reload the page.",
         "incomplete": "Something is still missing. Reload the page to see what.",
         "ownershipRequired": "Check the ownership or authorization statement.",
-        "generic": "Could not complete it. Please try again."
+        "generic": "Could not complete it. Please try again.",
+        "pausedByPanel": "Producette paused this listing. It comes back once the team approves its review."
       },
       "viewPublic": "View the public page",
       "noHoursHidden": "Without weekly hours, this listing does not appear in Explore. Add at least one time range in the form."
@@ -1136,7 +1200,8 @@
         "nothingToReview": "There are no changes to review.",
         "incomplete": "The changes are missing the title, description or location.",
         "revisionInReview": "Your changes are in review. You can modify them once the team answers.",
-        "generic": "Could not complete it. Please try again."
+        "generic": "Could not complete it. Please try again.",
+        "tooFewPhotos": "It needs at least {min} photos to be published again."
       },
       "save": "Save changes"
     },
@@ -1165,6 +1230,14 @@
       "minutes": "{minutes} min",
       "hours": "{hours} h",
       "hoursMinutes": "{hours} h {minutes} min"
+    },
+    "panelPause": {
+      "title": "Paused by Producette",
+      "reason": "We paused this listing over a report: {reason}",
+      "body": "It doesn't show on Explore or on its page. Change the photos that don't match (you can delete them and upload new ones) and send it to review: it is published again once the team approves it.",
+      "inReview": "Sent to review on {date}. It is published again once the team approves it.",
+      "submit": "Send to review",
+      "rule": "This listing is hidden while we review it. Price, hours, rules and the other details are saved at once. The title, description, location and new photos are reviewed with it when you send it to review."
     }
   },
   "HostCalendar": {
@@ -1290,7 +1363,10 @@
       "title": "Protected Payment",
       "body": "The Host gets paid when you confirm the work is done."
     },
-    "verified": "Verified identity"
+    "verified": "Verified identity",
+    "report": {
+      "link": "Photos don't match? Report it"
+    }
   },
   "Explore": {
     "meta": {
@@ -1470,6 +1546,28 @@
     "whatClientsSee": {
       "title": "What clients see",
       "body": "Your first name and last initial, your introduction, the verified identity badge, your visible listings, your reviews with your replies, your completed bookings and your cancellations in the last 6 months. They never see your email, phone or the exact address of your spaces before payment. Your profile doesn't appear on Google."
+    }
+  },
+  "ListingReport": {
+    "metaTitle": "Report a listing",
+    "title": "Report: doesn't match the photos",
+    "intro": "Tell us what is different from what the photos show. The Producette team reviews it; the Host won't know who reported it.",
+    "description": "What doesn't match?",
+    "hint": "Between {min} and {max} characters.",
+    "submit": "Send report",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "sent": "Thanks. We got your report and will let you know through the bell when we review it.",
+    "back": "Back to the listing",
+    "ownListing": "This is your listing: you can't report it. If the photos no longer match, update them from My listings.",
+    "alreadyReported": "You already reported this listing. We'll let you know through the bell when we review it.",
+    "errors": {
+      "tooShort": "Write at least {min} characters.",
+      "tooLong": "Write {max} characters at most.",
+      "notFound": "This listing is no longer available.",
+      "ownListing": "This is your listing: you can't report it.",
+      "alreadyReported": "You already reported this listing.",
+      "generic": "It couldn't be sent. Try again."
     }
   }
 }
