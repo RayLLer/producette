@@ -53,7 +53,7 @@ test.describe('sin sesión', () => {
 
 const SIGNED_IN: Record<string, { user: SeedUser; paths: string[] }> = {
   cliente: { user: 'cliente2', paths: ['/es/account', '/es/account/profile', '/es/account/verification', '/es/notifications'] },
-  host: { user: 'fundador1', paths: ['/es/host', '/es/host/listings', '/es/host/listings?tab=service', '/es/host/listings/new', '/es/host/calendar'] },
+  host: { user: 'fundador1', paths: ['/es/host', '/es/host/listings', '/es/host/listings?tab=service', '/es/host/listings/new', '/es/host/calendar', '/es/host/profile'] },
   panel: { user: 'finanzas1', paths: ['/admin', '/admin/review', '/admin/catalog'] },
   admin: { user: 'admin1', paths: ['/admin/catalog'] },
 };

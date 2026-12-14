@@ -106,7 +106,14 @@ export default async function PublicListingPage({ params, searchParams }: Props)
             <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary font-bold text-secondary-foreground">
               {listing.host.initials}
             </span>
-            <p className="font-semibold">{t(`hostBlock.${listing.kind}`, { name: hostName })}</p>
+            <div className="grid gap-0.5">
+              <p className="font-semibold">{t(`hostBlock.${listing.kind}`, { name: hostName })}</p>
+              {listing.host.profileId && (
+                <Link href={`/hosts/${listing.host.profileId}`} className="text-sm underline underline-offset-4">
+                  {t('hostBlock.viewProfile')}
+                </Link>
+              )}
+            </div>
           </div>
 
           <section className="grid gap-2" lang={listing.textLocale}>

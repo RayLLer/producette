@@ -46,7 +46,7 @@ Al crear una pantalla nueva, añade su regla en `RULES` y su ruta en `responsive
 | `homepage`, `site-nav` | Idiomas, SEO, barra, calculadora, cerrar sesión |
 | `account-pages`, `onboarding` | Login, registro, recuperación, páginas legales |
 | `account`, `identity`, `notifications` | Mi cuenta, verificación de identidad, campana |
-| `host`, `referral`, `listings` | Panel del Host, enlace propio, Mis publicaciones |
+| `host`, `referral`, `listings` | Panel del Host, Mi perfil de Host, enlace propio, Mis publicaciones |
 | `admin` | Panel de administración y catálogo |
 | `map`, `internal-endpoints` | Mapa de Mapbox, rutas internas protegidas |
-| `public-listing` | Ficha pública y Explorar, sin sesión: URL legible, tarifas, horas libres, idioma original, 404 de borradores, búsqueda, filtros y fecha, páginas de categoría (URLs, redirecciones, enlace desde la ficha) y vista de mapa. Revisa su propio diseño en teléfono, tablet y escritorio, porque necesita una publicación de fundador1 con identidad verificada |
+| `public-listing` | Ficha pública y Explorar, sin sesión: URL legible, tarifas, horas libres, idioma original, 404 de borradores, búsqueda, filtros y fecha, páginas de categoría (URLs, redirecciones, enlace desde la ficha), vista de mapa y perfil público del Host. Revisa su propio diseño en teléfono, tablet y escritorio, porque necesita una publicación de fundador1 con identidad verificada |

@@ -196,3 +196,32 @@ test.describe('categorías y mapa', () => {
     await expect(page).toHaveURL(new RegExp(`/es/listings/${SLUG}-${listingId}$`));
   });
 });
+
+test.describe('perfil público del Host', () => {
+  test.skip(!hasSeed || !process.env.DATABASE_URL, 'sin usuarios del seed');
+
+  test('desde la ficha se abre el perfil del Host, fuera de Google, con sus publicaciones', async ({ page }) => {
+    await page.goto(`/es/listings/${SLUG}-${listingId}`);
+    await page.getByRole('link', { name: 'Ver perfil del Host' }).click();
+    await expect(page).toHaveURL(/\/es\/hosts\/[0-9a-f-]{36}$/);
+    await expect(page.locator('h1')).toHaveText('Host F.');
+    await expect(page.getByText('Identidad verificada').first()).toBeVisible();
+    await expect(page.getByText('★ Host fundador')).toBeVisible();
+    await expect(page.getByText('Sin cancelaciones en los últimos 6 meses.')).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+    await expect(page.getByText(hostId)).toHaveCount(0);
+    await page.getByRole('article').filter({ hasText: TITLE }).getByRole('link', { name: TITLE }).click();
+    await expect(page).toHaveURL(new RegExp(`/es/listings/${SLUG}-${listingId}$`));
+  });
+
+  test('se ve bien en teléfono, tableta y escritorio', async ({ page }) => {
+    await page.goto(`/es/listings/${SLUG}-${listingId}`);
+    const href = await page.getByRole('link', { name: 'Ver perfil del Host' }).getAttribute('href');
+    for (const width of [412, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(href!);
+      await expect(page.locator('h1'), `@ ${width}`).toBeVisible();
+      expect(await scrollsSideways(page), `@ ${width} se desplaza de lado`).toBe(false);
+    }
+  });
+});

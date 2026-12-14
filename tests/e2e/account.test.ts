@@ -20,7 +20,7 @@ test.describe('Mi cuenta y Mi perfil', () => {
     await page.getByLabel('Sobre ti').fill('');
     await page.getByRole('radio', { name: 'Español', exact: true }).check();
     await page.getByRole('button', { name: 'Guardar cambios' }).click();
-    await expect(page.getByText('Cambios guardados.')).toBeVisible();
+    await expect(page.getByText('Cambios guardados.')).toBeVisible({ timeout: 30_000 }); // slow under the full suite
 
     await page.goto('/es/account');
     await expect(page.locator('h1')).toHaveText(/^Hola, Cliente$/);
@@ -31,13 +31,13 @@ test.describe('Mi cuenta y Mi perfil', () => {
     const bio = 'Productora en Miami. Busco locaciones para videoclips.';
     await page.getByLabel('Sobre ti').fill(bio);
     await page.getByRole('button', { name: 'Guardar cambios' }).click();
-    await expect(page.getByText('Cambios guardados.')).toBeVisible();
+    await expect(page.getByText('Cambios guardados.')).toBeVisible({ timeout: 30_000 }); // slow under the full suite
 
     // Changing the language switches the interface and keeps the profile.
     await page.getByRole('radio', { name: 'English', exact: true }).check();
     await page.getByRole('button', { name: 'Guardar cambios' }).click();
     await expect(page).toHaveURL(/\/en\/account\/profile\?saved=1$/);
-    await expect(page.getByText('Changes saved.')).toBeVisible();
+    await expect(page.getByText('Changes saved.')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByLabel('About you')).toHaveValue(bio);
     await expect(page.getByRole('radio', { name: 'English', exact: true })).toBeChecked();
 

@@ -66,6 +66,9 @@ const RULES = [
   [/^(lib\/server\/calendar\.ts|lib\/domain\/(availability|time-zone)\.ts)/, ['listings', 'review', 'public-listing']],
   [/^(app\/\[locale\]\/\(app\)\/host\/calendar\/|lib\/server\/host-calendar\.ts|lib\/domain\/calendar-view\.ts)/, ['calendar', 'public-listing']],
   [/^(components\/map\/approximate|app\/\[locale\]\/\(dev\)\/)/, ['map', 'public-listing']],
+  [/^(app\/\[locale\]\/\(public\)\/hosts\/|lib\/server\/host-profile\.ts|lib\/domain\/account-display\.ts)/, ['public-listing']],
+  [/^(app\/\[locale\]\/\(app\)\/host\/profile\/|lib\/server\/host-profile\.ts|components\/site\/account-menu)/, ['host']],
+  [/^lib\/server\/profile\.ts$/, ['host']],
   [/^app\/api\/internal\//, ['internal-endpoints']],
   [/^(app\/\[locale\]\/\(public\)\/listings\/|lib\/server\/(public-listings|explore)\.ts|lib\/domain\/(public-listing|explore)\.ts|app\/sitemap\.ts|app\/\[locale\]\/\(public\)\/(explore|miami)\/|components\/explore\/|components\/map\/explore-map)/, ['public-listing']],
 ];

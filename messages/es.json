@@ -466,7 +466,7 @@
       "description": "Así te presentas a los Hosts.",
       "basics": "Información básica",
       "name": "Nombre visible",
-      "nameHint": "Máximo 60 caracteres.",
+      "nameHint": "Máximo 60 caracteres. Si eres Host, tus páginas públicas muestran tu nombre y la inicial del apellido.",
       "bio": "Sobre ti",
       "bioHint": "Los Hosts responden más rápido cuando saben quién eres. Máximo 500 caracteres.",
       "bioCount": "{count} de 500",
@@ -1113,7 +1113,8 @@
     "hostBlock": {
       "location": "Espacio de {name}",
       "service": "Servicio de {name}",
-      "unnamed": "Host de Producette"
+      "unnamed": "Host de Producette",
+      "viewProfile": "Ver perfil del Host"
     },
     "onlyIn": {
       "es": "Solo disponible en español: el Host no agregó la versión en inglés.",
@@ -1285,6 +1286,75 @@
       "prev": "Anterior",
       "next": "Siguiente",
       "page": "Página {page} de {pages}"
+    }
+  },
+  "HostProfile": {
+    "meta": {
+      "title": "{name} · Host en Producette"
+    },
+    "unnamed": "Host de Producette",
+    "since": "Host en Miami desde {date}",
+    "badges": {
+      "rating": "★ {rating} · {count, plural, one {# review} other {# reviews}}",
+      "noReviews": "Sin reviews todavía",
+      "completed": "{count, plural, =0 {Sin reservas completadas todavía} one {# reserva completada} other {# reservas completadas}}",
+      "founder": "★ Host fundador"
+    },
+    "noBio": "{name} todavía no escribió su presentación.",
+    "marks": {
+      "title": "{cancellations, plural, one {# cancelación} other {# cancelaciones}} y {noShows, plural, one {# \"No se presentó\"} other {# \"No se presentó\"}} en los últimos 6 meses",
+      "body": "Producette muestra esta marca a los clientes.",
+      "none": "Sin cancelaciones en los últimos 6 meses."
+    },
+    "listings": {
+      "title": "Publicaciones de {name}",
+      "empty": "Todavía no tiene publicaciones visibles."
+    },
+    "reviews": {
+      "title": "Reviews de clientes",
+      "empty": "Todavía no tiene reviews.",
+      "note": "Solo quien reservó puede dejar una review, y {name} puede responder una vez a cada una, en público."
+    },
+    "history": {
+      "title": "Historial",
+      "completed": "Reservas completadas",
+      "rating": "Calificación",
+      "cancellations": "Cancelaciones, 6 meses",
+      "since": "Host desde"
+    },
+    "hidden": {
+      "title": "Oculto",
+      "body": "Email, teléfono, apellido completo y la dirección exacta de sus espacios hasta que pagas una reserva."
+    },
+    "book": {
+      "title": "¿Quieres reservar?",
+      "body": "Elige una de sus publicaciones y envía una solicitud. El chat se abre con la solicitud."
+    }
+  },
+  "HostMyProfile": {
+    "title": "Mi perfil de Host",
+    "description": "Así te presentas a los clientes. Lo ven desde cada una de tus publicaciones.",
+    "preview": "Así te ven los clientes",
+    "previewNeedsIdentity": "Tu perfil público aparece cuando verificas tu identidad.",
+    "info": "Información de Host",
+    "publicName": "Nombre visible",
+    "noName": "Sin nombre",
+    "nameHint": "Es tu nombre y la inicial del apellido. Se cambia en <link>tu perfil de cliente</link>.",
+    "bio": "Sobre ti como Host",
+    "bioHint": "Cuenta quién eres y cómo trabajas. Se muestra tal como la escribes, sin traducir.",
+    "bioCount": "{count} de {max}",
+    "save": "Guardar cambios",
+    "saving": "Guardando…",
+    "saved": "Cambios guardados.",
+    "errors": {
+      "bioTooLong": "La presentación puede tener hasta 500 caracteres.",
+      "bioInvalid": "La presentación tiene caracteres que no se pueden guardar.",
+      "notHost": "Tu cuenta todavía no tiene Modo Host.",
+      "generic": "No pudimos guardar los cambios. Inténtalo de nuevo."
+    },
+    "whatClientsSee": {
+      "title": "Qué ven los clientes",
+      "body": "Tu nombre con la inicial del apellido, tu presentación, el badge de identidad verificada, tus publicaciones visibles, tus reviews con tus respuestas, tus reservas completadas y tus cancelaciones de los últimos 6 meses. Nunca ven tu email, tu teléfono ni la dirección exacta de tus espacios antes del pago. Tu perfil no aparece en Google."
     }
   }
 }

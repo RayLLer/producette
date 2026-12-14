@@ -35,7 +35,11 @@ export async function getMyAccount(viewer: Viewer): Promise<MyAccount> {
   };
 }
 
-/** Name and bio of the Client profile and the preferred language, in one transaction. */
+/**
+ * Name and bio of the Client profile and the preferred language, in one transaction. The name is
+ * the account's: the Host profile takes the same one (its public pages show "Marcos L."); each
+ * profile keeps its own bio.
+ */
 export async function updateMyClientProfile(
   viewer: Viewer,
   input: { displayName: string; bio: string | null; locale: 'es' | 'en' },
@@ -45,6 +49,10 @@ export async function updateMyClientProfile(
       .update(profiles)
       .set({ displayName: input.displayName, bio: input.bio })
       .where(and(eq(profiles.userId, viewer.id), eq(profiles.segment, 'client')));
+    await tx
+      .update(profiles)
+      .set({ displayName: input.displayName })
+      .where(and(eq(profiles.userId, viewer.id), eq(profiles.segment, 'host')));
     await tx.update(accounts).set({ preferredLocale: input.locale }).where(eq(accounts.id, viewer.id));
   });
 }
