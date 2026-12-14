@@ -166,7 +166,15 @@ export default async function EditListingPage({ params }: Props) {
                     : t('review.inReviewNoDate')}
                 </p>
               )}
-              {listing.status === 'published' && <p className="text-sm">{t('review.published')}</p>}
+              {listing.status === 'published' && (
+                <>
+                  <p className="text-sm">{t('review.published')}</p>
+                  {listing.weeklyHours.length === 0 && <p className="text-sm font-medium text-coral-text">{t('review.noHoursHidden')}</p>}
+                  <Link href={`/listings/${listing.id}`} className="text-sm font-medium underline underline-offset-4">
+                    {t('review.viewPublic')}
+                  </Link>
+                </>
+              )}
               {listing.status === 'paused' && <p className="text-sm">{t('review.paused')}</p>}
               {live && <PauseToggle listingId={listing.id} paused={listing.status === 'paused'} />}
             </>
