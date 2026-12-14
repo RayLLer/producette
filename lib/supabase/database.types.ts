@@ -567,6 +567,36 @@ export type Database = {
           },
         ]
       }
+      listing_rankings: {
+        Row: {
+          components: NonNullable<Json>
+          computed_at: string
+          listing_id: string
+          score: number
+        }
+        ComputedFields: never
+        Insert: {
+          components: NonNullable<Json>
+          computed_at?: string
+          listing_id: string
+          score: number
+        }
+        Update: {
+          components?: NonNullable<Json>
+          computed_at?: string
+          listing_id?: string
+          score?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_rankings_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: true
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listing_revisions: {
         Row: {
           address: string | null

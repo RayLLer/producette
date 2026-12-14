@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { usersInAuth, accounts, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, identityVerifications, notifications, listings, listingTypes, listingZones, listingRevisions, listingPhotos, listingLocations, listingWeeklyHours, listingCalendarBlocks, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
+import { usersInAuth, accounts, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, identityVerifications, notifications, listings, listingTypes, listingZones, listingRevisions, listingPhotos, listingLocations, listingWeeklyHours, listingCalendarBlocks, listingRankings, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
 
 export const accountsRelations = relations(accounts, ({one, many}) => ({
 	usersInAuth: one(usersInAuth, {
@@ -111,6 +111,7 @@ export const listingsRelations = relations(listings, ({one, many}) => ({
 	listingLocations: many(listingLocations),
 	listingWeeklyHours: many(listingWeeklyHours),
 	listingCalendarBlocks: many(listingCalendarBlocks),
+	listingRankings: many(listingRankings),
 	listingServiceZones: many(listingServiceZones),
 	listingFeatureLinks: many(listingFeatureLinks),
 }));
@@ -160,6 +161,13 @@ export const listingWeeklyHoursRelations = relations(listingWeeklyHours, ({one})
 export const listingCalendarBlocksRelations = relations(listingCalendarBlocks, ({one}) => ({
 	listing: one(listings, {
 		fields: [listingCalendarBlocks.listingId],
+		references: [listings.id]
+	}),
+}));
+
+export const listingRankingsRelations = relations(listingRankings, ({one}) => ({
+	listing: one(listings, {
+		fields: [listingRankings.listingId],
 		references: [listings.id]
 	}),
 }));
