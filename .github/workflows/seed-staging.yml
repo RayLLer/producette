@@ -1,9 +1,15 @@
-# Manual only: loads the test data of scripts/seed.ts into producette-staging (Paso 7).
-# Idempotent. Runs from main only; scripts/seed.ts refuses any project but dev or staging.
+# Manual only: loads the test data of scripts/seed.ts into producette-staging (Paso 7) and,
+# if asked, the demo data of scripts/seed-demo.ts (Hosts and published listings with photos).
+# Idempotent. Runs from main only; both scripts refuse any project but dev or staging.
 name: Seed staging
 
 on:
   workflow_dispatch:
+    inputs:
+      demo:
+        description: 'Also load the demo data (scripts/seed-demo.ts). Needs the PIXABAY_API_KEY secret.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,7 +23,7 @@ jobs:
     name: Seed producette-staging
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 45
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://ukbzkobdkzolftvpdqfo.supabase.co
       SUPABASE_SECRET_KEY: ${{ secrets.STAGING_SUPABASE_SECRET_KEY }}
@@ -25,6 +31,7 @@ jobs:
       SEED_EMAIL: ${{ secrets.SEED_EMAIL }}
       SEED_ADMIN_EMAIL: ${{ secrets.SEED_ADMIN_EMAIL }}
       SEED_PASSWORD: ${{ secrets.SEED_PASSWORD }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
       SKIP_INSTALL_SIMPLE_GIT_HOOKS: '1'
     steps:
       - uses: actions/checkout@v4
@@ -34,3 +41,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run seed
+      - if: inputs.demo
+        run: npm run seed:demo

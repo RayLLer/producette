@@ -12,7 +12,7 @@ rama feat/*  →  pull request  →  CI (ci.yml)  →  merge a main  →  Deploy
 | --- | --- | --- |
 | `ci.yml` (job `checks`) | En cada pull request | lint, typecheck, tests unitarios y build, con valores ficticios |
 | `deploy.yml` | En cada push a `main` | 1) Comprueba que el commit es el merge de un PR con el CI en verde. 2) Muestra las migraciones pendientes y las aplica a producette-staging |
-| `seed-staging.yml` | Solo a mano, desde `main` | Carga los datos de prueba de `scripts/seed.ts` en producette-staging |
+| `seed-staging.yml` | Solo a mano, desde `main` | Carga los datos de prueba de `scripts/seed.ts` en producette-staging y, si marcas **demo**, los de demostración de `scripts/seed-demo.ts` |
 
 Todavía no se despliega ninguna web: staging existe solo como base de datos hasta el Paso 9.
 
@@ -37,6 +37,7 @@ Se cargan en GitHub → Settings → Secrets and variables → Actions, o desde 
 | `STAGING_DATABASE_URL` | Migraciones (de aquí sale la contraseña de la base) y seed de staging | Panel de producette-staging → Connect → Transaction pooler (con la contraseña en lugar de `[YOUR-PASSWORD]`) |
 | `STAGING_SUPABASE_SECRET_KEY` | Seed de staging | Panel de producette-staging → Project Settings → API Keys (`sb_secret_…`) |
 | `SEED_EMAIL`, `SEED_ADMIN_EMAIL`, `SEED_PASSWORD` | Seed de staging: los mismos valores que en `.env.local` | Tu `.env.local` |
+| `PIXABAY_API_KEY` | Fotos de los datos de demostración (solo si corres el seed con **demo**) | pixabay.com/api/docs con tu cuenta (gratis); puede ser la misma de tu `.env.local` |
 
 La contraseña de la base de staging solo vive dentro de `STAGING_DATABASE_URL`. `deploy.yml` la extrae de ahí, la oculta en el log y comprueba que la URL apunte a producette-staging antes de migrar. Si cambias la contraseña en Supabase, actualizas solo ese secreto.
 
@@ -69,4 +70,4 @@ Las migraciones son idempotentes respecto del historial: el CLI solo aplica las 
 
 ## 7. Cargar datos de prueba en staging
 
-GitHub → Actions → **Seed staging** → **Run workflow** sobre `main`. El seed es idempotente y se niega a correr contra cualquier proyecto que no sea dev o staging.
+GitHub → Actions → **Seed staging** → **Run workflow** sobre `main`. El seed es idempotente y se niega a correr contra cualquier proyecto que no sea dev o staging. Marca **demo** para cargar también los datos de demostración (ver `scripts/README.md`); necesita el secreto `PIXABAY_API_KEY`.
