@@ -187,7 +187,8 @@
     "myProfile": "Mi perfil",
     "hostPanel": "Panel del Host",
     "myListings": "Mis publicaciones",
-    "calendar": "Calendario"
+    "calendar": "Calendario",
+    "explore": "Explorar"
   },
   "Footer": {
     "tagline": "Todo lo que necesitas para llevar tu idea a la realidad, con personas verificadas, contrato claro y Pago Protegido. Bilingüe, hecho para Miami.",
@@ -201,7 +202,8 @@
     "company": "Producette",
     "terms": "Términos",
     "privacy": "Privacidad",
-    "legal": "© {year} Producette. Plataforma tecnológica que facilita contratos entre clientes y proveedores independientes."
+    "legal": "© {year} Producette. Plataforma tecnológica que facilita contratos entre clientes y proveedores independientes.",
+    "explore": "Explorar espacios y servicios"
   },
   "HowItWorks": {
     "meta": {
@@ -1164,5 +1166,99 @@
       "body": "El Host recibe el dinero cuando confirmas que el trabajo está hecho."
     },
     "verified": "Identidad verificada"
+  },
+  "Explore": {
+    "meta": {
+      "title": "Explorar locaciones y servicios en Miami",
+      "description": "Busca locaciones y servicios audiovisuales en Miami por tipo, zona, precio, capacidad y fecha. Hosts verificados, contrato digital y Pago Protegido."
+    },
+    "title": "Explorar",
+    "search": {
+      "label": "Qué buscas",
+      "placeholder": "Ej.: rooftop, ciclorama, catering",
+      "date": "Cuándo",
+      "zone": "Zona",
+      "anyZone": "Toda Miami",
+      "submit": "Buscar"
+    },
+    "tabs": {
+      "label": "Tipo de publicación",
+      "all": "Todo",
+      "location": "Locaciones",
+      "service": "Servicios"
+    },
+    "filters": {
+      "toggle": "Filtros",
+      "toggleCount": "Filtros ({count})",
+      "type": "Tipo",
+      "anyType": "Todos",
+      "locations": "Locaciones",
+      "services": "Servicios",
+      "date": "Fecha",
+      "showBusy": "Mostrar también los ocupados",
+      "hideBusy": "Ocultar los ocupados",
+      "noDate": "Elige una fecha arriba para ver solo lo que está libre.",
+      "rate": "Tarifa",
+      "hour": "Por hora",
+      "day": "Por día",
+      "maxPrice": "Precio máximo",
+      "any": "Cualquiera",
+      "upTo": "Hasta {price}",
+      "capacity": "Personas (locaciones)",
+      "capacityAtLeast": "{count}+",
+      "verifiedTitle": "Todos verificados",
+      "verifiedBody": "Solo aparecen Hosts con identidad verificada. Cada reserva tiene contrato y Pago Protegido."
+    },
+    "results": {
+      "count": "{count, plural, =0 {Sin resultados} one {# resultado} other {# resultados}}",
+      "freeOn": "Libres el {date}",
+      "anyDate": "Todas las fechas",
+      "busyToo": "El {date}, libres y ocupados",
+      "perHour": "precios por hora",
+      "perDay": "precios por día",
+      "sortLabel": "Ordenar",
+      "sort": {
+        "default": "Orden por defecto",
+        "price": "Precio más bajo",
+        "rating": "Mejor calificados"
+      },
+      "sortNote": {
+        "default": "Por defecto, los resultados siguen el ranking de Producette, que se recalcula cada noche con la calificación, la respuesta en 24 h, las reservas completadas y si la publicación está completa.",
+        "price": "Ordenados por precio. Si hay empate, desempata el ranking.",
+        "rating": "Ordenados por calificación ajustada: con pocas reviews pesa menos, para que una sola de 5 estrellas no le gane a veinte de 4.8. Si hay empate, desempata el ranking."
+      },
+      "removeFilter": "Quitar filtro: {filter}",
+      "clear": "Quitar filtros",
+      "emptyTitle": "No encontramos eso con estos filtros",
+      "emptyBody": "Prueba otra fecha, otra zona o quita un filtro.",
+      "chip": {
+        "q": "“{q}”",
+        "zone": "{zone}",
+        "cap": "{count}+ personas",
+        "max": "Hasta {price}",
+        "date": "{date}",
+        "busy": "Incluye ocupados"
+      }
+    },
+    "card": {
+      "location": "Locación",
+      "service": "Servicio",
+      "allMiami": "Toda Miami",
+      "upTo": "hasta {count, plural, one {# persona} other {# personas}}",
+      "freeOn": "Libre el {date}",
+      "busyOn": "Ocupado ese día",
+      "founder": "Fundador",
+      "perHour": "{price} / hora",
+      "perDay": "{price} / día",
+      "minHours": "mín. {count} h",
+      "noPhoto": "Sin fotos",
+      "photoAlt": "{title}"
+    },
+    "pagination": {
+      "label": "Páginas de resultados",
+      "prev": "Anterior",
+      "next": "Siguiente",
+      "page": "Página {page} de {pages}"
+    }
   }
 }

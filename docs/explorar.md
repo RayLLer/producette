@@ -1,6 +1,6 @@
 # Explorar, ficha pública y perfil del Host
 
-La N5 en partes: (1) ranking, el orden por defecto; (2a) la ficha pública; (2b) Explorar con filtros y mapa y las páginas por categoría; (3) perfil público del Host, landing, testimonios y el reporte "no coincide con las fotos". Este documento cubre por ahora las partes 1 y 2a.
+La N5 en partes: (1) ranking, el orden por defecto; (2a) la ficha pública; (2b) Explorar con filtros y mapa y las páginas por categoría; (3) perfil público del Host, landing, testimonios y el reporte "no coincide con las fotos". Este documento cubre por ahora las partes 1, 2a y 2b.
 
 | Pieza | Dónde |
 | --- | --- |
@@ -9,7 +9,10 @@ La N5 en partes: (1) ranking, el orden por defecto; (2a) la ficha pública; (2b)
 | Tabla | `listing_rankings` (interna: sin grants al navegador) |
 | Ficha: idioma de los textos, horas libres por día | `lib/domain/public-listing.ts` |
 | Datos públicos de una publicación, mes de disponibilidad, sitemap | `lib/server/public-listings.ts` |
-| Página | `app/[locale]/(public)/listings/[id]/page.tsx` (`/es/listings/<id>`, `/en/listings/<id>`) |
+| Ficha | `app/[locale]/(public)/listings/[listing]/page.tsx` (`/es/listings/<slug>-<id>`) |
+| Explorar: filtros en la URL y orden | `lib/domain/explore.ts` |
+| Búsqueda | `lib/server/explore.ts` |
+| Página y vista (la reutilizan las categorías) | `app/[locale]/(public)/explore/page.tsx`, `components/explore/` |
 
 ## Ranking
 
@@ -59,7 +62,7 @@ El desglose deja ver cancelaciones y No se presentó del Host. Por eso `listing_
 
 ## Ficha
 
-Página pública de una publicación, sin sesión: `/es/listings/<id>` y `/en/listings/<id>`.
+Página pública de una publicación, sin sesión: `/es/listings/<slug>-<id>` y `/en/listings/<slug>-<id>`.
 
 - **Quién se ve**: publicada, de un Host con identidad verificada y cuenta sin anonimizar (`publicListingCondition`, que también usarán Explorar y las categorías). Borradores, publicaciones en revisión, pausadas o rechazadas devuelven 404.
 - **Qué nunca sale**: la dirección exacta y sus coordenadas, los ids de cuenta, las fotos sin aprobar. El mapa usa el centro del área aproximada guardado con la publicación y solo carga Mapbox cuando el visitante toca "Ver el área en el mapa" (cada carga cuenta en la cuota mensual).
@@ -69,3 +72,32 @@ Página pública de una publicación, sin sesión: `/es/listings/<id>` y `/en/li
 - **Pedir una cotización** llega con las solicitudes (N6). Hoy la ficha muestra la disponibilidad y el bloque de Pago Protegido.
 - **SEO**: título y descripción de la publicación, canonical y `hreflang` (`alternatesFor`), imagen Open Graph de la portada. El `sitemap` (solo en producción, se regenera cada hora) incluye las fichas públicas con horario.
 - **Host**: en su publicación publicada ve "Ver la ficha pública" y, si se quedó sin horario semanal, el aviso de que no aparece en Explorar.
+
+### URLs legibles
+
+Decisión del 14 de diciembre: las fichas usan URLs legibles para Google, `/<idioma>/listings/<slug>-<id>`.
+
+- El slug sale del título que ve el visitante en ese idioma: sin acentos, en minúsculas, con guiones y hasta 60 caracteres sin cortar palabras (`slugify`). Por eso una ficha bilingüe tiene un slug por idioma, y `hreflang` enlaza las dos (`alternatesForPaths`).
+- Solo el id encuentra la publicación. Una URL sin slug, con el slug de un título anterior o con el slug del otro idioma redirige con 308 (permanente) a la actual, conservando `?date=`. Cambiar el título nunca rompe un enlace.
+- El sitemap lista cada ficha con su slug en cada idioma.
+
+## Explorar
+
+`/es/explore` y `/en/explore`, sin sesión. Una sola página para buscar (prototipo "Explorar").
+
+- **Qué aparece**: lo mismo que la ficha pública (`publicListingCondition`) y además con horario semanal (decisión del 14 de diciembre).
+- **Filtros, todos en la URL** (`parseExploreParams` y `exploreQuery`): así una búsqueda se puede compartir, funciona sin JavaScript (enlaces y un formulario GET) y un valor inválido se ignora en vez de dar error.
+  - `q`: texto en títulos, descripciones y nombres del tipo, en los dos idiomas, sin distinguir acentos ni mayúsculas (`translate` en SQL; no hace falta `unaccent`). Todas las palabras deben aparecer.
+  - `kind`: pestañas Todo, Locaciones o Servicios, con su número.
+  - `type`: tipo del catálogo. En la parte 2c cada tipo tendrá su página propia.
+  - `zone`: locaciones de esa zona y servicios que la cubren o cubren toda Miami (decisión del 14 de diciembre; sin límites geográficos).
+  - `cap`: personas mínimas. Solo aplica a locaciones; los servicios siguen en los resultados.
+  - `rate`, `max`: precio por hora o por día y precio máximo en dólares enteros. "Por día" muestra solo las que tienen precio por día.
+  - `date`, `busy`: con fecha, solo las que tienen horas libres ese día para una reserva de su mínimo; con "mostrar también los ocupados", todas, con su etiqueta "Libre" u "Ocupado ese día". Se usa la misma regla que la ficha.
+  - `sort`: por defecto el ranking; "Precio más bajo" y "Mejor calificados" desempatan con el ranking (alcance 412). Mientras no haya reviews (N11), todas tienen la misma calificación ajustada y el orden por calificación es el del ranking. Sin ranking todavía, al final.
+  - `page`: 24 por página.
+- **Privacidad**: el puntaje del ranking ordena en el servidor y nunca llega al navegador; las tarjetas no llevan datos de la cuenta del Host.
+- **Tarjeta**: portada, tipo, zona (o zonas que cubre el servicio), capacidad, precio de la tarifa elegida con su mínimo, "Fundador" y, con fecha, si está libre. Toda la tarjeta enlaza a la ficha y lleva la fecha elegida.
+- **SEO**: `/explore` sin filtros es indexable, con canonical y `hreflang`. Con filtros, `noindex, follow`: las combinaciones infinitas no deben llenar el índice. Las páginas para Google son las de categoría (parte 2c).
+- **Escala**: los filtros corren en SQL. La disponibilidad del día, el orden y la página corren en TypeScript sobre el conjunto filtrado (cientos de publicaciones en Fase 1). Con miles, el orden y la página pasan a SQL.
+- En teléfono y tablet, los filtros van dentro de "Filtros (n)"; en escritorio, en una columna fija a la izquierda.

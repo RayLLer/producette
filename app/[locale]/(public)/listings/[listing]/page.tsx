@@ -1,16 +1,16 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { cache } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
-import { alternatesFor } from '@/lib/seo';
+import { alternatesForPaths } from '@/lib/seo';
 import { formatUsd } from '@/lib/format';
 import { getCurrentFeeSettings } from '@/lib/server/site';
 import { getPublicListing, getPublicMonth, type PublicListing } from '@/lib/server/public-listings';
 import { feePercents } from '@/lib/domain/account-display';
-import { publicDateWindow, PUBLIC_CALENDAR_DAYS, type Locale } from '@/lib/domain/public-listing';
+import { listingIdFrom, publicDateWindow, PUBLIC_CALENDAR_DAYS, type Locale } from '@/lib/domain/public-listing';
 import { addDays, calendarDateIn } from '@/lib/domain/time-zone';
 import { IdentityBadge } from '@/components/site/identity-badge';
 import { AreaMap } from './area-map';
@@ -19,15 +19,19 @@ import { AreaMap } from './area-map';
 // everything comes from lib/server/public-listings.ts, which only returns public data.
 
 type Props = {
-  params: Promise<{ locale: string; id: string }>;
+  params: Promise<{ locale: string; listing: string }>;
   searchParams: Promise<{ date?: string | string[] }>;
 };
 
-const listingFor = cache((id: string, locale: Locale) => getPublicListing(id, locale));
+// The segment is '<slug>-<id>' (readable URL); only the id finds the listing.
+const listingFor = cache((segment: string, locale: Locale) => {
+  const id = listingIdFrom(segment);
+  return id ? getPublicListing(id, locale) : Promise.resolve(null);
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale, id } = await params;
-  const listing = await listingFor(id, locale as Locale);
+  const { locale, listing: segment } = await params;
+  const listing = await listingFor(segment, locale as Locale);
   if (!listing) return {};
   const t = await getTranslations({ locale, namespace: 'PublicListing.meta' });
   const description = listing.description.replace(/\s+/g, ' ').slice(0, 160) || t('fallbackDescription', { type: listing.typeName });
@@ -35,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: listing.title,
     description,
-    alternates: alternatesFor(`/listings/${listing.id}`, locale as Locale),
+    alternates: alternatesForPaths({ es: `/listings/${listing.segments.es}`, en: `/listings/${listing.segments.en}` }, locale as Locale),
     openGraph: {
       title: listing.title,
       description,
@@ -46,12 +50,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function PublicListingPage({ params, searchParams }: Props) {
-  const { locale, id } = await params;
+  const { locale, listing: segment } = await params;
   setRequestLocale(locale);
-  const listing = await listingFor(id, locale as Locale);
+  const listing = await listingFor(segment, locale as Locale);
   if (!listing) notFound();
 
   const raw = (await searchParams).date;
+  // Old links (only the id, or the slug of a previous title) move for good to the current URL.
+  const current = listing.segments[locale as Locale];
+  if (segment !== current) {
+    const keep = typeof raw === 'string' ? `?date=${encodeURIComponent(raw)}` : '';
+    permanentRedirect(`/${locale}/listings/${current}${keep}`);
+  }
   const today = calendarDateIn(new Date());
   const date = publicDateWindow(Array.isArray(raw) ? raw[0] : raw, today);
   const [t, rates, month] = await Promise.all([
@@ -182,7 +192,7 @@ export default async function PublicListingPage({ params, searchParams }: Props)
         <aside className="grid gap-5 rounded-lg border bg-card p-5 desktop:sticky desktop:top-4">
           <h2 className="text-lg font-semibold">{t('availability.title')}</h2>
           {month ? (
-            <MonthView listingId={listing.id} month={month} date={date} today={today} minHours={listing.minHours} />
+            <MonthView segment={current} month={month} date={date} today={today} minHours={listing.minHours} />
           ) : (
             <p className="text-sm text-muted-foreground">{t('availability.noHours')}</p>
           )}
@@ -201,13 +211,13 @@ export default async function PublicListingPage({ params, searchParams }: Props)
 }
 
 async function MonthView({
-  listingId,
+  segment,
   month,
   date,
   today,
   minHours,
 }: {
-  listingId: string;
+  segment: string;
   month: NonNullable<Awaited<ReturnType<typeof getPublicMonth>>>;
   date: string;
   today: string;
@@ -222,7 +232,7 @@ async function MonthView({
   const next = nextFirst <= addDays(today, PUBLIC_CALENDAR_DAYS) ? nextFirst : null;
   const dayName = (d: string) => format.dateTime(new Date(`${d}T17:00:00Z`), { weekday: 'long', day: 'numeric', month: 'long' });
   const time = (d: Date) => format.dateTime(d, { hour: 'numeric', minute: '2-digit' });
-  const href = (d: string) => `/listings/${listingId}?date=${d}`;
+  const href = (d: string) => `/listings/${segment}?date=${d}`;
   // Only the first letter: CSS capitalize would also turn Spanish "de" into "De".
   const rawMonth = format.dateTime(new Date(`${month.month}-15T17:00:00Z`), { month: 'long', year: 'numeric' });
   const monthLabel = rawMonth.charAt(0).toUpperCase() + rawMonth.slice(1);

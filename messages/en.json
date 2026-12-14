@@ -187,7 +187,8 @@
     "myProfile": "My profile",
     "hostPanel": "Host dashboard",
     "myListings": "My listings",
-    "calendar": "Calendar"
+    "calendar": "Calendar",
+    "explore": "Explore"
   },
   "Footer": {
     "tagline": "Everything you need to turn your idea into reality, with verified people, a clear contract and Protected Payment. Bilingual, made for Miami.",
@@ -201,7 +202,8 @@
     "company": "Producette",
     "terms": "Terms",
     "privacy": "Privacy",
-    "legal": "© {year} Producette. A technology platform that facilitates contracts between clients and independent providers."
+    "legal": "© {year} Producette. A technology platform that facilitates contracts between clients and independent providers.",
+    "explore": "Explore spaces and services"
   },
   "HowItWorks": {
     "meta": {
@@ -1164,5 +1166,99 @@
       "body": "The Host gets paid when you confirm the work is done."
     },
     "verified": "Verified identity"
+  },
+  "Explore": {
+    "meta": {
+      "title": "Explore locations and services in Miami",
+      "description": "Find film locations and audiovisual services in Miami by type, area, price, capacity and date. Verified Hosts, digital contracts and Protected Payment."
+    },
+    "title": "Explore",
+    "search": {
+      "label": "What are you looking for",
+      "placeholder": "E.g.: rooftop, cyclorama, catering",
+      "date": "When",
+      "zone": "Area",
+      "anyZone": "All of Miami",
+      "submit": "Search"
+    },
+    "tabs": {
+      "label": "Listing type",
+      "all": "All",
+      "location": "Locations",
+      "service": "Services"
+    },
+    "filters": {
+      "toggle": "Filters",
+      "toggleCount": "Filters ({count})",
+      "type": "Type",
+      "anyType": "All",
+      "locations": "Locations",
+      "services": "Services",
+      "date": "Date",
+      "showBusy": "Also show booked ones",
+      "hideBusy": "Hide booked ones",
+      "noDate": "Pick a date above to see only what is available.",
+      "rate": "Rate",
+      "hour": "Hourly",
+      "day": "Daily",
+      "maxPrice": "Maximum price",
+      "any": "Any",
+      "upTo": "Up to {price}",
+      "capacity": "People (locations)",
+      "capacityAtLeast": "{count}+",
+      "verifiedTitle": "Everyone verified",
+      "verifiedBody": "Only Hosts with a verified identity appear. Every booking has a contract and Protected Payment."
+    },
+    "results": {
+      "count": "{count, plural, =0 {No results} one {# result} other {# results}}",
+      "freeOn": "Available on {date}",
+      "anyDate": "All dates",
+      "busyToo": "On {date}, available and booked",
+      "perHour": "hourly prices",
+      "perDay": "daily prices",
+      "sortLabel": "Sort",
+      "sort": {
+        "default": "Default order",
+        "price": "Lowest price",
+        "rating": "Top rated"
+      },
+      "sortNote": {
+        "default": "By default, results follow Producette's ranking, recalculated every night from ratings, 24-hour response, completed bookings and how complete the listing is.",
+        "price": "Sorted by price. Ties are broken by the ranking.",
+        "rating": "Sorted by adjusted rating: with few reviews it counts less, so a single 5-star review does not beat twenty at 4.8. Ties are broken by the ranking."
+      },
+      "removeFilter": "Remove filter: {filter}",
+      "clear": "Clear filters",
+      "emptyTitle": "We couldn't find that with these filters",
+      "emptyBody": "Try another date, another area, or remove a filter.",
+      "chip": {
+        "q": "“{q}”",
+        "zone": "{zone}",
+        "cap": "{count}+ people",
+        "max": "Up to {price}",
+        "date": "{date}",
+        "busy": "Includes booked"
+      }
+    },
+    "card": {
+      "location": "Location",
+      "service": "Service",
+      "allMiami": "All of Miami",
+      "upTo": "up to {count, plural, one {# person} other {# people}}",
+      "freeOn": "Available {date}",
+      "busyOn": "Booked that day",
+      "founder": "Founder",
+      "perHour": "{price} / hour",
+      "perDay": "{price} / day",
+      "minHours": "{count} h min.",
+      "noPhoto": "No photos",
+      "photoAlt": "{title}"
+    },
+    "pagination": {
+      "label": "Result pages",
+      "prev": "Previous",
+      "next": "Next",
+      "page": "Page {page} of {pages}"
+    }
   }
 }

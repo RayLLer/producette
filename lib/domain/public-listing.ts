@@ -85,3 +85,38 @@ export function publicDateWindow(requested: string | undefined, today: string): 
   if (requested < today || requested > addDays(today, PUBLIC_CALENDAR_DAYS)) return today;
   return requested;
 }
+
+// Readable URLs (decision of 2026-12-14): /listings/<slug-of-the-title>-<id>. The id finds the
+// listing; the slug is for people and search engines. A URL with an old or missing slug is
+// redirected to the current one, so renaming a listing never breaks a link.
+
+const SLUG_MAX = 60;
+const UUID_TAIL = /(?:^|-)([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+
+export function slugify(text: string): string {
+  const words = text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean);
+  let slug = '';
+  for (const word of words) {
+    const next = slug ? `${slug}-${word}` : word;
+    if (next.length > SLUG_MAX) break;
+    slug = next;
+  }
+  return slug;
+}
+
+export function listingSegment(title: string, id: string): string {
+  const slug = slugify(title);
+  return slug ? `${slug}-${id}` : id;
+}
+
+/** The listing id at the end of the URL segment, or null. */
+export function listingIdFrom(segment: string): string | null {
+  return segment.match(UUID_TAIL)?.[1]?.toLowerCase() ?? null;
+}

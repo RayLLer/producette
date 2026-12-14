@@ -2,10 +2,13 @@ import { expect, test } from '@playwright/test';
 import { Client } from 'pg';
 import { hasSeed, scrollsSideways, seedEmail } from './support';
 
-// Public listing page (N5, part 2a), without a session. The listing of fundador1 (open every day
-// 09:00–17:00) is built in the database; fundador1 gets a verified identity for the run and it is
-// restored at the end. Only this spec changes fundador1's identity (review.test.ts uses host1).
-const TITLE = `E2E Ficha ${Date.now()}`;
+// Public listing page and Explore (N5, parts 2a and 2b), without a session. The listing of
+// fundador1 (open every day 09:00–17:00) is built in the database; fundador1 gets a verified
+// identity for the run and it is restored at the end. Only this spec changes fundador1's identity
+// (review.test.ts uses host1), which is why Explore lives here too.
+const STAMP = Date.now();
+const TITLE = `E2E Ficha ${STAMP}`;
+const SLUG = `e2e-ficha-${STAMP}`;
 const ADDRESS = '987 Hidden E2E Street, Miami';
 let listingId = '';
 let draftId = '';
@@ -55,7 +58,10 @@ test.describe('ficha pública', () => {
   test.skip(!hasSeed || !process.env.DATABASE_URL, 'sin usuarios del seed');
 
   test('un visitante ve la ficha, las tarifas y el área aproximada, nunca la dirección', async ({ page }) => {
-    await page.goto(`/es/listings/${listingId}`);
+    // A link with only the id moves for good (308) to the readable URL.
+    const response = await page.goto(`/es/listings/${listingId}`);
+    await expect(page).toHaveURL(new RegExp(`/es/listings/${SLUG}-${listingId}$`));
+    expect((await response?.request().redirectedFrom()?.response())?.status()).toBe(308);
     await expect(page.locator('h1')).toHaveText(TITLE);
     await expect(page.getByText('Identidad verificada')).toBeVisible();
     await expect(page.getByRole('row', { name: /Por hora/ })).toContainText('$150 / hora');
@@ -95,6 +101,52 @@ test.describe('ficha pública', () => {
     for (const width of [412, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/es/listings/${listingId}`);
+      await expect(page.locator('h1'), `@ ${width}`).toBeVisible();
+      expect(await scrollsSideways(page), `@ ${width} se desplaza de lado`).toBe(false);
+    }
+  });
+});
+
+test.describe('explorar', () => {
+  test.skip(!hasSeed || !process.env.DATABASE_URL, 'sin usuarios del seed');
+
+  test('desde el menú, buscar por texto lleva a la tarjeta y la tarjeta a la ficha', async ({ page }) => {
+    await page.goto('/es');
+    await page.getByRole('banner').getByRole('link', { name: 'Explorar' }).click();
+    await expect(page).toHaveURL(/\/es\/explore$/);
+    await expect(page.locator('h1')).toHaveText('Explorar');
+
+    await page.getByLabel('Qué buscas').fill(String(STAMP));
+    await page.getByRole('button', { name: 'Buscar' }).click();
+    await expect(page.getByRole('heading', { name: '1 resultado' })).toBeVisible();
+    const card = page.getByRole('article').filter({ hasText: TITLE });
+    await expect(card).toContainText('$150 / hora');
+    await expect(card).toContainText('Wynwood');
+    await card.getByRole('link', { name: TITLE }).click();
+    await expect(page).toHaveURL(new RegExp(`/es/listings/${SLUG}-${listingId}`));
+    await expect(page.locator('h1')).toHaveText(TITLE);
+  });
+
+  test('los filtros se ven como etiquetas y se quitan con un toque', async ({ page }) => {
+    await page.goto(`/es/explore?q=${STAMP}&zone=brickell`);
+    await expect(page.getByRole('heading', { name: 'Sin resultados' })).toBeVisible();
+    await page.getByRole('link', { name: 'Quitar filtro: Brickell' }).click();
+    await expect(page.getByRole('heading', { name: '1 resultado' })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/es/explore\\?q=${STAMP}$`));
+  });
+
+  test('con fecha, la tarjeta dice que está libre y la ficha abre en ese día', async ({ page }) => {
+    await page.goto(`/es/explore?q=${STAMP}&date=${day}`);
+    const card = page.getByRole('article').filter({ hasText: TITLE });
+    await expect(card).toContainText('Libre el');
+    await card.getByRole('link', { name: TITLE }).click();
+    await expect(page).toHaveURL(new RegExp(`date=${day}$`));
+  });
+
+  test('se ve bien en teléfono, tableta y escritorio', async ({ page }) => {
+    for (const width of [412, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/es/explore?q=${STAMP}`);
       await expect(page.locator('h1'), `@ ${width}`).toBeVisible();
       expect(await scrollsSideways(page), `@ ${width} se desplaza de lado`).toBe(false);
     }

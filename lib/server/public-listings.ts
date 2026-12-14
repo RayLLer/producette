@@ -20,6 +20,7 @@ import { PHOTO_WIDTHS, photoVariantPath } from '@/lib/domain/photos';
 import {
   bookableRanges,
   daysWithFreeTime,
+  listingSegment,
   listingTextLocale,
   localizedText,
   minBookingMinutes,
@@ -52,6 +53,8 @@ export interface PublicPhoto {
 
 export interface PublicListing {
   id: string;
+  /** URL segment (slug of the title in each language + id): /<locale>/listings/<segment>. */
+  segments: Record<Locale, string>;
   kind: 'location' | 'service';
   typeKey: string;
   typeName: string;
@@ -136,6 +139,7 @@ export async function getPublicListing(id: string, viewerLocale: Locale): Promis
 
   return {
     id: l.id,
+    segments: publicSegments(l),
     kind: l.kind as 'location' | 'service',
     typeKey: l.typeKey,
     typeName: name(row.typeNameEs, row.typeNameEn),
@@ -203,11 +207,35 @@ export async function getPublicMonth(listing: Pick<PublicListing, 'id' | 'minHou
 }
 
 /** Listings for the sitemap: public and with weekly hours (the ones Explore shows). */
-export async function listSitemapListings(): Promise<{ id: string; updatedAt: string }[]> {
-  return db
-    .select({ id: listings.id, updatedAt: listings.updatedAt })
+export async function listSitemapListings(): Promise<{ id: string; updatedAt: string; segments: Record<Locale, string> }[]> {
+  const rows = await db
+    .select({
+      id: listings.id,
+      updatedAt: listings.updatedAt,
+      primaryLocale: listings.primaryLocale,
+      titleEs: listings.titleEs,
+      titleEn: listings.titleEn,
+      descriptionEs: listings.descriptionEs,
+      descriptionEn: listings.descriptionEn,
+    })
     .from(listings)
     .innerJoin(accounts, eq(accounts.id, listings.hostUserId))
     .where(and(publicListingCondition(), sql`exists (select 1 from ${listingWeeklyHours} w where w.listing_id = "listings"."id")`))
     .orderBy(asc(listings.id));
+  return rows.map((r) => ({ id: r.id, updatedAt: r.updatedAt, segments: publicSegments(r) }));
+}
+
+/** Readable URL segment of a listing in each language (its title as the visitor would see it). */
+export function publicSegments(l: {
+  id: string;
+  primaryLocale: string;
+  titleEs: string | null;
+  titleEn: string | null;
+  descriptionEs: string | null;
+  descriptionEn: string | null;
+}): Record<Locale, string> {
+  const primaryLocale = l.primaryLocale as Locale;
+  const segment = (v: Locale) =>
+    listingSegment(localizedText(l.titleEs, l.titleEn, listingTextLocale({ ...l, primaryLocale }, v)) ?? '', l.id);
+  return { es: segment('es'), en: segment('en') };
 }

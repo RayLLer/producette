@@ -1,13 +1,14 @@
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 
-// Footer (prototype). Explorar and Ayuda join when their pages exist (N5 and later).
+// Footer (prototype). Ayuda joins when its page exists.
 export async function SiteFooter() {
   const t = await getTranslations('Footer');
   const columns: { title: string; links: { href: string; label: string }[] }[] = [
     {
       title: t('clients'),
       links: [
+        { href: '/explore', label: t('explore') },
         { href: '/how-it-works', label: t('howItWorks') },
         { href: '/how-it-works#protected-payment', label: t('protectedPayment') },
       ],

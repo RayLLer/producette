@@ -67,7 +67,7 @@ const RULES = [
   [/^(app\/\[locale\]\/\(app\)\/host\/calendar\/|lib\/server\/host-calendar\.ts|lib\/domain\/calendar-view\.ts)/, ['calendar', 'public-listing']],
   [/^(components\/map\/approximate|app\/\[locale\]\/\(dev\)\/)/, ['map', 'public-listing']],
   [/^app\/api\/internal\//, ['internal-endpoints']],
-  [/^(app\/\[locale\]\/\(public\)\/listings\/|lib\/server\/public-listings\.ts|lib\/domain\/public-listing\.ts|app\/sitemap\.ts)/, ['public-listing']],
+  [/^(app\/\[locale\]\/\(public\)\/listings\/|lib\/server\/(public-listings|explore)\.ts|lib\/domain\/(public-listing|explore)\.ts|app\/sitemap\.ts|app\/\[locale\]\/\(public\)\/explore\/|components\/explore\/)/, ['public-listing']],
 ];
 
 // Anything a screen is made of: run responsive.test.ts (phone, tablet, desktop layouts).
