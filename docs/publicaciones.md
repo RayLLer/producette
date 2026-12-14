@@ -16,6 +16,8 @@ N3 en cuatro partes: (1) catálogo y panel, (2) publicaciones y formulario del H
 
 `draft` (borrador) → `in_review` (en revisión) → `published` (publicada) o `rejected` (rechazada); una publicada puede quedar `paused` (pausada). En esta parte solo existen los borradores: el envío a revisión, la aprobación y la pausa llegan en la parte 4. El Host edita sus borradores y sus publicaciones rechazadas.
 
+Desde la N5, el panel también puede pausar una publicación reportada (`panel_paused_at`): sigue `paused`, pero el Host no la reanuda con el botón y vuelve solo cuando el panel aprueba su revisión. Ver `docs/explorar.md` → Reportes de fotos.
+
 ## Qué guarda una publicación
 
 - **Clase y tipo**: locación o servicio, y su tipo del catálogo (`docs/catalogo.md`). Se eligen al crearla y no cambian.

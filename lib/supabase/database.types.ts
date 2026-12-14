@@ -597,6 +597,65 @@ export type Database = {
           },
         ]
       }
+      listing_reports: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          listing_id: string
+          reporter_user_id: string
+          resolution_reason: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          listing_id: string
+          reporter_user_id: string
+          resolution_reason?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          listing_id?: string
+          reporter_user_id?: string
+          resolution_reason?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_reports_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_reports_reporter_user_id_fkey"
+            columns: ["reporter_user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_reports_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listing_revisions: {
         Row: {
           address: string | null
@@ -860,6 +919,8 @@ export type Database = {
           min_hours: number | null
           overtime_hourly_cents: number | null
           ownership_declared_at: string | null
+          panel_pause_reason: string | null
+          panel_paused_at: string | null
           parking_en: string | null
           parking_es: string | null
           primary_locale: string
@@ -901,6 +962,8 @@ export type Database = {
           min_hours?: number | null
           overtime_hourly_cents?: number | null
           ownership_declared_at?: string | null
+          panel_pause_reason?: string | null
+          panel_paused_at?: string | null
           parking_en?: string | null
           parking_es?: string | null
           primary_locale: string
@@ -941,6 +1004,8 @@ export type Database = {
           min_hours?: number | null
           overtime_hourly_cents?: number | null
           ownership_declared_at?: string | null
+          panel_pause_reason?: string | null
+          panel_paused_at?: string | null
           parking_en?: string | null
           parking_es?: string | null
           primary_locale?: string

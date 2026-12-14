@@ -102,6 +102,8 @@ export interface MyListing {
   ownershipDeclared: boolean;
   rejectionReason: string | null;
   submittedAt: string | null;
+  /** Paused by the panel over a report (N5 3c): the reason is the Host's to read. */
+  panelPauseReason: string | null;
 }
 
 /** One listing of the viewer (null if it does not exist or belongs to someone else). */
@@ -161,6 +163,7 @@ export async function getMyListing(hostUserId: string, id: string): Promise<MyLi
     ownershipDeclared: row.ownershipDeclaredAt !== null,
     rejectionReason: row.rejectionReason,
     submittedAt: row.submittedAt,
+    panelPauseReason: row.panelPausedAt !== null ? row.panelPauseReason : null,
   };
 }
 

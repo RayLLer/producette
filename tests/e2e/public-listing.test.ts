@@ -13,7 +13,6 @@ const ADDRESS = '987 Hidden E2E Street, Miami';
 let listingId = '';
 let draftId = '';
 let hostId = '';
-let savedVerifiedAt: string | null = null;
 // A date a week ahead, in Miami, so its hours are never in the past.
 const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(Date.now() + 7 * 86_400_000));
 
@@ -27,8 +26,6 @@ test.beforeAll(async () => {
   if (!hasSeed || !process.env.DATABASE_URL) return;
   const c = await pg();
   hostId = (await c.query('select id from auth.users where email = $1', [seedEmail('fundador1')])).rows[0].id;
-  savedVerifiedAt = (await c.query('select identity_verified_at from public.accounts where id = $1', [hostId])).rows[0].identity_verified_at;
-  await c.query('update public.accounts set identity_verified_at = coalesce(identity_verified_at, now()) where id = $1', [hostId]);
   const insert = `insert into public.listings (host_user_id, kind, type_key, status, primary_locale, title_es, description_es, rules_es,
       hourly_price_cents, min_hours, zone_key, approx_lat, approx_lng, published_at)
     values ($1, 'location', 'loft-o-estudio', $2, 'es', $3, 'Loft luminoso para pruebas de punta a punta.', 'Sin fiestas.', 15000, 3,
@@ -50,7 +47,6 @@ test.afterAll(async () => {
     await c.query(`delete from public.${table} where listing_id = any($1)`, [ids]);
   }
   await c.query('delete from public.listings where id = any($1)', [ids]);
-  await c.query('update public.accounts set identity_verified_at = $1 where id = $2', [savedVerifiedAt, hostId]);
   await c.end();
 });
 

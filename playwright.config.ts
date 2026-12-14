@@ -28,10 +28,13 @@ export default defineConfig({
     timeout: server === 'build' ? 300_000 : 120_000,
   },
   projects: [
-    { name: 'setup', testMatch: /auth\.setup\.ts/, use: { ...devices['Desktop Chrome'], channel: 'chrome' } },
+    // hosts.setup.ts verifies the identity of host1 and fundador1 for the run; the teardown
+    // project restores it after every project that depends on setup has finished.
+    { name: 'setup', testMatch: /\.setup\.ts/, teardown: 'teardown', use: { ...devices['Desktop Chrome'], channel: 'chrome' } },
+    { name: 'teardown', testMatch: /\.teardown\.ts/ },
     {
       name: 'escritorio',
-      testIgnore: [/responsive\.test\.ts/, /auth\.setup\.ts/],
+      testIgnore: [/responsive\.test\.ts/, /\.setup\.ts/, /\.teardown\.ts/],
       dependencies: ['setup'],
       use: { ...devices['Desktop Chrome'], channel: 'chrome' },
     },

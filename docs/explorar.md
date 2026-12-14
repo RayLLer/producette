@@ -1,6 +1,6 @@
 # Explorar, ficha pública y perfil del Host
 
-La N5 en partes: (1) ranking, el orden por defecto; (2a) la ficha pública; (2b) Explorar con filtros y mapa y las páginas por categoría; (3) perfil público del Host, landing, testimonios y el reporte "no coincide con las fotos". Este documento cubre por ahora las partes 1, 2a, 2b, 2c (categorías y mapa) y de la parte 3 el perfil público del Host y la landing.
+La N5 en partes: (1) ranking, el orden por defecto; (2a) la ficha pública; (2b) Explorar con filtros y mapa y las páginas por categoría; (3) perfil público del Host, landing, testimonios y el reporte "no coincide con las fotos". Este documento cubre las partes 1, 2a, 2b, 2c (categorías y mapa) y la parte 3: perfil público del Host, landing y reportes de fotos.
 
 | Pieza | Dónde |
 | --- | --- |
@@ -19,6 +19,11 @@ La N5 en partes: (1) ranking, el orden por defecto; (2a) la ficha pública; (2b)
 | Mi perfil de Host | `app/[locale]/(app)/host/profile/` |
 | Landing: reglas (testimonios, categorías) | `lib/domain/landing.ts` |
 | Landing: datos y página | `landingData` en `lib/server/explore.ts`, `app/[locale]/(public)/page.tsx`, `components/landing/` |
+| Reportes de fotos: reglas | `lib/domain/listing-reports.ts` |
+| Reportes: crear, cola del panel, descartar y pausar | `lib/server/listing-reports.ts` |
+| Tabla y pausa del panel | `listing_reports`; `listings.panel_paused_at` y `panel_pause_reason` |
+| Página para reportar | `app/[locale]/(app)/report/[listing]/` (`/es/report/<id>`, noindex) |
+| Cola del panel | `app/admin/reports/` |
 
 ## Ranking
 
@@ -161,3 +166,22 @@ Vista "Mapa" de Explorar y de las categorías (`view=map`), con los mismos filtr
 - **Destacados**: las 4 primeras de Explorar en su orden por defecto (el ranking). La sección no aparece si no hay ninguna.
 - **Cómo funciona, Pago Protegido y oferta de fundadores**: los porcentajes salen de `fee_settings` y el contador de fundadores es real (`countFounders`).
 - **Testimonios**: los del prototipo son ficticios (decisión del 14 de diciembre). Se muestran solo en local y staging, con el aviso "Testimonios de ejemplo para diseñar" (`showsSampleTestimonials`). En producción la sección no existe hasta tener testimonios reales con permiso.
+
+## Reportes de fotos
+
+"No coincide con las fotos" (alcance 91 y 185; decisiones del 14 de diciembre de 2026).
+
+- **Quién reporta**: cualquier persona con sesión, sobre una publicación publicada que no es suya.
+  - El enlace está en la ficha, debajo de Pago Protegido. Sin sesión, la página de reporte pide entrar y vuelve.
+  - Escribe qué no coincide: obligatorio, de 10 a 1000 caracteres.
+  - Uno abierto por persona y publicación (índice único). Si ya tiene uno, la página lo dice en lugar del formulario.
+- **Quién lo ve**: quien reporta lee los suyos (RLS). El Host nunca ve los reportes ni quién los hizo. Lo demás lo lee el servidor.
+- **Cola del panel** (`/admin/reports`): publicaciones con reportes abiertos, el más antiguo primero. Todo el panel la ve; deciden Admin y Soporte, siempre con motivo en `audit_log`.
+  - **Descartar**: cierra los reportes abiertos de esa publicación.
+  - **Pausar**: la publicación queda `paused` con `panel_paused_at` y `panel_pause_reason`, sale de Explorar y de su página y se cierran todos sus reportes abiertos. El Host recibe aviso (campana y email) con el motivo.
+  - En los dos casos, quien reportó recibe un aviso solo en la campana que no dice si se pausó o se descartó.
+  - Ambas acciones exigen al menos un reporte abierto: el panel pausa en respuesta a reportes, no por su cuenta.
+- **Cómo vuelve**: el Host no puede reanudarla con "Reanudar".
+  - Cambia las fotos (puede borrar por debajo de 5 mientras está oculta) y la envía a revisión, aunque no haya cambios revisables.
+  - Para enviarla necesita al menos 5 fotos entre aprobadas y nuevas.
+  - El panel la ve en la cola de cambios, con el motivo de la pausa y todas sus fotos. Al aprobarla vuelve a `published`, se limpia la pausa, se recalcula su ranking y el Host recibe "Tu publicación volvió". Si se rechaza, sigue pausada con el motivo del rechazo.
