@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_FILTERS, activeFilterCount, exploreQuery, parseExploreParams, sortExplore, type ExploreItem } from './explore';
+import { DEFAULT_FILTERS, activeFilterCount, explorePath, exploreQuery, parseExploreParams, sortExplore, type ExploreItem } from './explore';
 
 const TODAY = '2026-12-14';
 
 describe('parseExploreParams', () => {
   it('without parameters: everything, ranking order, hourly prices, any date', () => {
     expect(parseExploreParams({}, TODAY)).toEqual(DEFAULT_FILTERS);
-    expect(DEFAULT_FILTERS).toMatchObject({ q: '', kind: 'all', type: null, zone: null, cap: null, rate: 'hour', max: null, date: null, busy: false, sort: 'default', page: 1 });
+    expect(DEFAULT_FILTERS).toMatchObject({ q: '', kind: 'all', type: null, zone: null, cap: null, rate: 'hour', max: null, date: null, busy: false, sort: 'default', view: 'list', page: 1 });
   });
 
   it('reads every filter', () => {
@@ -15,7 +15,7 @@ describe('parseExploreParams', () => {
         { q: '  rooftop  ', kind: 'location', type: 'rooftop-o-terraza', zone: 'wynwood', cap: '25', rate: 'day', max: '1200', date: '2026-12-20', busy: '1', sort: 'price', page: '2' },
         TODAY,
       ),
-    ).toEqual({ q: 'rooftop', kind: 'location', type: 'rooftop-o-terraza', zone: 'wynwood', cap: 25, rate: 'day', max: 1200, date: '2026-12-20', busy: true, sort: 'price', page: 2 });
+    ).toEqual({ q: 'rooftop', kind: 'location', type: 'rooftop-o-terraza', zone: 'wynwood', cap: 25, rate: 'day', max: 1200, date: '2026-12-20', busy: true, sort: 'price', view: 'list', page: 2 });
   });
 
   it('ignores what is invalid instead of failing', () => {
@@ -97,5 +97,40 @@ describe('sortExplore', () => {
     const items = [item('a', 1, 1), item('b', 2, 1)];
     sortExplore(items, 'default');
     expect(items.map((i) => i.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('view', () => {
+  it('list by default; map travels in the URL', () => {
+    expect(DEFAULT_FILTERS.view).toBe('list');
+    expect(parseExploreParams({ view: 'map' }, TODAY).view).toBe('map');
+    expect(parseExploreParams({ view: 'globe' }, TODAY).view).toBe('list');
+    expect(exploreQuery({ ...DEFAULT_FILTERS, view: 'map', page: 2 })).toBe('?view=map&page=2');
+  });
+
+  it('is not a filter', () => {
+    expect(activeFilterCount({ ...DEFAULT_FILTERS, view: 'map' })).toBe(0);
+  });
+});
+
+describe('explorePath', () => {
+  const slugs: Record<string, string> = { 'rooftop-o-terraza': 'rooftops-y-terrazas', catering: 'catering' };
+  const slugOf = (key: string) => slugs[key] ?? null;
+
+  it('without a type, Explore; with a type, its category page without ?type', () => {
+    expect(explorePath(DEFAULT_FILTERS, {}, slugOf)).toBe('/explore');
+    expect(explorePath(DEFAULT_FILTERS, { type: 'rooftop-o-terraza' }, slugOf)).toBe('/miami/rooftops-y-terrazas');
+    expect(explorePath({ ...DEFAULT_FILTERS, type: 'catering', zone: 'doral' }, { cap: 25 }, slugOf)).toBe('/miami/catering?zone=doral&cap=25');
+  });
+
+  it('leaving a category keeps the other filters and goes back to page 1', () => {
+    const f = { ...DEFAULT_FILTERS, type: 'catering', zone: 'doral', page: 3 };
+    expect(explorePath(f, { type: null }, slugOf)).toBe('/explore?zone=doral');
+    expect(explorePath(f, { type: 'rooftop-o-terraza' }, slugOf)).toBe('/miami/rooftops-y-terrazas?zone=doral');
+    expect(explorePath(f, { page: 4 }, slugOf)).toBe('/miami/catering?zone=doral&page=4');
+  });
+
+  it('a type without a page (inactive or unknown) stays as a parameter of Explore', () => {
+    expect(explorePath(DEFAULT_FILTERS, { type: 'old-type' }, slugOf)).toBe('/explore?type=old-type');
   });
 });

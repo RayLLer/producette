@@ -58,6 +58,8 @@ export interface PublicListing {
   kind: 'location' | 'service';
   typeKey: string;
   typeName: string;
+  /** Slug of the type's category page in the viewer's language, or null if the type is inactive. */
+  typeSlug: string | null;
   /** Language of the texts below; differs from the viewer's when the Host did not write it. */
   textLocale: Locale;
   title: string;
@@ -96,6 +98,9 @@ export async function getPublicListing(id: string, viewerLocale: Locale): Promis
       l: listings,
       typeNameEs: listingTypes.nameEs,
       typeNameEn: listingTypes.nameEn,
+      typeSlugEs: listingTypes.slugEs,
+      typeSlugEn: listingTypes.slugEn,
+      typeActive: listingTypes.active,
       zoneNameEs: listingZones.nameEs,
       zoneNameEn: listingZones.nameEn,
       hostName: profiles.displayName,
@@ -143,6 +148,7 @@ export async function getPublicListing(id: string, viewerLocale: Locale): Promis
     kind: l.kind as 'location' | 'service',
     typeKey: l.typeKey,
     typeName: name(row.typeNameEs, row.typeNameEn),
+    typeSlug: row.typeActive ? name(row.typeSlugEs, row.typeSlugEn) : null,
     textLocale,
     title: text(l.titleEs, l.titleEn) ?? '',
     description: text(l.descriptionEs, l.descriptionEn) ?? '',

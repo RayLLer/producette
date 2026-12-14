@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { appEnv } from '@/lib/app-env';
 import { routing } from '@/i18n/routing';
 import { listSitemapListings } from '@/lib/server/public-listings';
+import { listSitemapCategories } from '@/lib/server/explore';
 
 // Listings come from the database: regenerate at most every hour instead of only at build time.
 export const revalidate = 3600;
@@ -36,11 +37,11 @@ function localizedEntries(
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (appEnv !== 'production') return [];
 
-  // The category pages join with N5 part 2c.
-  const listings = await listSitemapListings();
+  const [listings, categories] = await Promise.all([listSitemapListings(), listSitemapCategories()]);
   return [
     ...localizedEntries('/', 1.0, 'weekly'),
     ...localizedEntries('/explore', 0.9, 'daily'),
+    ...categories.flatMap((c) => localizedEntries({ es: `/miami/${c.es}`, en: `/miami/${c.en}` }, 0.8, 'daily')),
     ...localizedEntries('/how-it-works', 0.8, 'monthly'),
     ...localizedEntries('/pricing', 0.8, 'monthly'),
     ...localizedEntries('/become-a-host', 0.8, 'monthly'),

@@ -429,25 +429,6 @@ export const listings = pgTable("listings", {
 	check("listings_title_es_check", sql`length(title_es) <= 80`),
 ]);
 
-export const listingTypes = pgTable("listing_types", {
-	key: text().primaryKey().notNull(),
-	kind: text().notNull(),
-	nameEs: text("name_es").notNull(),
-	nameEn: text("name_en").notNull(),
-	sortOrder: integer("sort_order").default(0).notNull(),
-	active: boolean().default(true).notNull(),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-}, (table) => [
-	index("listing_types_kind_idx").using("btree", table.kind.asc().nullsLast().op("int4_ops"), table.sortOrder.asc().nullsLast().op("int4_ops")),
-	pgPolicy("listing_types: lectura pública", { as: "permissive", for: "select", to: ["anon", "authenticated"], using: sql`true` }),
-	check("listing_types_key_check", sql`(key ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text) AND (length(key) <= 40)`),
-	check("listing_types_kind_check", sql`kind = ANY (ARRAY['location'::text, 'service'::text])`),
-	check("listing_types_name_en_check", sql`(length(TRIM(BOTH FROM name_en)) >= 1) AND (length(TRIM(BOTH FROM name_en)) <= 60)`),
-	check("listing_types_name_es_check", sql`(length(TRIM(BOTH FROM name_es)) >= 1) AND (length(TRIM(BOTH FROM name_es)) <= 60)`),
-	check("listing_types_sort_order_check", sql`(sort_order >= 0) AND (sort_order <= 9999)`),
-]);
-
 export const listingFeatures = pgTable("listing_features", {
 	key: text().primaryKey().notNull(),
 	featureGroup: text("feature_group").notNull(),
@@ -483,6 +464,39 @@ export const listingZones = pgTable("listing_zones", {
 	check("listing_zones_name_en_check", sql`(length(TRIM(BOTH FROM name_en)) >= 1) AND (length(TRIM(BOTH FROM name_en)) <= 60)`),
 	check("listing_zones_name_es_check", sql`(length(TRIM(BOTH FROM name_es)) >= 1) AND (length(TRIM(BOTH FROM name_es)) <= 60)`),
 	check("listing_zones_sort_order_check", sql`(sort_order >= 0) AND (sort_order <= 9999)`),
+]);
+
+export const listingTypes = pgTable("listing_types", {
+	key: text().primaryKey().notNull(),
+	kind: text().notNull(),
+	nameEs: text("name_es").notNull(),
+	nameEn: text("name_en").notNull(),
+	sortOrder: integer("sort_order").default(0).notNull(),
+	active: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	slugEs: text("slug_es").notNull(),
+	slugEn: text("slug_en").notNull(),
+	pageTitleEs: text("page_title_es"),
+	pageTitleEn: text("page_title_en"),
+	pageIntroEs: text("page_intro_es"),
+	pageIntroEn: text("page_intro_en"),
+}, (table) => [
+	index("listing_types_kind_idx").using("btree", table.kind.asc().nullsLast().op("text_ops"), table.sortOrder.asc().nullsLast().op("int4_ops")),
+	unique("listing_types_slug_es_key").on(table.slugEs),
+	unique("listing_types_slug_en_key").on(table.slugEn),
+	pgPolicy("listing_types: lectura pública", { as: "permissive", for: "select", to: ["anon", "authenticated"], using: sql`true` }),
+	check("listing_types_key_check", sql`(key ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text) AND (length(key) <= 40)`),
+	check("listing_types_kind_check", sql`kind = ANY (ARRAY['location'::text, 'service'::text])`),
+	check("listing_types_name_en_check", sql`(length(TRIM(BOTH FROM name_en)) >= 1) AND (length(TRIM(BOTH FROM name_en)) <= 60)`),
+	check("listing_types_name_es_check", sql`(length(TRIM(BOTH FROM name_es)) >= 1) AND (length(TRIM(BOTH FROM name_es)) <= 60)`),
+	check("listing_types_page_intro_en_check", sql`(length(TRIM(BOTH FROM page_intro_en)) >= 1) AND (length(TRIM(BOTH FROM page_intro_en)) <= 400)`),
+	check("listing_types_page_intro_es_check", sql`(length(TRIM(BOTH FROM page_intro_es)) >= 1) AND (length(TRIM(BOTH FROM page_intro_es)) <= 400)`),
+	check("listing_types_page_title_en_check", sql`(length(TRIM(BOTH FROM page_title_en)) >= 1) AND (length(TRIM(BOTH FROM page_title_en)) <= 80)`),
+	check("listing_types_page_title_es_check", sql`(length(TRIM(BOTH FROM page_title_es)) >= 1) AND (length(TRIM(BOTH FROM page_title_es)) <= 80)`),
+	check("listing_types_slug_en_check", sql`(slug_en ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text) AND (length(slug_en) <= 60)`),
+	check("listing_types_slug_es_check", sql`(slug_es ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text) AND (length(slug_es) <= 60)`),
+	check("listing_types_sort_order_check", sql`(sort_order >= 0) AND (sort_order <= 9999)`),
 ]);
 
 export const listingRevisions = pgTable("listing_revisions", {

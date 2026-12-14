@@ -152,3 +152,47 @@ test.describe('explorar', () => {
     }
   });
 });
+
+test.describe('categorías y mapa', () => {
+  test.skip(!hasSeed || !process.env.DATABASE_URL, 'sin usuarios del seed');
+
+  test('el tipo lleva a la página de su categoría, con su título y los filtros puestos', async ({ page }) => {
+    await page.goto(`/es/explore?q=${STAMP}`);
+    await page.getByRole('complementary').getByRole('link', { name: 'Loft o estudio' }).click();
+    await expect(page).toHaveURL(new RegExp(`/es/miami/lofts-y-estudios\\?q=${STAMP}$`));
+    await expect(page.locator('h1')).toHaveText('Lofts y estudios en Miami');
+    await expect(page.getByRole('article').filter({ hasText: TITLE })).toBeVisible();
+
+    // "Todos" goes back to Explore, keeping the search.
+    await page.getByRole('complementary').getByRole('link', { name: 'Todos', exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/es/explore\\?q=${STAMP}$`));
+  });
+
+  test('las URLs viejas o del otro idioma llevan a la de la categoría', async ({ page }) => {
+    await page.goto(`/es/explore?type=loft-o-estudio&q=${STAMP}`);
+    await expect(page).toHaveURL(new RegExp(`/es/miami/lofts-y-estudios\\?q=${STAMP}$`));
+    await page.goto('/en/miami/lofts-y-estudios');
+    await expect(page).toHaveURL(/\/en\/miami\/lofts-and-studios$/);
+    await expect(page.locator('h1')).toHaveText('Lofts and studios in Miami');
+    expect((await page.goto('/es/miami/no-existe'))?.status()).toBe(404);
+  });
+
+  test('la ficha enlaza a la página de su tipo', async ({ page }) => {
+    await page.goto(`/es/listings/${SLUG}-${listingId}`);
+    await page.getByRole('link', { name: 'Loft o estudio' }).click();
+    await expect(page).toHaveURL(/\/es\/miami\/lofts-y-estudios$/);
+  });
+
+  test('la vista de mapa muestra el área de la locación y lleva a la ficha', async ({ page }) => {
+    await page.goto(`/es/miami/lofts-y-estudios?q=${STAMP}`);
+    await page.getByRole('link', { name: 'Mapa' }).click();
+    await expect(page).toHaveURL(new RegExp(`/es/miami/lofts-y-estudios\\?q=${STAMP}&view=map$`));
+    await expect(page.getByText('Cada círculo es el área aproximada')).toBeVisible();
+    test.skip(!process.env.NEXT_PUBLIC_MAPBOX_TOKEN, 'sin NEXT_PUBLIC_MAPBOX_TOKEN');
+    const map = page.getByRole('region', { name: 'Mapa con 1 locación' });
+    await expect(map.locator('canvas.mapboxgl-canvas')).toBeVisible({ timeout: 30_000 });
+    await map.getByRole('button', { name: `${TITLE} · $150` }).click();
+    await map.getByRole('link', { name: 'Ver la publicación' }).click();
+    await expect(page).toHaveURL(new RegExp(`/es/listings/${SLUG}-${listingId}$`));
+  });
+});

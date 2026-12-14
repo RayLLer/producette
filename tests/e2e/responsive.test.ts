@@ -25,6 +25,8 @@ const PUBLIC = [
   '/en/pricing',
   '/es/explore',
   '/en/explore?kind=service&date=2027-01-15&busy=1',
+  '/es/miami/lofts-y-estudios',
+  '/en/miami/catering?view=map',
   '/es/become-a-host',
   '/es/login',
   '/en/sign-up',

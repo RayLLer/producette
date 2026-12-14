@@ -1,6 +1,6 @@
 # Explorar, ficha pública y perfil del Host
 
-La N5 en partes: (1) ranking, el orden por defecto; (2a) la ficha pública; (2b) Explorar con filtros y mapa y las páginas por categoría; (3) perfil público del Host, landing, testimonios y el reporte "no coincide con las fotos". Este documento cubre por ahora las partes 1, 2a y 2b.
+La N5 en partes: (1) ranking, el orden por defecto; (2a) la ficha pública; (2b) Explorar con filtros y mapa y las páginas por categoría; (3) perfil público del Host, landing, testimonios y el reporte "no coincide con las fotos". Este documento cubre por ahora las partes 1, 2a, 2b y 2c (categorías y mapa).
 
 | Pieza | Dónde |
 | --- | --- |
@@ -13,6 +13,8 @@ La N5 en partes: (1) ranking, el orden por defecto; (2a) la ficha pública; (2b)
 | Explorar: filtros en la URL y orden | `lib/domain/explore.ts` |
 | Búsqueda | `lib/server/explore.ts` |
 | Página y vista (la reutilizan las categorías) | `app/[locale]/(public)/explore/page.tsx`, `components/explore/` |
+| Páginas de categoría | `app/[locale]/(public)/miami/[category]/page.tsx`; URLs y textos en `listing_types` |
+| Mapa de Explorar | `components/map/explore-map.tsx` (carga bajo demanda con `explore-map-lazy.tsx`) |
 
 ## Ranking
 
@@ -89,15 +91,36 @@ Decisión del 14 de diciembre: las fichas usan URLs legibles para Google, `/<idi
 - **Filtros, todos en la URL** (`parseExploreParams` y `exploreQuery`): así una búsqueda se puede compartir, funciona sin JavaScript (enlaces y un formulario GET) y un valor inválido se ignora en vez de dar error.
   - `q`: texto en títulos, descripciones y nombres del tipo, en los dos idiomas, sin distinguir acentos ni mayúsculas (`translate` en SQL; no hace falta `unaccent`). Todas las palabras deben aparecer.
   - `kind`: pestañas Todo, Locaciones o Servicios, con su número.
-  - `type`: tipo del catálogo. En la parte 2c cada tipo tendrá su página propia.
+  - `type`: tipo del catálogo. Un tipo activo vive en su página de categoría (abajo): `/explore?type=` redirige allí con 308 y conserva los demás filtros (`explorePath`).
   - `zone`: locaciones de esa zona y servicios que la cubren o cubren toda Miami (decisión del 14 de diciembre; sin límites geográficos).
   - `cap`: personas mínimas. Solo aplica a locaciones; los servicios siguen en los resultados.
   - `rate`, `max`: precio por hora o por día y precio máximo en dólares enteros. "Por día" muestra solo las que tienen precio por día.
   - `date`, `busy`: con fecha, solo las que tienen horas libres ese día para una reserva de su mínimo; con "mostrar también los ocupados", todas, con su etiqueta "Libre" u "Ocupado ese día". Se usa la misma regla que la ficha.
   - `sort`: por defecto el ranking; "Precio más bajo" y "Mejor calificados" desempatan con el ranking (alcance 412). Mientras no haya reviews (N11), todas tienen la misma calificación ajustada y el orden por calificación es el del ranking. Sin ranking todavía, al final.
   - `page`: 24 por página.
+  - `view`: `list` (por defecto) o `map`. No es un filtro: no cuenta en "Filtros (n)" ni en "Quitar filtros".
 - **Privacidad**: el puntaje del ranking ordena en el servidor y nunca llega al navegador; las tarjetas no llevan datos de la cuenta del Host.
 - **Tarjeta**: portada, tipo, zona (o zonas que cubre el servicio), capacidad, precio de la tarifa elegida con su mínimo, "Fundador" y, con fecha, si está libre. Toda la tarjeta enlaza a la ficha y lleva la fecha elegida.
-- **SEO**: `/explore` sin filtros es indexable, con canonical y `hreflang`. Con filtros, `noindex, follow`: las combinaciones infinitas no deben llenar el índice. Las páginas para Google son las de categoría (parte 2c).
+- **SEO**: `/explore` sin filtros es indexable, con canonical y `hreflang`. Con filtros, `noindex, follow`: las combinaciones infinitas no deben llenar el índice. Las páginas para Google son `/explore` y las de categoría.
 - **Escala**: los filtros corren en SQL. La disponibilidad del día, el orden y la página corren en TypeScript sobre el conjunto filtrado (cientos de publicaciones en Fase 1). Con miles, el orden y la página pasan a SQL.
 - En teléfono y tablet, los filtros van dentro de "Filtros (n)"; en escritorio, en una columna fija a la izquierda.
+
+## Categorías
+
+Una página por cada tipo activo del catálogo (decisión del 14 de diciembre): Explorar con ese tipo ya elegido, con URL legible en cada idioma y un título y una introducción propios.
+
+- **URLs**: `/es/miami/<slug_es>` y `/en/miami/<slug_en>` (por ejemplo `/es/miami/lofts-y-estudios` y `/en/miami/lofts-and-studios`). Columnas `slug_es` y `slug_en` de `listing_types`, únicas. Se crean con el tipo a partir de su nombre en cada idioma (`categorySlug`) y **no cambian nunca**, igual que la clave: Google y la gente guardan esas URLs. Si un nombre nuevo da una URL que ya usa otro tipo, el panel responde "Otro tipo ya usa esa URL".
+- **Redirecciones (308)**: la URL del otro idioma (el selector de idioma conserva la ruta) lleva a la del idioma de la página, y `/explore?type=<clave>` lleva a la categoría. Un slug desconocido o de un tipo inactivo da 404; un tipo inactivo vuelve a `/explore?type=`.
+- **Textos**: `page_title_*` (hasta 80 caracteres) y `page_intro_*` (hasta 400), escritos en la migración para los 17 tipos iniciales. El admin los cambia en Panel → Catálogo → Editar, con motivo en `audit_log`. Si uno queda vacío, la página usa el genérico de `messages` ("{tipo} en Miami").
+- **SEO**: canonical y `hreflang` con la URL de cada idioma; con filtros, `noindex, follow`. El sitemap lista las categorías con al menos una publicación en Explorar (las vacías no aportan nada a Google). La ficha enlaza el nombre de su tipo a su categoría.
+- **Enlaces**: las pastillas de tipo, las pestañas, las etiquetas, el orden, la paginación y el mapa usan `explorePath`, que elige entre `/miami/<slug>` y `/explore` según el tipo.
+
+## Mapa
+
+Vista "Mapa" de Explorar y de las categorías (`view=map`), con los mismos filtros.
+
+- **Mapbox solo carga cuando la persona elige "Mapa"** (`ExploreMapLazy`): cada carga cuenta para la cuota gratuita (`docs/mapa.md`).
+- **Privacidad**: cada locación es su **círculo de área aproximada** (800 m alrededor del centro aproximado guardado), nunca un punto, igual que en la ficha. La etiqueta de precio va sobre ese círculo; zoom máximo 14 (barrio). Al navegador solo llegan id, URL, título, precio y el centro aproximado.
+- **Qué sale**: todas las locaciones que cumplen los filtros (no solo la página actual), en el orden de la lista. Los servicios no salen: cubren zonas, no tienen dirección; un aviso dice cuántos quedan fuera y enlaza a la lista.
+- Cada etiqueta de precio es un botón; abre un globo con el título y "Ver la publicación", que lleva a la ficha con la fecha elegida.
+- Sin token de Mapbox, o si Mapbox falla, se muestra "El mapa no está disponible en este momento".

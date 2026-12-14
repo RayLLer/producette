@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import Form from 'next/form';
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server';
-import { ShieldCheck, SlidersHorizontal, X } from 'lucide-react';
+import { List, Map as MapIcon, ShieldCheck, SlidersHorizontal, X } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { formatUsd } from '@/lib/format';
 import { exploreOptions, searchListings } from '@/lib/server/explore';
@@ -11,18 +11,21 @@ import {
   MAX_PRICE_OPTIONS,
   SEARCH_MAX_LENGTH,
   activeFilterCount,
-  exploreQuery,
+  explorePath,
   type ExploreFilters,
 } from '@/lib/domain/explore';
 import { PUBLIC_CALENDAR_DAYS, type Locale } from '@/lib/domain/public-listing';
 import { addDays, calendarDateIn } from '@/lib/domain/time-zone';
+import { ExploreMapLazy } from '@/components/map/explore-map-lazy';
+import type { ExploreMapPin } from '@/components/map/explore-map';
 import { ListingCard } from './listing-card';
 
 // Explore (N5; prototype "Explorar"; docs/explorar.md → Explorar). Every filter is a link or a
-// GET form, so it works without JavaScript and each search has its own URL. The only coral
+// GET form, so it works without JavaScript and each search has its own URL. A type with an active
+// category page lives at /miami/<slug> instead of /explore?type= (explorePath). The only coral
 // button is "Buscar".
 
-export async function ExploreView({ filters, basePath, heading }: { filters: ExploreFilters; basePath: string; heading: ReactNode }) {
+export async function ExploreView({ filters, heading }: { filters: ExploreFilters; heading: ReactNode }) {
   const locale = (await getLocale()) as Locale;
   const [t, format, result, options] = await Promise.all([
     getTranslations('Explore'),
@@ -31,7 +34,12 @@ export async function ExploreView({ filters, basePath, heading }: { filters: Exp
     exploreOptions(locale),
   ]);
   const today = calendarDateIn(new Date());
-  const href = (changes: Partial<ExploreFilters> = {}) => `${basePath}${exploreQuery(filters, changes)}`;
+  const slugOf = (key: string) => options.types.find((x) => x.key === key)?.slug ?? null;
+  const href = (changes: Partial<ExploreFilters> = {}) => explorePath(filters, changes, slugOf);
+  const typeSlug = filters.type ? slugOf(filters.type) : null;
+  const basePath = typeSlug ? `/miami/${typeSlug}` : '/explore';
+  // A tab keeps the chosen type when the type belongs to it (a loft stays a loft under Locaciones).
+  const typeKind = options.types.find((x) => x.key === filters.type)?.kind ?? filters.kind;
   const dollars = (n: number) => formatUsd(n * 100, locale, { whole: true });
   const dayLabel = (d: string) => format.dateTime(new Date(`${d}T17:00:00Z`), { weekday: 'long', day: 'numeric', month: 'long' });
   const zoneName = options.zones.find((z) => z.key === filters.zone)?.name ?? filters.zone;
@@ -44,7 +52,8 @@ export async function ExploreView({ filters, basePath, heading }: { filters: Exp
   if (filters.date) chips.push({ label: t('results.chip.date', { date: dayLabel(filters.date) }), remove: { date: null } });
   if (filters.busy) chips.push({ label: t('results.chip.busy'), remove: { busy: false } });
   const filterCount = activeFilterCount(filters);
-  const clearHref = href({ ...DEFAULT_FILTERS, kind: filters.kind, type: filters.type, sort: filters.sort });
+  const clearHref = href({ ...DEFAULT_FILTERS, kind: filters.kind, type: filters.type, sort: filters.sort, view: filters.view });
+  const onMap = filters.view === 'map';
 
   const filterPanel = <FilterPanel filters={filters} href={href} options={options} dollars={dollars} t={t} />;
 
@@ -88,12 +97,13 @@ export async function ExploreView({ filters, basePath, heading }: { filters: Exp
           </select>
         </label>
         {filters.kind !== 'all' && <input type="hidden" name="kind" value={filters.kind} />}
-        {filters.type && basePath === '/explore' && <input type="hidden" name="type" value={filters.type} />}
+        {filters.type && !typeSlug && <input type="hidden" name="type" value={filters.type} />}
         {filters.cap !== null && <input type="hidden" name="cap" value={filters.cap} />}
         {filters.rate !== 'hour' && <input type="hidden" name="rate" value={filters.rate} />}
         {filters.max !== null && <input type="hidden" name="max" value={filters.max} />}
         {filters.busy && <input type="hidden" name="busy" value="1" />}
         {filters.sort !== 'default' && <input type="hidden" name="sort" value={filters.sort} />}
+        {onMap && <input type="hidden" name="view" value="map" />}
         <button type="submit" className="h-11 rounded-md bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90">
           {t('search.submit')}
         </button>
@@ -103,7 +113,7 @@ export async function ExploreView({ filters, basePath, heading }: { filters: Exp
         {(['all', 'location', 'service'] as const).map((k) => (
           <Link
             key={k}
-            href={href({ kind: k, type: k === filters.kind || k === 'all' ? filters.type : null })}
+            href={href({ kind: k, type: k === 'all' || k === typeKind ? filters.type : null })}
             aria-current={filters.kind === k ? 'page' : undefined}
             className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium ${filters.kind === k ? 'border-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
           >
@@ -127,18 +137,35 @@ export async function ExploreView({ filters, basePath, heading }: { filters: Exp
                 {t(filters.rate === 'day' ? 'results.perDay' : 'results.perHour')}
               </p>
             </div>
-            <nav aria-label={t('results.sortLabel')} className="flex flex-wrap gap-1 rounded-md border p-1 text-sm">
-              {(['default', 'price', 'rating'] as const).map((s) => (
-                <Link
-                  key={s}
-                  href={href({ sort: s })}
-                  aria-current={filters.sort === s ? 'true' : undefined}
-                  className={`inline-flex min-h-9 items-center rounded px-3 ${filters.sort === s ? 'bg-foreground text-background' : 'hover:bg-muted'}`}
-                >
-                  {t(`results.sort.${s}`)}
-                </Link>
-              ))}
-            </nav>
+            <div className="flex flex-wrap gap-2">
+              <nav aria-label={t('view.label')} className="flex gap-1 rounded-md border p-1 text-sm">
+                {(['list', 'map'] as const).map((v) => (
+                  <Link
+                    key={v}
+                    href={href({ view: v })}
+                    aria-current={filters.view === v ? 'true' : undefined}
+                    className={`inline-flex min-h-9 items-center gap-1.5 rounded px-3 ${filters.view === v ? 'bg-foreground text-background' : 'hover:bg-muted'}`}
+                  >
+                    {v === 'list' ? <List className="size-4" aria-hidden="true" /> : <MapIcon className="size-4" aria-hidden="true" />}
+                    {t(`view.${v}`)}
+                  </Link>
+                ))}
+              </nav>
+              {!onMap && (
+                <nav aria-label={t('results.sortLabel')} className="flex flex-wrap gap-1 rounded-md border p-1 text-sm">
+                  {(['default', 'price', 'rating'] as const).map((s) => (
+                    <Link
+                      key={s}
+                      href={href({ sort: s })}
+                      aria-current={filters.sort === s ? 'true' : undefined}
+                      className={`inline-flex min-h-9 items-center rounded px-3 ${filters.sort === s ? 'bg-foreground text-background' : 'hover:bg-muted'}`}
+                    >
+                      {t(`results.sort.${s}`)}
+                    </Link>
+                  ))}
+                </nav>
+              )}
+            </div>
           </div>
 
           <details className="mt-4 rounded-lg border bg-card desktop:hidden">
@@ -171,9 +198,23 @@ export async function ExploreView({ filters, basePath, heading }: { filters: Exp
             </ul>
           )}
 
-          <p className="mt-4 text-xs text-muted-foreground">{t(`results.sortNote.${filters.sort}`)}</p>
+          {!onMap && <p className="mt-4 text-xs text-muted-foreground">{t(`results.sortNote.${filters.sort}`)}</p>}
 
-          {result.cards.length === 0 ? (
+          {onMap ? (
+            <MapResults
+              pins={result.points.map((p) => ({
+                id: p.id,
+                href: `/${locale}/listings/${p.segment}${filters.date ? `?date=${filters.date}` : ''}`,
+                title: p.title,
+                priceLabel: p.priceCents === null ? null : formatUsd(p.priceCents, locale, { whole: true }),
+                lat: p.lat,
+                lng: p.lng,
+              }))}
+              services={filters.kind === 'location' ? 0 : result.counts.service}
+              listHref={href({ view: 'list' })}
+              t={t}
+            />
+          ) : result.cards.length === 0 ? (
             <div className="mt-6 grid justify-items-center gap-2 rounded-lg bg-muted p-10 text-center">
               <p className="font-semibold">{t('results.emptyTitle')}</p>
               <p className="text-sm text-muted-foreground">{t('results.emptyBody')}</p>
@@ -193,7 +234,7 @@ export async function ExploreView({ filters, basePath, heading }: { filters: Exp
             </ul>
           )}
 
-          {result.pages > 1 && (
+          {!onMap && result.pages > 1 && (
             <nav aria-label={t('pagination.label')} className="mt-8 flex items-center justify-between gap-2 text-sm">
               {result.page > 1 ? (
                 <Link href={href({ page: result.page - 1 })} className="inline-flex min-h-11 items-center rounded-md border px-4">
@@ -219,6 +260,46 @@ export async function ExploreView({ filters, basePath, heading }: { filters: Exp
 }
 
 type T = Awaited<ReturnType<typeof getTranslations<'Explore'>>>;
+
+/** Map view: the approximate area of every matching location. Services cover zones, not a place. */
+function MapResults({
+  pins,
+  services,
+  listHref,
+  t,
+}: {
+  pins: ExploreMapPin[];
+  services: number;
+  listHref: string;
+  t: T;
+}) {
+  return (
+    <div className="mt-4 grid gap-3">
+      {pins.length > 0 ? (
+        <ExploreMapLazy
+          pins={pins}
+          label={t('view.mapLabel', { count: pins.length })}
+          unavailableLabel={t('view.unavailable')}
+          openLabel={t('view.open')}
+          className="h-[60vh] min-h-80 w-full overflow-hidden rounded-lg border"
+        />
+      ) : (
+        <div className="grid justify-items-center gap-2 rounded-lg bg-muted p-10 text-center">
+          <p className="font-semibold">{t('view.noLocations')}</p>
+        </div>
+      )}
+      <p className="text-xs text-muted-foreground">{t('view.areaNote')}</p>
+      {services > 0 && (
+        <p className="text-sm">
+          {t('view.servicesNote', { count: services })}{' '}
+          <Link href={listHref} className="font-medium underline underline-offset-4">
+            {t('view.seeList')}
+          </Link>
+        </p>
+      )}
+    </div>
+  );
+}
 
 function FilterPanel({
   filters,

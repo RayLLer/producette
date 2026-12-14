@@ -724,6 +724,12 @@ export type Database = {
           kind: string
           name_en: string
           name_es: string
+          page_intro_en: string | null
+          page_intro_es: string | null
+          page_title_en: string | null
+          page_title_es: string | null
+          slug_en: string
+          slug_es: string
           sort_order: number
           updated_at: string
         }
@@ -735,6 +741,12 @@ export type Database = {
           kind: string
           name_en: string
           name_es: string
+          page_intro_en?: string | null
+          page_intro_es?: string | null
+          page_title_en?: string | null
+          page_title_es?: string | null
+          slug_en: string
+          slug_es: string
           sort_order?: number
           updated_at?: string
         }
@@ -745,6 +757,12 @@ export type Database = {
           kind?: string
           name_en?: string
           name_es?: string
+          page_intro_en?: string | null
+          page_intro_es?: string | null
+          page_title_en?: string | null
+          page_title_es?: string | null
+          slug_en?: string
+          slug_es?: string
           sort_order?: number
           updated_at?: string
         }

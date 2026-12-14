@@ -7,20 +7,23 @@ import { createCatalogItem, updateCatalogItem, type CatalogTarget } from '@/lib/
 import {
   CATALOG_KEY,
   CatalogItemInput,
+  CategoryPageInput,
   FEATURE_APPLIES_TO,
   FEATURE_GROUPS,
   LISTING_KINDS,
   catalogKey,
 } from '@/lib/domain/catalog';
 
-type FieldName = 'nameEs' | 'nameEn' | 'sortOrder' | 'reason';
+type FieldName = 'nameEs' | 'nameEn' | 'sortOrder' | 'reason' | PageField;
+type PageField = 'pageTitleEs' | 'pageTitleEn' | 'pageIntroEs' | 'pageIntroEn';
+const FIELDS = ['nameEs', 'nameEn', 'sortOrder', 'reason', 'pageTitleEs', 'pageTitleEn', 'pageIntroEs', 'pageIntroEn'] as const;
 
 export type CatalogFormResult =
   | { ok: true }
   | {
       ok: false;
       fieldErrors?: Partial<Record<FieldName, string>>;
-      formError?: 'keyInvalid' | 'keyTaken' | 'notFound' | 'generic';
+      formError?: 'keyInvalid' | 'keyTaken' | 'slugTaken' | 'notFound' | 'generic';
       key?: string;
     };
 
@@ -38,7 +41,7 @@ const Mode = z.discriminatedUnion('mode', [
 function firstErrors(error: z.ZodError): Partial<Record<FieldName, string>> {
   const flat = z.flattenError(error).fieldErrors as Record<string, string[] | undefined>;
   const out: Partial<Record<FieldName, string>> = {};
-  for (const name of ['nameEs', 'nameEn', 'sortOrder', 'reason'] as const) {
+  for (const name of FIELDS) {
     const first = flat[name]?.[0];
     if (first) out[name] = first;
   }
@@ -53,7 +56,17 @@ export async function saveCatalogItem(_prev: CatalogFormResult | null, formData:
   const mode = Mode.safeParse(raw);
   if (!target.success || !mode.success) return { ok: false, formError: 'generic' };
   const input = CatalogItemInput.safeParse(raw);
-  if (!input.success) return { ok: false, fieldErrors: firstErrors(input.error) };
+  // Types also carry the texts of their category page (edit form only).
+  const page = target.data.target === 'type' && mode.data.mode === 'update' ? CategoryPageInput.safeParse(raw) : null;
+  if (!input.success || (page && !page.success)) {
+    return {
+      ok: false,
+      fieldErrors: {
+        ...(input.success ? {} : firstErrors(input.error)),
+        ...(page && !page.success ? firstErrors(page.error) : {}),
+      },
+    };
+  }
 
   try {
     if (mode.data.mode === 'create') {
@@ -70,6 +83,7 @@ export async function saveCatalogItem(_prev: CatalogFormResult | null, formData:
       const result = await updateCatalogItem(actor, target.data.target, mode.data.key, {
         ...input.data,
         active: mode.data.active === 'on',
+        page: page?.success ? page.data : undefined,
       });
       if (!result.ok) return { ok: false, formError: result.error };
     }

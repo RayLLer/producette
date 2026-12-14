@@ -673,6 +673,7 @@
         "both": "Locaciones y servicios"
       },
       "key": "Clave: {key}",
+      "pageUrls": "Página de la categoría: {es} · {en}",
       "active": "Activo",
       "inactive": "Inactivo",
       "order": "Orden {n}",
@@ -687,7 +688,13 @@
         "activeLabel": "Activo",
         "reason": "Motivo del cambio",
         "reasonHint": "Queda en la bitácora.",
-        "keyHint": "La clave se crea a partir del nombre en español y no cambia después.",
+        "keyHint": "La clave se crea a partir del nombre en español y no cambia después. En los tipos, la URL de su página sale del nombre en cada idioma y tampoco cambia.",
+        "pageLegend": "Página de la categoría",
+        "pageHint": "Título e introducción que ve la gente arriba de la lista. Si dejas uno vacío, la página usa un texto genérico.",
+        "pageTitleEs": "Título en español",
+        "pageTitleEn": "Título en inglés",
+        "pageIntroEs": "Introducción en español",
+        "pageIntroEn": "Introducción en inglés",
         "save": "Guardar",
         "create": "Añadir",
         "saving": "Guardando…",
@@ -701,6 +708,8 @@
         "reasonTooLong": "Máximo 500 caracteres.",
         "keyInvalid": "El nombre en español necesita al menos una letra o un número.",
         "keyTaken": "Ya existe un elemento con ese nombre (clave {key}).",
+        "slugTaken": "Otro tipo ya usa esa URL. Cambia el nombre en español o en inglés.",
+        "pageTextTooLong": "Demasiado largo: el título admite 80 caracteres y la introducción 400.",
         "notFound": "Ese elemento ya no existe.",
         "generic": "No se pudo guardar. Inténtalo de nuevo."
       }
@@ -1173,6 +1182,23 @@
       "description": "Busca locaciones y servicios audiovisuales en Miami por tipo, zona, precio, capacidad y fecha. Hosts verificados, contrato digital y Pago Protegido."
     },
     "title": "Explorar",
+    "category": {
+      "title": "{type} en Miami",
+      "intro": "{type} en Miami para producciones audiovisuales, sesiones de fotos y eventos. Hosts verificados, contrato digital y Pago Protegido.",
+      "breadcrumbLabel": "Ruta de navegación"
+    },
+    "view": {
+      "label": "Vista",
+      "list": "Lista",
+      "map": "Mapa",
+      "mapLabel": "{count, plural, one {Mapa con # locación} other {Mapa con # locaciones}}",
+      "unavailable": "El mapa no está disponible en este momento.",
+      "open": "Ver la publicación",
+      "noLocations": "Ninguna locación con estos filtros.",
+      "areaNote": "Cada círculo es el área aproximada de una locación. La dirección exacta se comparte después del pago.",
+      "servicesNote": "{count, plural, one {# servicio no sale en el mapa: los servicios cubren zonas, no tienen una dirección.} other {# servicios no salen en el mapa: los servicios cubren zonas, no tienen una dirección.}}",
+      "seeList": "Verlos en la lista"
+    },
     "search": {
       "label": "Qué buscas",
       "placeholder": "Ej.: rooftop, ciclorama, catering",

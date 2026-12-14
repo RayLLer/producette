@@ -5,7 +5,9 @@ import { listingFeatures, listingTypes, listingZones } from '@/lib/server/db/gen
 import { logAudit, type PanelViewer } from '@/lib/server/auth';
 import {
   catalogKey,
+  categorySlug,
   type CatalogItemInput,
+  type CategoryPageInput,
   type FeatureAppliesTo,
   type FeatureGroup,
   type ListingKind,
@@ -18,6 +20,13 @@ export interface CatalogType {
   nameEn: string;
   sortOrder: number;
   active: boolean;
+  /** Category page (N5): URL per language and optional texts (null = generic). */
+  slugEs: string;
+  slugEn: string;
+  pageTitleEs: string | null;
+  pageTitleEn: string | null;
+  pageIntroEs: string | null;
+  pageIntroEn: string | null;
 }
 
 export interface CatalogZone {
@@ -49,6 +58,12 @@ export async function listCatalog(): Promise<{ types: CatalogType[]; features: C
         nameEn: listingTypes.nameEn,
         sortOrder: listingTypes.sortOrder,
         active: listingTypes.active,
+        slugEs: listingTypes.slugEs,
+        slugEn: listingTypes.slugEn,
+        pageTitleEs: listingTypes.pageTitleEs,
+        pageTitleEn: listingTypes.pageTitleEn,
+        pageIntroEs: listingTypes.pageIntroEs,
+        pageIntroEn: listingTypes.pageIntroEn,
       })
       .from(listingTypes)
       .orderBy(asc(listingTypes.kind), asc(listingTypes.sortOrder), asc(listingTypes.nameEs)),
@@ -90,11 +105,12 @@ export type CatalogTarget =
 export type CatalogTable = CatalogTarget['table'];
 const ENTITY: Record<CatalogTable, string> = { type: 'listing_type', feature: 'listing_feature', zone: 'listing_zone' };
 
-export type CatalogWriteError = 'keyInvalid' | 'keyTaken' | 'notFound';
+export type CatalogWriteError = 'keyInvalid' | 'keyTaken' | 'slugTaken' | 'notFound';
 
 /**
  * New type, feature or zone (admin only, checked by the caller with requireRole). The key comes from
- * the Spanish name and never changes afterwards. Audit log in the same transaction.
+ * the Spanish name and never changes afterwards; a type also gets the URL of its category page in
+ * each language from its names (never changes either). Audit log in the same transaction.
  */
 export async function createCatalogItem(
   actor: PanelViewer,
@@ -111,9 +127,14 @@ export async function createCatalogItem(
       target.table === 'type'
         ? await tx
             .insert(listingTypes)
-            .values({ ...values, kind: target.kind })
+            .values({
+              ...values,
+              kind: target.kind,
+              slugEs: categorySlug(input.nameEs, key),
+              slugEn: categorySlug(input.nameEn, key),
+            })
             .onConflictDoNothing()
-            .returning({ key: listingTypes.key })
+            .returning({ key: listingTypes.key, slugEs: listingTypes.slugEs, slugEn: listingTypes.slugEn })
         : target.table === 'feature'
           ? await tx
               .insert(listingFeatures)
@@ -121,7 +142,14 @@ export async function createCatalogItem(
               .onConflictDoNothing()
               .returning({ key: listingFeatures.key })
           : await tx.insert(listingZones).values(values).onConflictDoNothing().returning({ key: listingZones.key });
-    if (inserted.length === 0) return { ok: false as const, error: 'keyTaken' as const };
+    if (inserted.length === 0) {
+      // A type has three unique columns: tell the admin whether the name or a URL is the problem.
+      if (target.table === 'type') {
+        const [same] = await tx.select({ key: listingTypes.key }).from(listingTypes).where(eq(listingTypes.key, key));
+        if (!same) return { ok: false as const, error: 'slugTaken' as const };
+      }
+      return { ok: false as const, error: 'keyTaken' as const };
+    }
 
     await logAudit(tx, {
       actor,
@@ -129,29 +157,55 @@ export async function createCatalogItem(
       entityType: ENTITY[target.table],
       entityId: key,
       reason: input.reason,
-      data: { after: { ...values, ...target } },
+      data: { after: { ...inserted[0], ...values, ...target } },
     });
     return { ok: true as const, key };
   });
 }
 
-/** Renames, reorders, activates or deactivates an item. Never deletes (listings keep it). */
+/**
+ * Renames, reorders, activates or deactivates an item; for a type, also the texts of its category
+ * page (`page`). Never deletes (listings keep it) and never changes the key or the URLs.
+ */
 export async function updateCatalogItem(
   actor: PanelViewer,
   table: CatalogTable,
   key: string,
-  input: CatalogItemInput & { active: boolean },
+  input: CatalogItemInput & { active: boolean; page?: CategoryPageInput },
   conn: typeof db | Tx = db,
 ): Promise<{ ok: true } | { ok: false; error: CatalogWriteError }> {
-  const changes = { nameEs: input.nameEs, nameEn: input.nameEn, sortOrder: input.sortOrder, active: input.active };
+  const base = { nameEs: input.nameEs, nameEn: input.nameEn, sortOrder: input.sortOrder, active: input.active };
 
   return conn.transaction(async (tx) => {
-    const t = table === 'type' ? listingTypes : table === 'feature' ? listingFeatures : listingZones;
-    const [before] = await tx
-      .select({ nameEs: t.nameEs, nameEn: t.nameEn, sortOrder: t.sortOrder, active: t.active })
-      .from(t)
-      .where(eq(t.key, key))
-      .for('update');
+    if (table === 'type') {
+      const [before] = await tx
+        .select({
+          ...pick(listingTypes),
+          pageTitleEs: listingTypes.pageTitleEs,
+          pageTitleEn: listingTypes.pageTitleEn,
+          pageIntroEs: listingTypes.pageIntroEs,
+          pageIntroEn: listingTypes.pageIntroEn,
+        })
+        .from(listingTypes)
+        .where(eq(listingTypes.key, key))
+        .for('update');
+      if (!before) return { ok: false as const, error: 'notFound' as const };
+      const changes = { ...base, ...(input.page ?? {}) };
+      await tx.update(listingTypes).set(changes).where(eq(listingTypes.key, key));
+      await logAudit(tx, {
+        actor,
+        action: 'catalog.update',
+        entityType: ENTITY[table],
+        entityId: key,
+        reason: input.reason,
+        data: { before, after: changes },
+      });
+      return { ok: true as const };
+    }
+
+    const changes = base;
+    const t = table === 'feature' ? listingFeatures : listingZones;
+    const [before] = await tx.select(pick(t)).from(t).where(eq(t.key, key)).for('update');
     if (!before) return { ok: false as const, error: 'notFound' as const };
 
     await tx.update(t).set(changes).where(eq(t.key, key));
@@ -165,4 +219,8 @@ export async function updateCatalogItem(
     });
     return { ok: true as const };
   });
+}
+
+function pick(t: typeof listingTypes | typeof listingFeatures | typeof listingZones) {
+  return { nameEs: t.nameEs, nameEn: t.nameEn, sortOrder: t.sortOrder, active: t.active };
 }

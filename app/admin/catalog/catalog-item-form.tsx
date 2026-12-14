@@ -19,7 +19,14 @@ export function CatalogItemForm({
   item,
 }: {
   target: CatalogFormTarget;
-  item?: { key: string; nameEs: string; nameEn: string; sortOrder: number; active: boolean };
+  item?: {
+    key: string;
+    nameEs: string;
+    nameEn: string;
+    sortOrder: number;
+    active: boolean;
+    page?: { pageTitleEs: string | null; pageTitleEn: string | null; pageIntroEs: string | null; pageIntroEn: string | null };
+  };
 }) {
   const t = useTranslations('Admin.catalog');
   const id = useId();
@@ -53,6 +60,36 @@ export function CatalogItemForm({
           </label>
         )}
       </div>
+      {item?.page && (
+        <fieldset className="grid gap-4 rounded-md border p-3">
+          <legend className="px-1 text-sm font-medium">{t('form.pageLegend')}</legend>
+          <p className="text-xs text-muted-foreground">{t('form.pageHint')}</p>
+          <div className="grid gap-4 tablet:grid-cols-2">
+            {(['Es', 'En'] as const).map((lang) => (
+              <div key={lang} className="grid gap-4">
+                <Field id={field(`pageTitle${lang}`)} label={t(`form.pageTitle${lang}`)} error={errorText(errors?.[`pageTitle${lang}`])}>
+                  <Input
+                    id={field(`pageTitle${lang}`)}
+                    name={`pageTitle${lang}`}
+                    defaultValue={item.page?.[`pageTitle${lang}`] ?? ''}
+                    maxLength={80}
+                  />
+                </Field>
+                <Field id={field(`pageIntro${lang}`)} label={t(`form.pageIntro${lang}`)} error={errorText(errors?.[`pageIntro${lang}`])}>
+                  <textarea
+                    id={field(`pageIntro${lang}`)}
+                    name={`pageIntro${lang}`}
+                    defaultValue={item.page?.[`pageIntro${lang}`] ?? ''}
+                    maxLength={400}
+                    rows={4}
+                    className="rounded-md border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                </Field>
+              </div>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <Field id={field('reason')} label={t('form.reason')} hint={t('form.reasonHint')} error={errorText(errors?.reason)}>
         <Input id={field('reason')} name="reason" maxLength={500} required />
       </Field>

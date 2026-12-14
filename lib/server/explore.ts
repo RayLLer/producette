@@ -48,12 +48,24 @@ export interface ExploreCard {
   freeOnDate: boolean | null;
 }
 
+/** A location on the Explore map: approximate center only (never the exact point). */
+export interface ExploreMapPoint {
+  id: string;
+  segment: string;
+  title: string;
+  lat: number;
+  lng: number;
+  priceCents: number | null;
+}
+
 export interface ExploreResult {
   cards: ExploreCard[];
   total: number;
   page: number;
   pages: number;
   counts: Record<ExploreKind, number>;
+  /** Map view: every matching location (not only this page), in result order. */
+  points: ExploreMapPoint[];
 }
 
 /** Lowercase without accents, in SQL and in TS alike, so "atico" finds "Ático". */
@@ -122,6 +134,8 @@ export async function searchListings(f: ExploreFilters, locale: Locale, now = ne
       minHours: listings.minHours,
       founderNumber: profiles.founderNumber,
       publishedAt: listings.publishedAt,
+      approxLat: listings.approxLat,
+      approxLng: listings.approxLng,
       score: listingRankings.score,
       ratingPoints: sql<number | null>`(${listingRankings.components}->>'rating')::numeric`,
     })
@@ -184,7 +198,25 @@ export async function searchListings(f: ExploreFilters, locale: Locale, now = ne
     };
   });
 
-  return { cards, total: sorted.length, page, pages, counts };
+  const points =
+    f.view === 'map'
+      ? sorted.flatMap((r): ExploreMapPoint[] =>
+          r.kind === 'location' && r.approxLat !== null && r.approxLng !== null
+            ? [
+                {
+                  id: r.id,
+                  segment: publicSegments(r)[locale],
+                  title: localizedText(r.titleEs, r.titleEn, listingTextLocale({ ...r, primaryLocale: r.primaryLocale as Locale }, locale)) ?? '',
+                  lat: Number(r.approxLat),
+                  lng: Number(r.approxLng),
+                  priceCents: r.priceCents,
+                },
+              ]
+            : [],
+        )
+      : [];
+
+  return { cards, total: sorted.length, page, pages, counts, points };
 }
 
 /** Whether a booking of each listing's minimum length can start on `date` (Miami). */
@@ -277,11 +309,21 @@ async function serviceZonesFor(ids: string[], locale: Locale): Promise<Map<strin
   return out;
 }
 
-/** Filter options: active types and zones, in display order, in the visitor's language. */
+/**
+ * Filter options: active types and zones, in display order, in the visitor's language. Each type
+ * carries the slug of its category page in that language.
+ */
 export async function exploreOptions(locale: Locale) {
   const [types, zones] = await Promise.all([
     db
-      .select({ key: listingTypes.key, kind: listingTypes.kind, nameEs: listingTypes.nameEs, nameEn: listingTypes.nameEn })
+      .select({
+        key: listingTypes.key,
+        kind: listingTypes.kind,
+        nameEs: listingTypes.nameEs,
+        nameEn: listingTypes.nameEn,
+        slugEs: listingTypes.slugEs,
+        slugEn: listingTypes.slugEn,
+      })
       .from(listingTypes)
       .where(eq(listingTypes.active, true))
       .orderBy(asc(listingTypes.kind), asc(listingTypes.sortOrder), asc(listingTypes.nameEs)),
@@ -293,7 +335,83 @@ export async function exploreOptions(locale: Locale) {
   ]);
   const name = (r: { nameEs: string; nameEn: string }) => (locale === 'en' ? r.nameEn : r.nameEs);
   return {
-    types: types.map((t) => ({ key: t.key, kind: t.kind as 'location' | 'service', name: name(t) })),
+    types: types.map((t) => ({
+      key: t.key,
+      kind: t.kind as 'location' | 'service',
+      name: name(t),
+      slug: locale === 'en' ? t.slugEn : t.slugEs,
+    })),
     zones: zones.map((z) => ({ key: z.key, name: name(z) })),
   };
+}
+
+export interface CategoryPage {
+  key: string;
+  kind: 'location' | 'service';
+  name: string;
+  slugs: Record<Locale, string>;
+  /** Texts written by the team; null = the generic text of the page. */
+  title: string | null;
+  intro: string | null;
+}
+
+/**
+ * Category page by its slug (N5): an active type whose slug in either language matches. The page
+ * redirects when the slug is the other language's (language switcher, shared links).
+ */
+export async function getCategoryPage(slug: string, locale: Locale): Promise<CategoryPage | null> {
+  const [t] = await db
+    .select({
+      key: listingTypes.key,
+      kind: listingTypes.kind,
+      nameEs: listingTypes.nameEs,
+      nameEn: listingTypes.nameEn,
+      slugEs: listingTypes.slugEs,
+      slugEn: listingTypes.slugEn,
+      pageTitleEs: listingTypes.pageTitleEs,
+      pageTitleEn: listingTypes.pageTitleEn,
+      pageIntroEs: listingTypes.pageIntroEs,
+      pageIntroEn: listingTypes.pageIntroEn,
+    })
+    .from(listingTypes)
+    .where(and(eq(listingTypes.active, true), or(eq(listingTypes.slugEs, slug), eq(listingTypes.slugEn, slug))))
+    // A slug may exist in both columns (e.g. "catering"): prefer the visitor's language.
+    .orderBy(sql`${locale === 'en' ? listingTypes.slugEn : listingTypes.slugEs} = ${slug} desc`)
+    .limit(1);
+  if (!t) return null;
+  const en = locale === 'en';
+  return {
+    key: t.key,
+    kind: t.kind as 'location' | 'service',
+    name: en ? t.nameEn : t.nameEs,
+    slugs: { es: t.slugEs, en: t.slugEn },
+    title: en ? t.pageTitleEn : t.pageTitleEs,
+    intro: en ? t.pageIntroEn : t.pageIntroEs,
+  };
+}
+
+/** Slug of an active type's category page in one language, or null (inactive or unknown). */
+export async function categorySlugFor(key: string, locale: Locale): Promise<string | null> {
+  const [t] = await db
+    .select({ slugEs: listingTypes.slugEs, slugEn: listingTypes.slugEn })
+    .from(listingTypes)
+    .where(and(eq(listingTypes.key, key), eq(listingTypes.active, true)));
+  return t ? (locale === 'en' ? t.slugEn : t.slugEs) : null;
+}
+
+/** Category pages for the sitemap: active types with at least one listing in Explore. */
+export async function listSitemapCategories(): Promise<Record<Locale, string>[]> {
+  const rows = await db
+    .selectDistinct({ slugEs: listingTypes.slugEs, slugEn: listingTypes.slugEn })
+    .from(listingTypes)
+    .innerJoin(listings, eq(listings.typeKey, listingTypes.key))
+    .innerJoin(accounts, eq(accounts.id, listings.hostUserId))
+    .where(
+      and(
+        eq(listingTypes.active, true),
+        publicListingCondition(),
+        sql`exists (select 1 from ${listingWeeklyHours} w where w.listing_id = "listings"."id")`,
+      ),
+    );
+  return rows.map((r) => ({ es: r.slugEs, en: r.slugEn }));
 }
