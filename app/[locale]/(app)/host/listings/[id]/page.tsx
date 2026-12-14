@@ -86,6 +86,7 @@ export default async function EditListingPage({ params }: Props) {
     serviceZoneCount: listing.serviceZones.length,
     coversAllMiami: listing.coversAllMiami,
     photoCount: photos.length,
+    hasWeeklyHours: listing.weeklyHours.length > 0,
     ...readiness,
   });
   const editable = listing.status === 'draft' || listing.status === 'rejected';

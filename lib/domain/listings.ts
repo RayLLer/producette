@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { LatLng } from './approximate-area';
 import { FOUNDER_LIMIT } from './account-display';
+import { isValidBuffer } from './availability';
 
 /**
  * Listings (N3; alcance 64-74, decisions of 2026-12-01 in section 5). Pure rules: prices in
@@ -133,6 +134,15 @@ export const ListingDraftInput = z
     instantBook: checkbox,
     hasFilmingPermits: checkbox,
     requiresCoi: checkbox,
+    // Time between bookings (N4): 0–8 h in 30-minute steps; missing = keep 0.
+    bufferMinutes: z
+      .string()
+      .optional()
+      .transform((v, ctx) => {
+        const n = Number((v ?? '0').trim() || '0');
+        if (!isValidBuffer(n)) ctx.addIssue({ code: 'custom', message: 'bufferInvalid' });
+        return n;
+      }),
   })
   .superRefine((d, ctx) => {
     const title = d.primaryLocale === 'es' ? d.titleEs : d.titleEn;
@@ -164,6 +174,8 @@ export interface ListingForReview {
   serviceZoneCount: number;
   coversAllMiami: boolean;
   photoCount: number;
+  /** At least one range of weekly hours (N4): without hours nothing can be booked. */
+  hasWeeklyHours: boolean;
   /** Stripe Identity verified (alcance 247: before publishing). */
   identityVerified: boolean;
   /** The Host's Stripe payout account exists (plan N3: "la cuenta de cobro creada"). */
@@ -179,6 +191,7 @@ export type MissingItem =
   | 'zone'
   | 'location'
   | 'serviceZones'
+  | 'hours'
   | 'photos'
   | 'identity'
   | 'payouts';
@@ -203,6 +216,7 @@ export function missingForReview(l: ListingForReview): MissingItem[] {
   } else if (!l.coversAllMiami && l.serviceZoneCount === 0) {
     missing.push('serviceZones');
   }
+  if (!l.hasWeeklyHours) missing.push('hours');
   if (l.photoCount < MIN_PHOTOS) missing.push('photos');
   if (!l.identityVerified) missing.push('identity');
   if (!l.hasPayoutAccount) missing.push('payouts');

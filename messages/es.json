@@ -841,7 +841,8 @@
         "included": "Servicios incluidos y equipo",
         "location": "Ubicación",
         "zones": "Zonas donde trabajas",
-        "booking": "Reserva, permisos y seguro"
+        "booking": "Reserva, permisos y seguro",
+        "schedule": "Horario y tiempo entre reservas"
       },
       "primaryLocale": "Idioma principal",
       "primaryLocaleHint": "Los textos en el idioma principal son obligatorios; en el otro, opcionales. Se muestran tal como los escribas, sin traducción automática.",
@@ -902,7 +903,8 @@
         "serviceZones": "Zonas donde trabajas",
         "photos": "Al menos {min} fotos",
         "identity": "Verificar tu identidad",
-        "payouts": "Configurar tus cobros"
+        "payouts": "Configurar tus cobros",
+        "hours": "Horario semanal"
       },
       "labelInLanguage": "{label} en {language}"
     },
@@ -923,7 +925,9 @@
       "notFound": "Esta publicación no existe.",
       "notEditable": "Esta publicación no se puede editar en su estado actual.",
       "generic": "No se pudo guardar. Inténtalo de nuevo.",
-      "revisionInReview": "El título, la descripción y la ubicación están en revisión: podrás cambiarlos cuando el equipo responda. El resto de los cambios no se guardó; vuelve a intentarlo sin tocar esos campos."
+      "revisionInReview": "El título, la descripción y la ubicación están en revisión: podrás cambiarlos cuando el equipo responda. El resto de los cambios no se guardó; vuelve a intentarlo sin tocar esos campos.",
+      "hoursInvalid": "Revisa el horario: cada tramo va de 30 en 30 minutos y no puede pisar otro.",
+      "bufferInvalid": "Elige un tiempo entre reservas de la lista."
     },
     "map": {
       "label": "Mapa para marcar el lugar",
@@ -1006,6 +1010,32 @@
         "generic": "No se pudo completar. Inténtalo de nuevo."
       },
       "save": "Guardar cambios"
+    },
+    "schedule": {
+      "hint": "En hora de Miami, en tramos de 30 minutos. Un horario puede terminar al día siguiente (por ejemplo, de 18:00 a 02:00). Solo se puede reservar dentro de este horario.",
+      "weekdays": {
+        "1": "Lunes",
+        "2": "Martes",
+        "3": "Miércoles",
+        "4": "Jueves",
+        "5": "Viernes",
+        "6": "Sábado",
+        "7": "Domingo"
+      },
+      "closed": "Cerrado",
+      "from": "Desde",
+      "to": "Hasta",
+      "nextDay": "(día siguiente)",
+      "add": "Añadir horario el {day}",
+      "remove": "Quitar este horario del {day}",
+      "copyToAll": "Copiar a todos los días",
+      "overlap": "Hay horarios que se pisan. Cada tramo tiene que terminar antes de que empiece el siguiente, también al pasar la medianoche.",
+      "buffer": "Tiempo entre reservas",
+      "bufferHint": "Tiempo libre después de cada reserva, para limpiar, montar o trasladarte. Esas horas aparecen ocupadas para los clientes.",
+      "bufferNone": "Sin margen",
+      "minutes": "{minutes} min",
+      "hours": "{hours} h",
+      "hoursMinutes": "{hours} h {minutes} min"
     }
   }
 }

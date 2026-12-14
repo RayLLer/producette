@@ -11,6 +11,7 @@
  *   tied to the event date (the 24 h-before-start cap on quotes, the cancellation table,
  *   the 10 days–3 months window of Reserva Inmediata).
  */
+import { calendarDateIn, startOfDayIn } from './time-zone';
 import { addDays, DEFAULT_BUSINESS_CALENDAR, type BusinessCalendar } from './business-calendar';
 
 const HOUR_MS = 3_600_000;
@@ -84,62 +85,4 @@ function assertScale(scale: number) {
   if (!Number.isFinite(scale) || scale <= 0) {
     throw new Error(`Invalid DEADLINE_SCALE ${scale}: must be a positive number`);
   }
-}
-
-// ── Timezone helpers (Intl only, DST-aware) ────────────────────────────────────
-
-/** Calendar date 'YYYY-MM-DD' of an instant in `timeZone`. */
-function calendarDateIn(instant: Date, timeZone: string): string {
-  const p = zonedParts(instant, timeZone);
-  return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
-}
-
-/** The instant when `date` starts (00:00) in `timeZone`. */
-function startOfDayIn(date: string, timeZone: string): Date {
-  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
-  const wallClockAsUtc = Date.UTC(y, m - 1, d);
-  // Two passes settle the offset when the guess lands on the other side of a DST change.
-  let instant = wallClockAsUtc - offsetMs(new Date(wallClockAsUtc), timeZone);
-  instant = wallClockAsUtc - offsetMs(new Date(instant), timeZone);
-  return new Date(instant);
-}
-
-/** Offset of `timeZone` from UTC at `instant`, in ms (New York: −5 h or −4 h). */
-function offsetMs(instant: Date, timeZone: string): number {
-  const p = zonedParts(instant, timeZone);
-  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
-  return asUtc - Math.floor(instant.getTime() / 1000) * 1000;
-}
-
-const formatters = new Map<string, Intl.DateTimeFormat>();
-
-function zonedParts(instant: Date, timeZone: string) {
-  let fmt = formatters.get(timeZone);
-  if (!fmt) {
-    fmt = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: 'numeric',
-      second: 'numeric',
-    });
-    formatters.set(timeZone, fmt);
-  }
-  const get = (type: Intl.DateTimeFormatPartTypes) =>
-    Number(fmt.formatToParts(instant).find((p) => p.type === type)?.value);
-  return {
-    year: get('year'),
-    month: get('month'),
-    day: get('day'),
-    hour: get('hour'),
-    minute: get('minute'),
-    second: get('second'),
-  };
-}
-
-function pad(n: number): string {
-  return String(n).padStart(2, '0');
 }

@@ -11,6 +11,7 @@ import { centsToDollarsInput } from '@/lib/domain/listings';
 import type { LatLng } from '@/lib/domain/approximate-area';
 import type { MyListing } from '@/lib/server/listings';
 import { saveListing, type ListingFormResult } from '../actions';
+import { ScheduleEditor } from './schedule-editor';
 
 type Locale = 'es' | 'en';
 type TextKey = keyof MyListing['texts'];
@@ -232,6 +233,10 @@ export function ListingForm({
           )}
         </Section>
       )}
+
+      <Section title={t('form.sections.schedule')}>
+        <ScheduleEditor initial={listing.weeklyHours} initialBuffer={listing.bufferMinutes} error={errors.hours} />
+      </Section>
 
       <Section title={t('form.sections.booking')}>
         <Check name="instantBook" label={t('form.instantBook')} hint={t('form.instantBookHint')} checked={listing.instantBook} />

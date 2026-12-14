@@ -49,7 +49,7 @@ test.describe('Mis publicaciones', () => {
       [`${PREFIX} %`, seedEmail('host1')],
     );
     const ids = rows.map((r) => r.id);
-    for (const table of ['listing_locations', 'listing_service_zones', 'listing_feature_links', 'listing_photos']) {
+    for (const table of ['listing_locations', 'listing_service_zones', 'listing_feature_links', 'listing_photos', 'listing_weekly_hours', 'listing_calendar_blocks']) {
       await pg.query(`delete from public.${table} where listing_id = any($1)`, [ids]);
     }
     await pg.query('delete from public.listings where id = any($1)', [ids]);
@@ -88,12 +88,19 @@ test.describe('Mis publicaciones', () => {
     await page.getByLabel('Latitud').fill('25.8005');
     await page.getByLabel('Longitud').fill('-80.1994');
     await expect(page.getByText('Lugar marcado.')).toBeVisible();
+    // Weekly hours (N4): Monday 09:00–17:00 copied to every day; a location starts with 1 h gap.
+    await expect(missing.getByText('Horario semanal')).toBeVisible();
+    await page.getByRole('button', { name: 'Añadir horario el Lunes' }).click();
+    await page.getByRole('button', { name: 'Copiar a todos los días' }).click();
+    await expect(page.getByLabel('Tiempo entre reservas')).toHaveValue('60');
     await page.getByRole('button', { name: 'Guardar borrador' }).click();
     await expect(page.getByText('Borrador guardado.')).toBeVisible({ timeout: 30_000 });
 
     // After saving, the listing itself only lacks photos (the declaration is signed when sending).
     await page.reload({ waitUntil: 'commit' });
     await expect(missing.getByText('Al menos 5 fotos')).toBeVisible();
+    await expect(missing.getByText('Horario semanal')).toHaveCount(0);
+    await expect(page.getByText('Cerrado')).toHaveCount(0); // every day has hours
     await expect(missing.getByText('Precio por hora')).toHaveCount(0);
     await expect(missing.getByText('Dirección y lugar en el mapa')).toHaveCount(0);
     await expect(page.getByLabel('Precio por hora (USD)')).toHaveValue('150');

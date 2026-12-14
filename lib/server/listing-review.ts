@@ -8,6 +8,7 @@ import {
   listingLocations,
   listingPhotos,
   listingServiceZones,
+  listingWeeklyHours,
   listings,
   profiles,
 } from '@/lib/server/db/generated/schema';
@@ -42,10 +43,11 @@ export async function hostReadiness(userId: string, conn: Tx | typeof db = db) {
 
 /** Recomputes what is missing from the stored rows (never from what the browser says). */
 async function missingFor(tx: Tx, id: string, row: typeof listings.$inferSelect): Promise<MissingItem[]> {
-  const [[location], [zones], [photos], readiness] = await Promise.all([
+  const [[location], [zones], [photos], [hours], readiness] = await Promise.all([
     tx.select({ id: listingLocations.listingId }).from(listingLocations).where(eq(listingLocations.listingId, id)),
     tx.select({ n: count() }).from(listingServiceZones).where(eq(listingServiceZones.listingId, id)),
     tx.select({ n: count() }).from(listingPhotos).where(eq(listingPhotos.listingId, id)),
+    tx.select({ n: count() }).from(listingWeeklyHours).where(eq(listingWeeklyHours.listingId, id)),
     hostReadiness(row.hostUserId, tx),
   ]);
   return missingForReview({
@@ -63,6 +65,7 @@ async function missingFor(tx: Tx, id: string, row: typeof listings.$inferSelect)
     serviceZoneCount: zones?.n ?? 0,
     coversAllMiami: row.coversAllMiami,
     photoCount: photos?.n ?? 0,
+    hasWeeklyHours: (hours?.n ?? 0) > 0,
     ...readiness,
   });
 }

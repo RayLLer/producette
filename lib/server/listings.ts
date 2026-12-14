@@ -16,6 +16,8 @@ import { getHostState } from '@/lib/server/host';
 import { approximateAreaCenter, type LatLng } from '@/lib/domain/approximate-area';
 import { isInMiamiArea, type ListingDraft, type ListingStatus } from '@/lib/domain/listings';
 import { editsLive } from '@/lib/domain/listing-revisions';
+import { BUFFER_DEFAULT_MINUTES, type WeeklyRange } from '@/lib/domain/availability';
+import { getWeeklyHours, saveSchedule } from '@/lib/server/calendar';
 import { saveLiveEdits, type RevisionError } from '@/lib/server/listing-revisions';
 import type { ListingKind } from '@/lib/domain/catalog';
 
@@ -86,6 +88,8 @@ export interface MyListing {
   overtimeHourlyCents: number | null;
   cleaningFeeCents: number | null;
   capacity: number | null;
+  bufferMinutes: number;
+  weeklyHours: WeeklyRange[];
   instantBook: boolean;
   hasFilmingPermits: boolean;
   requiresCoi: boolean;
@@ -108,13 +112,14 @@ export async function getMyListing(hostUserId: string, id: string): Promise<MyLi
     .where(and(eq(listings.id, id), eq(listings.hostUserId, hostUserId)));
   if (!row) return null;
 
-  const [[location], zones, features] = await Promise.all([
+  const [[location], zones, features, weeklyHours] = await Promise.all([
     db
       .select({ address: listingLocations.address, lat: listingLocations.lat, lng: listingLocations.lng })
       .from(listingLocations)
       .where(eq(listingLocations.listingId, id)),
     db.select({ key: listingServiceZones.zoneKey }).from(listingServiceZones).where(eq(listingServiceZones.listingId, id)),
     db.select({ key: listingFeatureLinks.featureKey }).from(listingFeatureLinks).where(eq(listingFeatureLinks.listingId, id)),
+    getWeeklyHours(id),
   ]);
 
   return {
@@ -143,6 +148,8 @@ export async function getMyListing(hostUserId: string, id: string): Promise<MyLi
     overtimeHourlyCents: row.overtimeHourlyCents,
     cleaningFeeCents: row.cleaningFeeCents,
     capacity: row.capacity,
+    bufferMinutes: row.bufferMinutes,
+    weeklyHours,
     instantBook: row.instantBook,
     hasFilmingPermits: row.hasFilmingPermits,
     requiresCoi: row.requiresCoi,
@@ -193,7 +200,8 @@ export type ListingWriteError =
   | 'zoneInvalid'
   | 'featureInvalid'
   | 'locationInvalid'
-  | RevisionError;
+  | RevisionError
+  | 'hoursInvalid';
 
 /** New draft: kind, type, primary language and title. The rest is filled in the edit form. */
 export async function createListingDraft(
@@ -217,6 +225,7 @@ export async function createListingDraft(
       primaryLocale: input.primaryLocale,
       titleEs: input.primaryLocale === 'es' ? input.title : null,
       titleEn: input.primaryLocale === 'en' ? input.title : null,
+      bufferMinutes: BUFFER_DEFAULT_MINUTES[input.kind],
     })
     .returning({ id: listings.id });
   return { ok: true, id: row!.id };
@@ -228,6 +237,8 @@ export interface ListingDetailsInput {
   coversAllMiami: boolean;
   featureKeys: string[];
   location: { address: string; lat: number; lng: number } | null;
+  /** Weekly hours (N4): applied at once, also on a published listing. */
+  weeklyHours: WeeklyRange[];
 }
 
 /**
@@ -272,6 +283,10 @@ export async function saveListingDraft(
     if (kind === 'location' && details.location && !isInMiamiArea(details.location)) {
       return { ok: false as const, error: 'locationInvalid' as const };
     }
+
+    // Weekly hours and buffer apply at once, in any status (N4).
+    const schedule = await saveSchedule(tx, id, { weeklyHours: details.weeklyHours, bufferMinutes: draft.bufferMinutes });
+    if (!schedule.ok) return { ok: false as const, error: 'hoursInvalid' as const };
 
     // Published or paused: minor fields now, reviewed fields to the open revision (N3 4b).
     if (live) return saveLiveEdits(tx, row, draft, details);

@@ -841,7 +841,8 @@
         "included": "Included services and equipment",
         "location": "Location",
         "zones": "Areas you serve",
-        "booking": "Booking, permits and insurance"
+        "booking": "Booking, permits and insurance",
+        "schedule": "Hours and time between bookings"
       },
       "primaryLocale": "Main language",
       "primaryLocaleHint": "Texts in the main language are required; in the other one, optional. They are shown as you write them, without automatic translation.",
@@ -902,7 +903,8 @@
         "serviceZones": "Areas you serve",
         "photos": "At least {min} photos",
         "identity": "Verify your identity",
-        "payouts": "Set up your payouts"
+        "payouts": "Set up your payouts",
+        "hours": "Weekly hours"
       },
       "labelInLanguage": "{label} in {language}"
     },
@@ -923,7 +925,9 @@
       "notFound": "This listing does not exist.",
       "notEditable": "This listing cannot be edited in its current status.",
       "generic": "Could not save. Please try again.",
-      "revisionInReview": "The title, description and location are in review: you can change them once the team answers. The rest of the changes were not saved; try again without touching those fields."
+      "revisionInReview": "The title, description and location are in review: you can change them once the team answers. The rest of the changes were not saved; try again without touching those fields.",
+      "hoursInvalid": "Check the hours: each range goes in 30-minute steps and cannot overlap another.",
+      "bufferInvalid": "Choose a time between bookings from the list."
     },
     "map": {
       "label": "Map to mark the place",
@@ -1006,6 +1010,32 @@
         "generic": "Could not complete it. Please try again."
       },
       "save": "Save changes"
+    },
+    "schedule": {
+      "hint": "In Miami time, in 30-minute steps. A range may end the next day (for example, from 6:00 PM to 2:00 AM). Bookings can only be made within these hours.",
+      "weekdays": {
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday",
+        "7": "Sunday"
+      },
+      "closed": "Closed",
+      "from": "From",
+      "to": "To",
+      "nextDay": "(next day)",
+      "add": "Add hours on {day}",
+      "remove": "Remove these hours on {day}",
+      "copyToAll": "Copy to every day",
+      "overlap": "Some ranges overlap. Each range must end before the next one starts, also across midnight.",
+      "buffer": "Time between bookings",
+      "bufferHint": "Free time after each booking, to clean, set up or travel. Clients see those hours as unavailable.",
+      "bufferNone": "No gap",
+      "minutes": "{minutes} min",
+      "hours": "{hours} h",
+      "hoursMinutes": "{hours} h {minutes} min"
     }
   }
 }

@@ -53,6 +53,7 @@ const details = (extra: Partial<ListingDetailsInput> = {}): ListingDetailsInput 
   coversAllMiami: false,
   featureKeys: [],
   location: WYNWOOD,
+  weeklyHours: [],
   ...extra,
 });
 
@@ -83,7 +84,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (created.length) {
-    for (const table of ['listing_revisions', 'listing_photos', 'listing_locations', 'listing_service_zones', 'listing_feature_links']) {
+    for (const table of ['listing_revisions', 'listing_photos', 'listing_locations', 'listing_service_zones', 'listing_feature_links', 'listing_weekly_hours', 'listing_calendar_blocks']) {
       await owner.query(`delete from public.${table} where listing_id = any($1)`, [created]);
     }
     await owner.query('delete from public.listings where id = any($1)', [created]);
