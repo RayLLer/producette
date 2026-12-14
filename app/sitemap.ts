@@ -11,22 +11,24 @@ const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 type Locale = (typeof routing.locales)[number];
 type Frequency = NonNullable<MetadataRoute.Sitemap[number]['changeFrequency']>;
 
+/** One entry per language; `paths` differ by language when the page has a readable slug. */
 function localizedEntries(
-  path: string,
+  paths: string | Record<Locale, string>,
   priority: number,
   changeFrequency: Frequency,
   lastModified: Date = new Date(),
 ): MetadataRoute.Sitemap {
-  const cleanPath = path === '/' ? '' : path;
+  const pathFor = (l: Locale) => {
+    const p = typeof paths === 'string' ? paths : paths[l];
+    return p === '/' ? '' : p;
+  };
   return routing.locales.map((locale: Locale) => ({
-    url: `${BASE}/${locale}${cleanPath}`,
+    url: `${BASE}/${locale}${pathFor(locale)}`,
     lastModified,
     changeFrequency,
     priority,
     alternates: {
-      languages: Object.fromEntries(
-        routing.locales.map((l: Locale) => [l, `${BASE}/${l}${cleanPath}`]),
-      ),
+      languages: Object.fromEntries(routing.locales.map((l: Locale) => [l, `${BASE}/${l}${pathFor(l)}`])),
     },
   }));
 }
@@ -34,13 +36,16 @@ function localizedEntries(
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (appEnv !== 'production') return [];
 
-  // Explore and the category pages join with N5 part 2b.
+  // The category pages join with N5 part 2c.
   const listings = await listSitemapListings();
   return [
     ...localizedEntries('/', 1.0, 'weekly'),
+    ...localizedEntries('/explore', 0.9, 'daily'),
     ...localizedEntries('/how-it-works', 0.8, 'monthly'),
     ...localizedEntries('/pricing', 0.8, 'monthly'),
     ...localizedEntries('/become-a-host', 0.8, 'monthly'),
-    ...listings.flatMap((l) => localizedEntries(`/listings/${l.id}`, 0.7, 'weekly', new Date(l.updatedAt))),
+    ...listings.flatMap((l) =>
+      localizedEntries({ es: `/listings/${l.segments.es}`, en: `/listings/${l.segments.en}` }, 0.7, 'weekly', new Date(l.updatedAt)),
+    ),
   ];
 }

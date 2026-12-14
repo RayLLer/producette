@@ -23,6 +23,8 @@ const PUBLIC = [
   '/es/how-it-works',
   '/en/how-it-works?for=host',
   '/en/pricing',
+  '/es/explore',
+  '/en/explore?kind=service&date=2027-01-15&busy=1',
   '/es/become-a-host',
   '/es/login',
   '/en/sign-up',

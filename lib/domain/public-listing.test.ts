@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   bookableRanges,
   daysWithFreeTime,
+  listingIdFrom,
+  listingSegment,
   listingTextLocale,
   localizedText,
   minBookingMinutes,
   publicDateWindow,
   rangesStartingOn,
+  slugify,
 } from './public-listing';
 import { wallClockToInstant } from './time-zone';
 
@@ -103,5 +106,32 @@ describe('publicDateWindow', () => {
     expect(publicDateWindow('2028-01-01', today)).toBe(today);
     expect(publicDateWindow('2027-02-30', today)).toBe(today);
     expect(publicDateWindow('tomorrow', today)).toBe(today);
+  });
+});
+
+describe('readable URLs', () => {
+  const id = '4f009ecd-f053-4aeb-8a87-a551c9994480';
+
+  it('slugify: lowercase, no accents, dashes, at most 60 characters on a word boundary', () => {
+    expect(slugify('Loft luminoso en Wynwood')).toBe('loft-luminoso-en-wynwood');
+    expect(slugify('  Ático   con piscina & vista ¡al mar!  ')).toBe('atico-con-piscina-vista-al-mar');
+    expect(slugify('Ñandú Café 24/7')).toBe('nandu-cafe-24-7');
+    const long = slugify('Estudio fotográfico enorme con ciclorama blanco y luz natural todo el día en Miami');
+    expect(long.length).toBeLessThanOrEqual(60);
+    expect(long).toBe('estudio-fotografico-enorme-con-ciclorama-blanco-y-luz');
+    expect(slugify('🙂 !!!')).toBe('');
+  });
+
+  it('listingSegment: slug, then the id; without a slug, only the id', () => {
+    expect(listingSegment('Loft luminoso', id)).toBe(`loft-luminoso-${id}`);
+    expect(listingSegment('!!!', id)).toBe(id);
+  });
+
+  it('listingIdFrom: reads the id at the end, with or without slug', () => {
+    expect(listingIdFrom(`loft-luminoso-${id}`)).toBe(id);
+    expect(listingIdFrom(id)).toBe(id);
+    expect(listingIdFrom(id.toUpperCase())).toBe(id);
+    expect(listingIdFrom('loft-luminoso')).toBeNull();
+    expect(listingIdFrom(`loft${id}`)).toBeNull();
   });
 });
