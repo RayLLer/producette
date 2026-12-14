@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client } from 'pg';
 import { signedIn } from './helpers';
-import { searchListings } from '@/lib/server/explore';
+import { categorySlugFor, getCategoryPage, listSitemapCategories, searchListings } from '@/lib/server/explore';
 import { DEFAULT_FILTERS, type ExploreFilters } from '@/lib/domain/explore';
 import { addDays, calendarDateIn, wallClockToInstant } from '@/lib/domain/time-zone';
 
@@ -25,14 +25,16 @@ interface Fields {
   daily?: number | null;
   hours?: boolean;
   score?: number;
+  /** Approximate center (map). */
+  approx?: [number, number];
 }
 
 async function listing(f: Fields): Promise<string> {
   const kind = f.kind ?? 'location';
   const { rows } = await owner.query<{ id: string }>(
     `insert into public.listings (host_user_id, kind, type_key, status, primary_locale, title_es, description_es, hourly_price_cents,
-       daily_price_cents, min_hours, zone_key, capacity, covers_all_miami, published_at)
-     values ($1, $2, $3, $4, 'es', $5, 'Prueba de Explorar.', $6, $7, 2, $8, $9, $10, now() - interval '40 days') returning id`,
+       daily_price_cents, min_hours, zone_key, capacity, covers_all_miami, approx_lat, approx_lng, published_at)
+     values ($1, $2, $3, $4, 'es', $5, 'Prueba de Explorar.', $6, $7, 2, $8, $9, $10, $11, $12, now() - interval '40 days') returning id`,
     [
       hostId,
       kind,
@@ -44,6 +46,8 @@ async function listing(f: Fields): Promise<string> {
       kind === 'location' ? (f.zone === undefined ? 'wynwood' : f.zone) : null,
       kind === 'location' ? (f.capacity === undefined ? 30 : f.capacity) : null,
       kind === 'service' ? Boolean(f.allMiami) : false,
+      f.approx?.[0] ?? null,
+      f.approx?.[1] ?? null,
     ],
   );
   const id = rows[0]!.id;
@@ -72,7 +76,7 @@ beforeAll(async () => {
   previousVerifiedAt = (await owner.query('select identity_verified_at from public.accounts where id = $1', [hostId])).rows[0].identity_verified_at;
   await owner.query('update public.accounts set identity_verified_at = coalesce(identity_verified_at, now()) where id = $1', [hostId]);
 
-  await listing({ title: 'Ático Wynwood', zone: 'wynwood', capacity: 30, hourly: 150, daily: 1000, score: 50 });
+  await listing({ title: 'Ático Wynwood', zone: 'wynwood', capacity: 30, hourly: 150, daily: 1000, score: 50, approx: [25.8, -80.2] });
   await listing({ title: 'Loft Brickell', zone: 'brickell', capacity: 10, hourly: 80, score: 56 });
   await listing({ title: 'Catering toda Miami', kind: 'service', allMiami: true, hourly: 60, score: 40 });
   await listing({ title: 'Seguridad Doral', kind: 'service', serviceZones: ['doral'], hourly: 90 });
@@ -158,5 +162,45 @@ describe('fecha', () => {
       ['Seguridad Doral', true],
     ]);
     expect((await search()).cards.every((c) => c.freeOnDate === null)).toBe(true);
+  });
+});
+
+describe('mapa', () => {
+  it('solo en la vista de mapa: las locaciones con su centro aproximado, en el orden de la lista', async () => {
+    expect((await search()).points).toEqual([]);
+    const r = await search({ view: 'map' });
+    expect(r.points).toHaveLength(1); // Loft Brickell has no approximate center; services never do
+    expect(r.points[0]).toMatchObject({ lat: 25.8, lng: -80.2, priceCents: 15000 });
+    expect(r.points[0]!.segment).toBe(`atico-wynwood-${TAG}-${r.points[0]!.id}`);
+    expect(Object.keys(r.points[0]!).sort()).toEqual(['id', 'lat', 'lng', 'priceCents', 'segment', 'title']);
+  });
+
+  it('el mapa sigue los filtros y la tarifa', async () => {
+    expect((await search({ view: 'map', zone: 'brickell' })).points).toEqual([]);
+    expect((await search({ view: 'map', rate: 'day' })).points[0]?.priceCents).toBe(100000);
+  });
+});
+
+describe('páginas de categoría', () => {
+  it('se encuentran por la URL del idioma, o por la del otro idioma para redirigir', async () => {
+    const es = await getCategoryPage('lofts-y-estudios', 'es');
+    expect(es).toMatchObject({ key: 'loft-o-estudio', kind: 'location', slugs: { es: 'lofts-y-estudios', en: 'lofts-and-studios' } });
+    expect(es?.title).toBe('Lofts y estudios en Miami');
+    const other = await getCategoryPage('lofts-and-studios', 'es');
+    expect(other?.key).toBe('loft-o-estudio');
+    expect((await getCategoryPage('lofts-and-studios', 'en'))?.title).toBe('Lofts and studios in Miami');
+  });
+
+  it('una URL que no es de ningún tipo activo no existe', async () => {
+    expect(await getCategoryPage('no-existe', 'es')).toBeNull();
+    expect(await getCategoryPage('loft-o-estudio', 'es')).toBeNull(); // the key is not a URL
+    expect(await categorySlugFor('no-existe', 'en')).toBeNull();
+    expect(await categorySlugFor('catering', 'en')).toBe('catering');
+  });
+
+  it('el sitemap lista las categorías que tienen publicaciones en Explorar', async () => {
+    const categories = await listSitemapCategories();
+    expect(categories).toContainEqual({ es: 'lofts-y-estudios', en: 'lofts-and-studios' });
+    expect(categories).toContainEqual({ es: 'catering', en: 'catering' });
   });
 });

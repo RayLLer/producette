@@ -12,6 +12,8 @@ export const EXPLORE_SORTS = ['default', 'price', 'rating'] as const;
 export type ExploreSort = (typeof EXPLORE_SORTS)[number];
 export const EXPLORE_RATES = ['hour', 'day'] as const;
 export type ExploreRate = (typeof EXPLORE_RATES)[number];
+export const EXPLORE_VIEWS = ['list', 'map'] as const;
+export type ExploreView = (typeof EXPLORE_VIEWS)[number];
 
 export const EXPLORE_PAGE_SIZE = 24;
 export const SEARCH_MAX_LENGTH = 80;
@@ -36,6 +38,8 @@ export interface ExploreFilters {
   /** With a date: also show the listings without free hours that day. */
   busy: boolean;
   sort: ExploreSort;
+  /** List of cards, or map of the locations (not a filter). */
+  view: ExploreView;
   page: number;
 }
 
@@ -50,6 +54,7 @@ export const DEFAULT_FILTERS: ExploreFilters = {
   date: null,
   busy: false,
   sort: 'default',
+  view: 'list',
   page: 1,
 };
 
@@ -89,6 +94,7 @@ export function parseExploreParams(params: Params, today: string): ExploreFilter
     date,
     busy: date !== null && first(params['busy']) === '1',
     sort: oneOf(EXPLORE_SORTS, first(params['sort']), 'default'),
+    view: oneOf(EXPLORE_VIEWS, first(params['view']), 'list'),
     page: whole(first(params['page']), 1, 1000) ?? 1,
   };
 }
@@ -112,9 +118,26 @@ export function exploreQuery(filters: ExploreFilters, changes: Partial<ExploreFi
   if (f.date) out.set('date', f.date);
   if (f.busy) out.set('busy', '1');
   if (f.sort !== 'default') out.set('sort', f.sort);
+  if (f.view !== 'list') out.set('view', f.view);
   if (f.page > 1) out.set('page', String(f.page));
   const s = out.toString();
   return s ? `?${s}` : '';
+}
+
+/**
+ * Path and query for the filters with `changes` applied. A type with its own page (category,
+ * decision of 2026-12-14) goes to /miami/<slug> without ?type; no type, to /explore. A type
+ * without a page (inactive or unknown) stays as a parameter.
+ */
+export function explorePath(filters: ExploreFilters, changes: Partial<ExploreFilters>, slugOf: (typeKey: string) => string | null): string {
+  const type = 'type' in changes ? (changes.type ?? null) : filters.type;
+  const rest: Partial<ExploreFilters> = { ...changes };
+  delete rest.type;
+  // Changing the type alone is a change of search: back to page 1.
+  if ('type' in changes && type !== filters.type && Object.keys(rest).length === 0) rest.page = 1;
+  const slug = type ? slugOf(type) : null;
+  if (slug) return `/miami/${slug}${exploreQuery({ ...filters, type: null }, rest)}`;
+  return `/explore${exploreQuery({ ...filters, type }, rest)}`;
 }
 
 /** Filters that narrow the results (shown as removable chips). */

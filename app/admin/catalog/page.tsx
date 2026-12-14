@@ -13,6 +13,9 @@ interface Row {
   sortOrder: number;
   active: boolean;
   appliesTo?: 'location' | 'service' | 'both';
+  /** Types only: category page URLs and texts. */
+  slugs?: { es: string; en: string };
+  page?: { pageTitleEs: string | null; pageTitleEn: string | null; pageIntroEs: string | null; pageIntroEn: string | null };
   target: CatalogFormTarget;
 }
 
@@ -24,7 +27,18 @@ export default async function CatalogPage() {
   const [t, { types, features, zones }] = await Promise.all([getTranslations('Admin.catalog'), listCatalog()]);
 
   const typeRows = (kind: 'location' | 'service'): Row[] =>
-    types.filter((x) => x.kind === kind).map((x) => ({ ...x, target: { target: 'type', kind } }));
+    types
+      .filter((x) => x.kind === kind)
+      .map((x) => ({
+        key: x.key,
+        nameEs: x.nameEs,
+        nameEn: x.nameEn,
+        sortOrder: x.sortOrder,
+        active: x.active,
+        slugs: { es: x.slugEs, en: x.slugEn },
+        page: { pageTitleEs: x.pageTitleEs, pageTitleEn: x.pageTitleEn, pageIntroEs: x.pageIntroEs, pageIntroEn: x.pageIntroEn },
+        target: { target: 'type', kind },
+      }));
   const featureRows = (group: 'amenity' | 'equipment'): Row[] =>
     features
       .filter((x) => x.group === group)
@@ -72,6 +86,11 @@ export default async function CatalogPage() {
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground">{t('key', { key: row.key })}</p>
+                  {row.slugs && (
+                    <p className="break-all text-xs text-muted-foreground">
+                      {t('pageUrls', { es: `/es/miami/${row.slugs.es}`, en: `/en/miami/${row.slugs.en}` })}
+                    </p>
+                  )}
                   {canEdit && (
                     <details className="mt-1">
                       <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium underline-offset-4 hover:underline">

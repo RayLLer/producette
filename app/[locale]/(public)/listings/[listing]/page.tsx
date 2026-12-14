@@ -77,7 +77,14 @@ export default async function PublicListingPage({ params, searchParams }: Props)
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 tablet:px-6 desktop:py-10">
       <p className="text-sm text-muted-foreground">
-        {t(`kind.${listing.kind}`)} · {listing.typeName}
+        {t(`kind.${listing.kind}`)} ·{' '}
+        {listing.typeSlug ? (
+          <Link href={`/miami/${listing.typeSlug}`} className="underline-offset-4 hover:underline">
+            {listing.typeName}
+          </Link>
+        ) : (
+          listing.typeName
+        )}
         {listing.kind === 'location' && listing.zoneName ? ` · ${listing.zoneName}` : ''}
       </p>
       <h1 className="mt-1 text-3xl font-bold tracking-tight tablet:text-4xl">{listing.title}</h1>

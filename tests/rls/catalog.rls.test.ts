@@ -128,6 +128,66 @@ describe('gestión desde el panel (admin)', () => {
     expect(features.find((f) => f.key === 'wi-fi')).toMatchObject({ nameEs: 'Wi-Fi', active: true });
   });
 
+  it('un tipo nuevo recibe la URL de su página en cada idioma, a partir de sus nombres', async () => {
+    const row = await rolledBack(async (tx) => {
+      await createCatalogItem(actor, { table: 'type', kind: 'location' }, input, tx);
+      const { rows } = await tx.execute<{ slug_es: string; slug_en: string; page_title_es: string | null }>(
+        sql`select slug_es, slug_en, page_title_es from public.listing_types where key = 'bodega-industrial'`,
+      );
+      return rows[0];
+    });
+    expect(row).toEqual({ slug_es: 'bodega-industrial', slug_en: 'industrial-warehouse', page_title_es: null });
+  });
+
+  it('una URL que ya usa otro tipo no crea el tipo (slugTaken)', async () => {
+    // Key 'lofts-y-estudios' is free, but that is the Spanish URL of 'loft-o-estudio'.
+    const out = await rolledBack((tx) =>
+      createCatalogItem(actor, { table: 'type', kind: 'location' }, { ...input, nameEs: 'Lofts y estudios' }, tx),
+    );
+    expect(out).toEqual({ ok: false, error: 'slugTaken' });
+  });
+
+  it('editar un tipo cambia los textos de su página, nunca su URL, con antes y después en la bitácora', async () => {
+    const out = await rolledBack(async (tx) => {
+      const updated = await updateCatalogItem(
+        actor,
+        'type',
+        'oficina',
+        {
+          nameEs: 'Oficina',
+          nameEn: 'Office',
+          sortOrder: 80,
+          reason: 'Texto de la página',
+          active: true,
+          page: { pageTitleEs: 'Oficinas para rodar en Miami', pageTitleEn: null, pageIntroEs: 'Intro.', pageIntroEn: null },
+        },
+        tx,
+      );
+      const { rows } = await tx.execute<{ slug_es: string; page_title_es: string; page_title_en: string | null }>(
+        sql`select slug_es, page_title_es, page_title_en from public.listing_types where key = 'oficina'`,
+      );
+      const { rows: audit } = await tx.execute<{ data: { before: { pageTitleEs: string }; after: { pageTitleEs: string } } }>(
+        sql`select data from public.audit_log where entity_id = 'oficina' order by id desc limit 1`,
+      );
+      return { updated, row: rows[0], audit: audit[0]?.data };
+    });
+    expect(out.updated).toEqual({ ok: true });
+    expect(out.row).toEqual({ slug_es: 'oficinas', page_title_es: 'Oficinas para rodar en Miami', page_title_en: null });
+    expect(out.audit?.before.pageTitleEs).toBe('Oficinas en Miami');
+    expect(out.audit?.after.pageTitleEs).toBe('Oficinas para rodar en Miami');
+  });
+
+  it('los 17 tipos iniciales tienen URL y textos en los dos idiomas', async () => {
+    const { types } = await listCatalog();
+    const initial = types.filter((t) => t.key !== 'bodega-industrial');
+    expect(initial.length).toBeGreaterThanOrEqual(17);
+    for (const t of initial) {
+      expect(t.slugEs).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      expect(t.slugEn).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      expect(t.pageTitleEs && t.pageTitleEn && t.pageIntroEs && t.pageIntroEn).toBeTruthy();
+    }
+  });
+
   it('editar algo que no existe responde notFound', async () => {
     const out = await rolledBack((tx) =>
       updateCatalogItem(actor, 'type', 'no-existe', { ...input, active: true }, tx),

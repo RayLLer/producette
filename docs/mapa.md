@@ -8,6 +8,7 @@ Cómo muestra Producette la ubicación de una locación antes del pago, sin reve
 | Componente del mapa | `components/map/approximate-area-map.tsx` |
 | Carga bajo demanda | `components/map/approximate-area-map-lazy.tsx` |
 | Vista previa de desarrollo (no existe en producción) | `/es/dev/map` |
+| Mapa de Explorar: un círculo por locación (`docs/explorar.md` → Mapa) | `components/map/explore-map.tsx` |
 
 ## 1. Regla de privacidad
 

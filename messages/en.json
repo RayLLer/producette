@@ -673,6 +673,7 @@
         "both": "Locations and services"
       },
       "key": "Key: {key}",
+      "pageUrls": "Category page: {es} · {en}",
       "active": "Active",
       "inactive": "Inactive",
       "order": "Order {n}",
@@ -687,7 +688,13 @@
         "activeLabel": "Active",
         "reason": "Reason for the change",
         "reasonHint": "It is saved in the audit log.",
-        "keyHint": "The key is created from the Spanish name and never changes.",
+        "keyHint": "The key is created from the Spanish name and never changes. For types, the URL of their page comes from the name in each language and never changes either.",
+        "pageLegend": "Category page",
+        "pageHint": "Title and intro people see above the list. If you leave one empty, the page uses a generic text.",
+        "pageTitleEs": "Spanish title",
+        "pageTitleEn": "English title",
+        "pageIntroEs": "Spanish intro",
+        "pageIntroEn": "English intro",
         "save": "Save",
         "create": "Add",
         "saving": "Saving…",
@@ -701,6 +708,8 @@
         "reasonTooLong": "At most 500 characters.",
         "keyInvalid": "The Spanish name needs at least one letter or number.",
         "keyTaken": "An item with that name already exists (key {key}).",
+        "slugTaken": "Another type already uses that URL. Change the Spanish or English name.",
+        "pageTextTooLong": "Too long: the title allows 80 characters and the intro 400.",
         "notFound": "That item no longer exists.",
         "generic": "Could not save. Please try again."
       }
@@ -1173,6 +1182,23 @@
       "description": "Find film locations and audiovisual services in Miami by type, area, price, capacity and date. Verified Hosts, digital contracts and Protected Payment."
     },
     "title": "Explore",
+    "category": {
+      "title": "{type} in Miami",
+      "intro": "{type} in Miami for film and video productions, photo shoots and events. Verified Hosts, digital contracts and Protected Payment.",
+      "breadcrumbLabel": "Breadcrumb"
+    },
+    "view": {
+      "label": "View",
+      "list": "List",
+      "map": "Map",
+      "mapLabel": "{count, plural, one {Map with # location} other {Map with # locations}}",
+      "unavailable": "The map isn't available right now.",
+      "open": "View listing",
+      "noLocations": "No locations match these filters.",
+      "areaNote": "Each circle is the approximate area of a location. The exact address is shared after payment.",
+      "servicesNote": "{count, plural, one {# service isn't on the map: services cover areas, they don't have an address.} other {# services aren't on the map: services cover areas, they don't have an address.}}",
+      "seeList": "See them in the list"
+    },
     "search": {
       "label": "What are you looking for",
       "placeholder": "E.g.: rooftop, cyclorama, catering",

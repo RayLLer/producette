@@ -50,7 +50,10 @@ test.describe('panel de administración', () => {
 
       // Edit "Otro" (locations) without changing anything: the reason is required.
       const row = page.getByRole('listitem').filter({ hasText: 'Clave: otra-locacion' });
+      await expect(row.getByText('Página de la categoría: /es/miami/otras-locaciones · /en/miami/other-locations')).toBeVisible();
       await row.getByText('Editar', { exact: true }).click();
+      // Types also edit the title and intro of their category page.
+      await expect(row.getByLabel('Título en inglés')).toHaveValue('Other locations in Miami');
       await row.getByRole('button', { name: 'Guardar' }).click();
       await expect(row.getByText('Escribe el motivo.')).toBeVisible();
       await row.getByLabel('Motivo del cambio').fill('Prueba e2e del panel (sin cambios)');

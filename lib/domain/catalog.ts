@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { slugify } from './public-listing';
 
 /**
  * Catalog of listings (decision of 2026-12-01): types of location and service, and the fixed
@@ -46,3 +47,29 @@ export const CatalogItemInput = z.object({
   reason: z.string().trim().min(1, { error: 'reasonRequired' }).max(500, { error: 'reasonTooLong' }),
 });
 export type CatalogItemInput = z.infer<typeof CatalogItemInput>;
+
+/**
+ * URL of a type's category page in one language (/es/miami/<slug_es>, /en/miami/<slug_en>; N5),
+ * from its name in that language. Like the key, it never changes after creation. A name without
+ * letters or digits falls back to the key.
+ */
+export function categorySlug(name: string, key: string): string {
+  return slugify(name) || key;
+}
+
+const pageText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, { error: 'pageTextTooLong' })
+    .optional()
+    .transform((v) => (v ? v : null));
+
+/** Title and intro of a category page per language; empty means the generic text. */
+export const CategoryPageInput = z.object({
+  pageTitleEs: pageText(80),
+  pageTitleEn: pageText(80),
+  pageIntroEs: pageText(400),
+  pageIntroEn: pageText(400),
+});
+export type CategoryPageInput = z.infer<typeof CategoryPageInput>;
