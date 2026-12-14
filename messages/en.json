@@ -186,7 +186,8 @@
     "myAccount": "My account",
     "myProfile": "My profile",
     "hostPanel": "Host dashboard",
-    "myListings": "My listings"
+    "myListings": "My listings",
+    "calendar": "Calendar"
   },
   "Footer": {
     "tagline": "Everything you need to turn your idea into reality, with verified people, a clear contract and Protected Payment. Bilingual, made for Miami.",
@@ -1036,6 +1037,51 @@
       "minutes": "{minutes} min",
       "hours": "{hours} h",
       "hoursMinutes": "{hours} h {minutes} min"
+    }
+  },
+  "HostCalendar": {
+    "meta": {
+      "title": "Calendar · Producette"
+    },
+    "title": "Calendar",
+    "intro": "All your listings in one calendar, in Miami time. Availability belongs to each listing and is counted in half hours.",
+    "empty": "You have no listings yet.",
+    "goToListings": "Go to My listings",
+    "filterLabel": "Calendar listings",
+    "all": "All",
+    "prevMonth": "← Previous month",
+    "nextMonth": "Next month →",
+    "weekdaysShort": {
+      "1": "Mo",
+      "2": "Tu",
+      "3": "We",
+      "4": "Th",
+      "5": "Fr",
+      "6": "Sa",
+      "7": "Su"
+    },
+    "dayLabel": "{date}{bookings, plural, =0 {} one {, with # booking} other {, with # bookings}}{blocked, select, yes {, with blocked hours} other {}}",
+    "dayTitle": "{date} · by half hours",
+    "tapToBlock": "Tap a free half hour to block it, or a blocked one to free it.",
+    "chooseToBlock": "Choose a listing above to block hours.",
+    "legend": "An hour with a booking or blocked cannot be booked: each listing takes one booking at a time, and each booking is followed by its time between bookings. Gray hours are outside the weekly hours.",
+    "time": "Time",
+    "states": {
+      "booking": "Booked",
+      "manual": "Blocked",
+      "open": "Free",
+      "closed": "Closed"
+    },
+    "freeAction": "Free · block",
+    "blockedAction": "Blocked · remove",
+    "cellLabel": "{time}, {listing}: {state}",
+    "errors": {
+      "notFound": "This listing does not exist.",
+      "invalidSlot": "That time is not valid. Reload the page.",
+      "past": "Hours in the past cannot be changed.",
+      "closed": "That time is outside the weekly hours.",
+      "booked": "That time has a booking.",
+      "generic": "Could not save. Please try again."
     }
   }
 }

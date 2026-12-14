@@ -1,6 +1,6 @@
 # Calendario por horas
 
-N4 en dos partes: (1) horario semanal, tiempo entre reservas, cálculo de disponibilidad y la garantía de que dos reservas nunca se superponen; (2) calendario unificado del Host, con bloqueos tocando las horas. Este documento cubre la parte 1.
+N4 en dos partes: (1) horario semanal, tiempo entre reservas, cálculo de disponibilidad y la garantía de que dos reservas nunca se superponen; (2) calendario unificado del Host, con bloqueos tocando las horas. Este documento cubre las dos partes.
 
 | Pieza | Dónde |
 | --- | --- |
@@ -49,3 +49,29 @@ Los tests (`lib/domain/availability.test.ts` y `time-zone.test.ts`) cubren los d
 | Público y otros usuarios | Solo de publicaciones publicadas | No: ven la disponibilidad que calcula el servidor |
 
 Nadie escribe estas tablas desde el navegador.
+
+## Calendario del Host (parte 2)
+
+| Pieza | Dónde |
+| --- | --- |
+| Reglas: medias horas de un día, estado de cada media hora, bloquear y liberar, el mes | `lib/domain/calendar-view.ts` |
+| Leer el calendario del Host y tocar una media hora | `lib/server/host-calendar.ts` |
+| Página | `/<idioma>/host/calendar` (menú de Modo Host → Calendario) |
+
+Sigue el prototipo ("Calendario"):
+
+- **Arriba, una ficha por publicación**, cada una con su color, más "Todas". Las fichas llevan el nombre, así que el color nunca va solo, y no se usa verde (el manual lo reserva para Pago Protegido y Verificado).
+- **Mes**: cada día marca con un punto de color las publicaciones que tienen reservas y con un punto rayado las horas bloqueadas. Tocar un día lo abre abajo.
+- **Día por medias horas**, una columna por publicación:
+  - **Reservado**: color lleno, con el margen después incluido.
+  - **Bloqueado**: rayado.
+  - **Libre**: borde.
+  - **Cerrado**: gris, fuera del horario semanal.
+
+  El día tiene sus medias horas reales: 46 el domingo de primavera y 50 el de otoño (la 01:00 y la 01:30 se repiten).
+- **Bloquear tocando**: con **una** publicación elegida, tocar una media hora libre la bloquea y tocar una bloqueada la libera.
+  - Las medias horas bloqueadas vecinas se juntan en un solo bloqueo; liberar una del medio lo parte en dos.
+  - No se pueden tocar las horas reservadas ni su margen, las cerradas ni las que ya pasaron.
+  - Con "Todas" solo se mira.
+- **En el teléfono** la tabla se desplaza dentro de su caja; la página nunca se desplaza de lado.
+- **Seguridad**: cada toque es una acción del servidor que comprueba que la publicación es del Host, en una transacción con la fila de la publicación bloqueada.

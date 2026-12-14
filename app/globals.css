@@ -72,3 +72,8 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Calendar (N4): a half hour the Host blocked, striped like the prototype. */
+@utility blocked-cell {
+  background: repeating-linear-gradient(45deg, var(--secondary), var(--secondary) 5px, transparent 5px, transparent 10px);
+}
