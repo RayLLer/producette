@@ -64,6 +64,7 @@ const RULES = [
   [/^(lib\/server\/listing-revisions\.ts|lib\/domain\/listing-revisions\.ts|app\/admin\/review\/changes\/)/, ['edit-published', 'review']],
   [/^app\/\[locale\]\/\(app\)\/host\/listings\/\[id\]\//, ['edit-published']],
   [/^(lib\/server\/calendar\.ts|lib\/domain\/(availability|time-zone)\.ts)/, ['listings', 'review']],
+  [/^(app\/\[locale\]\/\(app\)\/host\/calendar\/|lib\/server\/host-calendar\.ts|lib\/domain\/calendar-view\.ts)/, ['calendar']],
   [/^(components\/map\/approximate|app\/\[locale\]\/\(dev\)\/)/, ['map']],
   [/^app\/api\/internal\//, ['internal-endpoints']],
 ];

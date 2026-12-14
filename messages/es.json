@@ -186,7 +186,8 @@
     "myAccount": "Mi cuenta",
     "myProfile": "Mi perfil",
     "hostPanel": "Panel del Host",
-    "myListings": "Mis publicaciones"
+    "myListings": "Mis publicaciones",
+    "calendar": "Calendario"
   },
   "Footer": {
     "tagline": "Todo lo que necesitas para llevar tu idea a la realidad, con personas verificadas, contrato claro y Pago Protegido. Bilingüe, hecho para Miami.",
@@ -1036,6 +1037,51 @@
       "minutes": "{minutes} min",
       "hours": "{hours} h",
       "hoursMinutes": "{hours} h {minutes} min"
+    }
+  },
+  "HostCalendar": {
+    "meta": {
+      "title": "Calendario · Producette"
+    },
+    "title": "Calendario",
+    "intro": "Todas tus publicaciones en un solo calendario, en hora de Miami. La disponibilidad es de cada publicación y se cuenta por medias horas.",
+    "empty": "Todavía no tienes publicaciones.",
+    "goToListings": "Ir a Mis publicaciones",
+    "filterLabel": "Publicaciones del calendario",
+    "all": "Todas",
+    "prevMonth": "← Mes anterior",
+    "nextMonth": "Mes siguiente →",
+    "weekdaysShort": {
+      "1": "Lu",
+      "2": "Ma",
+      "3": "Mi",
+      "4": "Ju",
+      "5": "Vi",
+      "6": "Sá",
+      "7": "Do"
+    },
+    "dayLabel": "{date}{bookings, plural, =0 {} one {, con # reserva} other {, con # reservas}}{blocked, select, yes {, con horas bloqueadas} other {}}",
+    "dayTitle": "{date} · por medias horas",
+    "tapToBlock": "Toca una media hora libre para bloquearla, o una bloqueada para liberarla.",
+    "chooseToBlock": "Elige una publicación arriba para bloquear horas.",
+    "legend": "Una hora con reserva o bloqueada no se puede reservar: cada publicación atiende una reserva a la vez, y después de cada reserva queda su tiempo entre reservas. Las horas grises están fuera del horario semanal.",
+    "time": "Hora",
+    "states": {
+      "booking": "Reservado",
+      "manual": "Bloqueado",
+      "open": "Libre",
+      "closed": "Cerrado"
+    },
+    "freeAction": "Libre · bloquear",
+    "blockedAction": "Bloqueado · quitar",
+    "cellLabel": "{time}, {listing}: {state}",
+    "errors": {
+      "notFound": "Esta publicación no existe.",
+      "invalidSlot": "Esa hora no es válida. Recarga la página.",
+      "past": "No se pueden cambiar horas que ya pasaron.",
+      "closed": "Esa hora está fuera del horario semanal.",
+      "booked": "Esa hora tiene una reserva.",
+      "generic": "No se pudo guardar. Inténtalo de nuevo."
     }
   }
 }
