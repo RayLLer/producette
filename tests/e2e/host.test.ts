@@ -23,8 +23,28 @@ test.describe('Panel del Host', () => {
       await page.getByRole('button', { name: 'Menú de cuenta' }).click();
       await expect(page.getByRole('menuitem', { name: 'Panel del Host' })).toBeVisible();
       await expect(page.getByRole('menuitem', { name: 'Mis publicaciones' })).toBeVisible();
+      await expect(page.getByRole('menuitem', { name: 'Mi perfil' })).toBeVisible();
       await page.getByRole('menuitem', { name: 'Cambiar a Modo Cliente' }).click();
       await expect(page).toHaveURL(/\/es\/account$/);
+    });
+
+    test('Mi perfil de Host: el nombre es el de la cuenta y la presentación se guarda', async ({ page }) => {
+      const bio = `Presentación e2e ${Date.now()}`;
+      await page.goto('/es/host/profile');
+      await expect(page.locator('h1')).toHaveText('Mi perfil de Host');
+      await expect(page.getByText('Host U.', { exact: true })).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      const field = page.getByLabel('Sobre ti como Host');
+      await field.fill(bio);
+      await page.getByRole('button', { name: 'Guardar cambios' }).click();
+      await expect(page.getByText('Cambios guardados.')).toBeVisible();
+      await page.reload();
+      await expect(field).toHaveValue(bio);
+      // Leave it as the seed had it.
+      await page.waitForLoadState('networkidle');
+      await field.fill('');
+      await page.getByRole('button', { name: 'Guardar cambios' }).click();
+      await expect(page.getByText('Cambios guardados.')).toBeVisible();
     });
   });
 

@@ -15,7 +15,7 @@ import {
 } from '@/lib/server/db/generated/schema';
 import { listingAvailability } from '@/lib/server/calendar';
 import { publicStorageUrl } from '@/lib/server/supabase-admin';
-import { initialsFor } from '@/lib/domain/account-display';
+import { initialsFor, publicHostName } from '@/lib/domain/account-display';
 import { PHOTO_WIDTHS, photoVariantPath } from '@/lib/domain/photos';
 import {
   bookableRanges,
@@ -84,7 +84,8 @@ export interface PublicListing {
   amenities: string[];
   equipment: string[];
   photos: PublicPhoto[];
-  host: { name: string | null; initials: string; founderNumber: number | null };
+  /** Public name ("Marcos L.") and the id of the Host profile, for /hosts/<profileId>. Never the account id. */
+  host: { profileId: string | null; name: string | null; initials: string; founderNumber: number | null };
   hasWeeklyHours: boolean;
   publishedAt: string | null;
 }
@@ -103,6 +104,7 @@ export async function getPublicListing(id: string, viewerLocale: Locale): Promis
       typeActive: listingTypes.active,
       zoneNameEs: listingZones.nameEs,
       zoneNameEn: listingZones.nameEn,
+      hostProfileId: profiles.id,
       hostName: profiles.displayName,
       founderNumber: profiles.founderNumber,
       hasWeeklyHours: sql<boolean>`exists (select 1 from ${listingWeeklyHours} w where w.listing_id = "listings"."id")`,
@@ -176,7 +178,12 @@ export async function getPublicListing(id: string, viewerLocale: Locale): Promis
         PHOTO_WIDTHS.map((w) => [w, publicStorageUrl('listing-photos', photoVariantPath(id, p.id, w))]),
       ) as PublicPhoto['src'],
     })),
-    host: { name: row.hostName, initials: initialsFor(row.hostName), founderNumber: row.founderNumber },
+    host: {
+      profileId: row.hostProfileId,
+      name: publicHostName(row.hostName),
+      initials: initialsFor(publicHostName(row.hostName)),
+      founderNumber: row.founderNumber,
+    },
     hasWeeklyHours: row.hasWeeklyHours,
     publishedAt: l.publishedAt,
   };

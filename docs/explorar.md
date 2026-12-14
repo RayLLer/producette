@@ -1,6 +1,6 @@
 # Explorar, ficha pública y perfil del Host
 
-La N5 en partes: (1) ranking, el orden por defecto; (2a) la ficha pública; (2b) Explorar con filtros y mapa y las páginas por categoría; (3) perfil público del Host, landing, testimonios y el reporte "no coincide con las fotos". Este documento cubre por ahora las partes 1, 2a, 2b y 2c (categorías y mapa).
+La N5 en partes: (1) ranking, el orden por defecto; (2a) la ficha pública; (2b) Explorar con filtros y mapa y las páginas por categoría; (3) perfil público del Host, landing, testimonios y el reporte "no coincide con las fotos". Este documento cubre por ahora las partes 1, 2a, 2b, 2c (categorías y mapa) y el perfil público del Host de la parte 3.
 
 | Pieza | Dónde |
 | --- | --- |
@@ -15,6 +15,8 @@ La N5 en partes: (1) ranking, el orden por defecto; (2a) la ficha pública; (2b)
 | Página y vista (la reutilizan las categorías) | `app/[locale]/(public)/explore/page.tsx`, `components/explore/` |
 | Páginas de categoría | `app/[locale]/(public)/miami/[category]/page.tsx`; URLs y textos en `listing_types` |
 | Mapa de Explorar | `components/map/explore-map.tsx` (carga bajo demanda con `explore-map-lazy.tsx`) |
+| Perfil público del Host | `app/[locale]/(public)/hosts/[profile]/page.tsx`, `lib/server/host-profile.ts` |
+| Mi perfil de Host | `app/[locale]/(app)/host/profile/` |
 
 ## Ranking
 
@@ -124,3 +126,20 @@ Vista "Mapa" de Explorar y de las categorías (`view=map`), con los mismos filtr
 - **Qué sale**: todas las locaciones que cumplen los filtros (no solo la página actual), en el orden de la lista. Los servicios no salen: cubren zonas, no tienen dirección; un aviso dice cuántos quedan fuera y enlaza a la lista.
 - Cada etiqueta de precio es un botón; abre un globo con el título y "Ver la publicación", que lleva a la ficha con la fecha elegida.
 - Sin token de Mapbox, o si Mapbox falla, se muestra "El mapa no está disponible en este momento".
+
+## Perfil del Host
+
+`/es/hosts/<id>` y `/en/hosts/<id>`, sin sesión (alcance 416; decisiones del 14 de diciembre). Se abre con "Ver perfil del Host" desde cada ficha.
+
+- **Dirección**: el `id` es el de la fila del perfil de Host (`profiles.id`), nunca el id de la cuenta.
+- **Fuera de Google**: `noindex, follow` y sin entrada en el sitemap.
+- **Quién se ve**: un perfil de Host con identidad verificada y cuenta sin anonimizar, igual que las fichas. Si no, 404.
+- **Nombre**: el nombre y la inicial del apellido (`publicHostName`: "Marcos López Pérez" → "Marcos L."). El nombre es de la cuenta: se cambia en el "Mi perfil" de cliente y se copia al perfil de Host en la misma transacción. Las fichas usan el mismo nombre público. El nombre completo, el email y el teléfono nunca llegan a estas páginas.
+- **Qué muestra**:
+  - badge de identidad, calificación, reservas completadas, "Host fundador" y "Host en Miami desde";
+  - la presentación de Host, en su idioma original;
+  - la marca de cancelaciones y "No se presentó" de los últimos 6 meses;
+  - sus publicaciones visibles (todas las publicadas, con o sin horario, en el orden del ranking);
+  - las reviews.
+- **Lo que todavía vale 0**: reservas, cancelaciones y reviews llegan en N7 a N11. Hasta entonces `hostHistory` devuelve 0 y la página dice "Sin reviews todavía" y "Sin cancelaciones en los últimos 6 meses". Esto también es cierto: todavía no hay reservas.
+- **Mi perfil de Host** (`/host/profile`, menú de cuenta en Modo Host): el Host edita "Sobre ti como Host", que es independiente de la presentación de cliente, y ve su nombre público. Con la identidad verificada, enlaza a "Así te ven los clientes". La foto de perfil llega con su propia etapa; mientras tanto se muestran las iniciales.

@@ -85,6 +85,9 @@ export function AccountMenu({
             <DropdownMenuItem asChild className="min-h-11">
               <Link href="/host/calendar">{t('calendar')}</Link>
             </DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-11">
+              <Link href="/host/profile">{t('myProfile')}</Link>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
         )}

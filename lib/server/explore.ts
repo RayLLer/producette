@@ -100,11 +100,22 @@ function zoneCondition(zone: string): SQL {
   )!;
 }
 
-export async function searchListings(f: ExploreFilters, locale: Locale, now = new Date()): Promise<ExploreResult> {
+/**
+ * `hostUserId` (server only, never from the URL) limits the search to one Host for their public
+ * profile, which lists every published listing, with or without weekly hours.
+ */
+export async function searchListings(
+  f: ExploreFilters,
+  locale: Locale,
+  now = new Date(),
+  opts: { hostUserId?: string } = {},
+): Promise<ExploreResult> {
   const priceColumn = f.rate === 'day' ? listings.dailyPriceCents : listings.hourlyPriceCents;
   const conditions: (SQL | undefined)[] = [
     publicListingCondition(),
-    sql`exists (select 1 from ${listingWeeklyHours} w where w.listing_id = "listings"."id")`,
+    opts.hostUserId
+      ? eq(listings.hostUserId, opts.hostUserId)
+      : sql`exists (select 1 from ${listingWeeklyHours} w where w.listing_id = "listings"."id")`,
     searchCondition(f.q),
     f.type ? eq(listings.typeKey, f.type) : undefined,
     f.zone ? zoneCondition(f.zone) : undefined,
