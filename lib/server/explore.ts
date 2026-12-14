@@ -18,7 +18,8 @@ import { publicStorageUrl } from '@/lib/server/supabase-admin';
 import { PHOTO_WIDTHS, photoVariantPath } from '@/lib/domain/photos';
 import { freeIntervals, openWindows, type Interval, type WeeklyRange } from '@/lib/domain/availability';
 import { bookableRanges, listingTextLocale, localizedText, minBookingMinutes, rangesStartingOn, type Locale } from '@/lib/domain/public-listing';
-import { EXPLORE_PAGE_SIZE, sortExplore, type ExploreFilters, type ExploreKind } from '@/lib/domain/explore';
+import { DEFAULT_FILTERS, EXPLORE_PAGE_SIZE, sortExplore, type ExploreFilters, type ExploreKind } from '@/lib/domain/explore';
+import { categoryTiles } from '@/lib/domain/landing';
 import { addDays, startOfDayIn } from '@/lib/domain/time-zone';
 
 // Explore (N5; docs/explorar.md → Explorar). Public data, no session: the same visibility as the
@@ -426,3 +427,48 @@ export async function listSitemapCategories(): Promise<Record<Locale, string>[]>
     );
   return rows.map((r) => ({ es: r.slugEs, en: r.slugEn }));
 }
+
+export interface LandingTile {
+  key: string;
+  kind: 'location' | 'service';
+  name: string;
+  slug: string;
+  count: number;
+  cover: PublicPhoto | null;
+}
+
+/**
+ * Data of the landing (N5 part 3): the best listings by ranking, the categories with listings
+ * (with the cover of their best listing) and every active category for the links below.
+ */
+export async function landingData(locale: Locale, now = new Date()) {
+  const [options, featured, visible] = await Promise.all([
+    exploreOptions(locale),
+    searchListings(DEFAULT_FILTERS, locale, now),
+    db
+      .select({ id: listings.id, typeKey: listings.typeKey, score: listingRankings.score })
+      .from(listings)
+      .innerJoin(accounts, eq(accounts.id, listings.hostUserId))
+      .leftJoin(listingRankings, eq(listingRankings.listingId, listings.id))
+      .where(
+        and(publicListingCondition(), sql`exists (select 1 from ${listingWeeklyHours} w where w.listing_id = "listings"."id")`),
+      ),
+  ]);
+  const tiles = categoryTiles(
+    options.types.map((t, i) => ({ key: t.key, sortOrder: i })),
+    visible.map((v) => ({ id: v.id, typeKey: v.typeKey, score: v.score === null ? null : Number(v.score) })),
+  );
+  const covers = await coversFor(tiles.map((t) => t.coverListingId));
+  const typeBy = new Map(options.types.map((t) => [t.key, t]));
+  return {
+    featured: featured.cards.slice(0, LANDING_FEATURED),
+    tiles: tiles.map((t): LandingTile => {
+      const type = typeBy.get(t.typeKey)!;
+      return { key: type.key, kind: type.kind, name: type.name, slug: type.slug, count: t.count, cover: covers.get(t.coverListingId) ?? null };
+    }),
+    types: options.types,
+    zones: options.zones,
+  };
+}
+
+export const LANDING_FEATURED = 4;

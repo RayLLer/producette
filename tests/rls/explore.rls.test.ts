@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client } from 'pg';
 import { signedIn } from './helpers';
-import { categorySlugFor, getCategoryPage, listSitemapCategories, searchListings } from '@/lib/server/explore';
+import { LANDING_FEATURED, categorySlugFor, getCategoryPage, landingData, listSitemapCategories, searchListings } from '@/lib/server/explore';
 import { DEFAULT_FILTERS, type ExploreFilters } from '@/lib/domain/explore';
 import { addDays, calendarDateIn, wallClockToInstant } from '@/lib/domain/time-zone';
 
@@ -202,5 +202,20 @@ describe('páginas de categoría', () => {
     const categories = await listSitemapCategories();
     expect(categories).toContainEqual({ es: 'lofts-y-estudios', en: 'lofts-and-studios' });
     expect(categories).toContainEqual({ es: 'catering', en: 'catering' });
+  });
+});
+
+describe('landing', () => {
+  it('categorías con publicaciones y su número, destacados del ranking y todas las categorías activas', async () => {
+    const data = await landingData('es');
+    const loft = data.tiles.find((t) => t.key === 'loft-o-estudio');
+    expect(loft).toMatchObject({ kind: 'location', slug: 'lofts-y-estudios', name: 'Loft o estudio' });
+    expect(loft!.count).toBeGreaterThanOrEqual(2); // Ático Wynwood and Loft Brickell; "Sin horario" doesn't count
+    expect(data.tiles.find((t) => t.key === 'catering')!.count).toBeGreaterThanOrEqual(2);
+    expect(data.featured.length).toBeLessThanOrEqual(LANDING_FEATURED);
+    expect(data.types.length).toBeGreaterThanOrEqual(17);
+    const json = JSON.stringify(data);
+    expect(json).not.toContain('"score"');
+    expect(json).not.toContain(hostId);
   });
 });

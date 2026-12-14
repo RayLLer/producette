@@ -4,7 +4,122 @@
       "title": "Producette · Film locations and audiovisual services in Miami",
       "description": "Find and book unique film locations and audiovisual services in Miami. Protected Payment."
     },
-    "title": "Coming Soon"
+    "hero": {
+      "campaign": "Your idea, in frame.",
+      "title": "Offer your work.",
+      "titleAccent": "Keep what you earn.",
+      "lede": "Locations and services in Miami with verified people, clear contracts and protected payment until the job is done. Low fees and fair rules for those who work and those who hire.",
+      "tabsLabel": "What do you want to do",
+      "tabs": {
+        "hire": "I want to hire",
+        "offer": "I want to offer"
+      },
+      "search": {
+        "what": "What do you need",
+        "placeholder": "E.g.: rooftop, catering, drone",
+        "where": "Where",
+        "anyZone": "All of Miami",
+        "when": "When",
+        "submit": "Search"
+      },
+      "offer": {
+        "space": {
+          "title": "I have a space",
+          "body": "Loft, rooftop, house, yacht or studio."
+        },
+        "service": {
+          "title": "I offer a service",
+          "body": "Catering, cleaning, security, drones and more."
+        }
+      },
+      "fees": {
+        "host": "<b>{rate}%</b> Host commission",
+        "client": "<b>{rate}%</b> Protected Payment for clients",
+        "founder": "<b>{rate}%</b> for life for founders"
+      },
+      "bilingual": "Bilingual, made for Miami."
+    },
+    "trust": {
+      "identity": {
+        "title": "Verified identity",
+        "body": "Everyone who pays or gets paid goes through verification."
+      },
+      "contract": {
+        "title": "Digital contract",
+        "body": "Created from the quote and signed by both sides."
+      },
+      "reviews": {
+        "title": "Verified reviews",
+        "body": "Only clients who booked can leave a rating."
+      }
+    },
+    "categories": {
+      "title": "Explore by category",
+      "subtitle": "Verified locations and services in Miami.",
+      "all": "See all",
+      "spaces": "{count, plural, one {# space} other {# spaces}}",
+      "services": "{count, plural, one {# service} other {# services}}",
+      "linksLabel": "All categories",
+      "locations": "Locations",
+      "servicesTitle": "Services"
+    },
+    "featured": {
+      "title": "Featured in Miami",
+      "all": "See all"
+    },
+    "how": {
+      "title": "How it works",
+      "more": "See the details",
+      "s1": {
+        "title": "Ask",
+        "body": "Pick a space or a service and send the date, hours, number of people and type of production."
+      },
+      "s2": {
+        "title": "Get a quote",
+        "body": "The Host replies within 24 hours with a formal quote in the chat."
+      },
+      "s3": {
+        "title": "Sign and pay",
+        "body": "The accepted quote becomes a contract. You pay and Producette holds the money."
+      },
+      "s4": {
+        "title": "Confirm and release",
+        "body": "When the job is done, the Host marks it complete and you release the payment with one click."
+      }
+    },
+    "protected": {
+      "badge": "Protected Payment",
+      "title": "Your money doesn't move until the job is done",
+      "body": "You pay the agreed price plus {clientFee}% Protected Payment. When the Host marks the job complete you have 48 hours: confirm and it is released, or report a problem and the funds are frozen."
+    },
+    "testimonials": {
+      "title": "What people who booked say",
+      "sampleNote": "Sample testimonials for design: they don't appear in production.",
+      "stars": "5 out of 5 stars",
+      "t1": {
+        "quote": "\"I hired catering, security and cleaning for my brand launch. Everything was in writing and I released the payment with one click when we finished.\"",
+        "name": "Daniela R.",
+        "role": "Skincare launch"
+      },
+      "t2": {
+        "quote": "\"Finally a site where the contract is signed before a single dollar moves. We use it for every location.\"",
+        "name": "Agencia Gala",
+        "role": "TV commercial"
+      },
+      "t3": {
+        "quote": "\"My Instagram clients now book through my link and I only pay 3%. I always get paid on time.\"",
+        "name": "Lucía M.",
+        "role": "Host · Art Deco house"
+      }
+    },
+    "founders": {
+      "badge": "Founders offer",
+      "title": "Do you have a space or a service?",
+      "body": "The first {limit} Hosts to publish pay {rate}% commission for life and get 6 months of Pro free once it exists.",
+      "taken": "/ {limit} spots taken",
+      "left": "{left, plural, one {# spot left.} other {# spots left.}}",
+      "cta": "List your space"
+    }
   },
   "NotFound": {
     "title": "Page not found",

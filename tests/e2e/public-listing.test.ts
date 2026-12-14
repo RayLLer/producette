@@ -225,3 +225,15 @@ test.describe('perfil público del Host', () => {
     }
   });
 });
+
+test.describe('landing con catálogo', () => {
+  test.skip(!hasSeed || !process.env.DATABASE_URL, 'sin usuarios del seed');
+
+  test('la categoría de la publicación aparece con su número y lleva a su página', async ({ page }) => {
+    await page.goto('/es');
+    const tile = page.getByRole('link', { name: /Loft o estudio\s*\d+ espacios?/ });
+    await expect(tile).toBeVisible();
+    await tile.click();
+    await expect(page).toHaveURL(/\/es\/miami\/lofts-y-estudios$/);
+  });
+});

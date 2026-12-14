@@ -40,6 +40,7 @@ const FULL = [
 // Which spec covers which part of the app. A changed spec always runs itself.
 const RULES = [
   [/^app\/\[locale\]\/\(public\)\/(page|how-it-works|pricing)/, ['homepage', 'site-nav']],
+  [/^(app\/\[locale\]\/\(public\)\/page\.tsx|components\/landing\/|lib\/domain\/landing\.ts)/, ['homepage', 'public-listing']],
   [/^app\/\[locale\]\/\(public\)\/become-a-host\//, ['site-nav', 'host']],
   [/^app\/\[locale\]\/\(public\)\/legal\//, ['onboarding']],
   [/^components\/site\/fee-calculators/, ['site-nav']],

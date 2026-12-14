@@ -1,6 +1,6 @@
 # Explorar, ficha pública y perfil del Host
 
-La N5 en partes: (1) ranking, el orden por defecto; (2a) la ficha pública; (2b) Explorar con filtros y mapa y las páginas por categoría; (3) perfil público del Host, landing, testimonios y el reporte "no coincide con las fotos". Este documento cubre por ahora las partes 1, 2a, 2b, 2c (categorías y mapa) y el perfil público del Host de la parte 3.
+La N5 en partes: (1) ranking, el orden por defecto; (2a) la ficha pública; (2b) Explorar con filtros y mapa y las páginas por categoría; (3) perfil público del Host, landing, testimonios y el reporte "no coincide con las fotos". Este documento cubre por ahora las partes 1, 2a, 2b, 2c (categorías y mapa) y de la parte 3 el perfil público del Host y la landing.
 
 | Pieza | Dónde |
 | --- | --- |
@@ -17,6 +17,8 @@ La N5 en partes: (1) ranking, el orden por defecto; (2a) la ficha pública; (2b)
 | Mapa de Explorar | `components/map/explore-map.tsx` (carga bajo demanda con `explore-map-lazy.tsx`) |
 | Perfil público del Host | `app/[locale]/(public)/hosts/[profile]/page.tsx`, `lib/server/host-profile.ts` |
 | Mi perfil de Host | `app/[locale]/(app)/host/profile/` |
+| Landing: reglas (testimonios, categorías) | `lib/domain/landing.ts` |
+| Landing: datos y página | `landingData` en `lib/server/explore.ts`, `app/[locale]/(public)/page.tsx`, `components/landing/` |
 
 ## Ranking
 
@@ -143,3 +145,19 @@ Vista "Mapa" de Explorar y de las categorías (`view=map`), con los mismos filtr
   - las reviews.
 - **Lo que todavía vale 0**: reservas, cancelaciones y reviews llegan en N7 a N11. Hasta entonces `hostHistory` devuelve 0 y la página dice "Sin reviews todavía" y "Sin cancelaciones en los últimos 6 meses". Esto también es cierto: todavía no hay reservas.
 - **Mi perfil de Host** (`/host/profile`, menú de cuenta en Modo Host): el Host edita "Sobre ti como Host", que es independiente de la presentación de cliente, y ve su nombre público. Con la identidad verificada, enlaza a "Así te ven los clientes". La foto de perfil llega con su propia etapa; mientras tanto se muestran las iniciales.
+
+## Landing
+
+`/es` y `/en` (alcance 46–47; prototipo "Inicio"). Indexable, con canonical y `hreflang`.
+
+- **Portada**: "Quiero contratar" o "Quiero ofrecer".
+  - Contratar es un formulario GET a Explorar con texto, zona y fecha. Funciona sin JavaScript y "Buscar" es el único botón coral.
+  - Ofrecer lleva a "Publica tu espacio".
+  - Debajo van las comisiones, que se leen de `fee_settings`.
+  - El collage usa las portadas de las 3 primeras publicaciones destacadas que tienen foto. Con menos de 3, la portada queda solo con texto (los puntos de confianza van más abajo, en Pago Protegido).
+- **Explora por categoría**:
+  - Mosaicos para las categorías con publicaciones en Explorar (misma visibilidad), con su número, de más a menos, hasta 8 (`categoryTiles`). La foto es la portada de la mejor publicación de la categoría según el ranking.
+  - Debajo van enlaces a **todas** las categorías activas: así Google llega a cada página de categoría desde la portada.
+- **Destacados**: las 4 primeras de Explorar en su orden por defecto (el ranking). La sección no aparece si no hay ninguna.
+- **Cómo funciona, Pago Protegido y oferta de fundadores**: los porcentajes salen de `fee_settings` y el contador de fundadores es real (`countFounders`).
+- **Testimonios**: los del prototipo son ficticios (decisión del 14 de diciembre). Se muestran solo en local y staging, con el aviso "Testimonios de ejemplo para diseñar" (`showsSampleTestimonials`). En producción la sección no existe hasta tener testimonios reales con permiso.
