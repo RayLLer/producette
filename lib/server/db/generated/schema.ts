@@ -1,4 +1,4 @@
-import { pgTable, pgSchema, uniqueIndex, index, check, uuid, varchar, timestamp, jsonb, boolean, text, smallint, foreignKey, unique, pgPolicy, bigint, integer, inet, doublePrecision, primaryKey } from "drizzle-orm/pg-core"
+import { pgTable, pgSchema, uniqueIndex, index, check, uuid, varchar, timestamp, jsonb, boolean, text, smallint, foreignKey, unique, pgPolicy, bigint, integer, inet, doublePrecision, numeric, primaryKey } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 export const auth = pgSchema("auth");
@@ -633,6 +633,21 @@ export const listingCalendarBlocks = pgTable("listing_calendar_blocks", {
 	check("listing_calendar_blocks_check1", sql`blocked_until >= ends_at`),
 	check("listing_calendar_blocks_check2", sql`(kind = 'booking'::text) OR (blocked_until = ends_at)`),
 	check("listing_calendar_blocks_kind_check", sql`kind = ANY (ARRAY['manual'::text, 'booking'::text])`),
+]);
+
+export const listingRankings = pgTable("listing_rankings", {
+	listingId: uuid("listing_id").primaryKey().notNull(),
+	score: numeric({ precision: 8, scale:  2 }).notNull(),
+	components: jsonb().notNull(),
+	computedAt: timestamp("computed_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("listing_rankings_computed_at_idx").using("btree", table.computedAt.asc().nullsLast().op("timestamptz_ops")),
+	index("listing_rankings_score_idx").using("btree", table.score.desc().nullsFirst().op("numeric_ops")),
+	foreignKey({
+			columns: [table.listingId],
+			foreignColumns: [listings.id],
+			name: "listing_rankings_listing_id_fkey"
+		}).onDelete("cascade"),
 ]);
 
 export const listingServiceZones = pgTable("listing_service_zones", {

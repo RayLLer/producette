@@ -15,6 +15,7 @@ import {
 import { logAudit, type PanelViewer, type Viewer } from '@/lib/server/auth';
 import { notify } from '@/lib/server/notifications';
 import { getCurrentFeeSettings } from '@/lib/server/site';
+import { rankListings } from '@/lib/server/ranking';
 import { feePercents } from '@/lib/domain/account-display';
 import {
   canChangeStatus,
@@ -206,6 +207,8 @@ export async function approveListing(
       .update(listings)
       .set({ status: nextStatus('approve'), rejectionReason: null, publishedAt: row.publishedAt ?? sql`now()` })
       .where(eq(listings.id, id));
+    // Ranked now so the new-listing bonus shows from day one; the nightly job keeps it fresh.
+    await rankListings([id], tx);
 
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('founder_number'))`);
     const [[host], [founders]] = await Promise.all([

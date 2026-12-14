@@ -1,0 +1,130 @@
+import 'server-only';
+import { and, asc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { db, type Tx } from '@/lib/server/db';
+import { listingFeatureLinks, listingPhotos, listingRankings, listings } from '@/lib/server/db/generated/schema';
+import {
+  DEFAULT_PLATFORM_MEAN,
+  hasBothLanguages,
+  rankingScore,
+  type HostRankingInput,
+} from '@/lib/domain/ranking';
+import type { Job } from '@/lib/server/jobs/types';
+
+// Ranking of listings (N5; docs/explorar.md → Ranking). Rules in lib/domain/ranking.ts; this
+// file gathers the inputs, computes and stores one row per listing in listing_rankings (internal
+// table: Explore orders on the server and never sends the score to the browser).
+
+/** Listings ranked per batch, and batches per nightly run (the endpoint allows 60 s). */
+export const RANKING_BATCH_SIZE = 500;
+export const RANKING_MAX_BATCHES = 20;
+
+/**
+ * The Host components. Reviews (N11), requests answered within 24 h (N7), completed bookings
+ * (N10), Host cancellations (N9) and no-shows (N10) do not exist yet: every Host starts with no
+ * history. Each stage fills its component here (reading through the caller's connection), over
+ * the windows in lib/domain/ranking.ts.
+ */
+async function hostInputs(hostIds: readonly string[]): Promise<Map<string, HostRankingInput>> {
+  return new Map(
+    hostIds.map((id) => [
+      id,
+      { starsSum: 0, reviewCount: 0, responseRate: null, completedBookings12m: 0, hostCancellations6m: 0, noShows6m: 0 },
+    ]),
+  );
+}
+
+/** Mean of every review on the platform; the default until reviews exist (N11). */
+async function platformMean(): Promise<number> {
+  return DEFAULT_PLATFORM_MEAN;
+}
+
+/** Computes and stores the ranking of the given listings. Returns how many it stored. */
+export async function rankListings(ids: readonly string[], conn: Tx | typeof db = db, now = new Date()): Promise<number> {
+  if (ids.length === 0) return 0;
+  // Qualified by hand: in a single-table select Drizzle writes ${listings.id} as a bare "id",
+  // which inside the subquery would resolve to the photo's own id.
+  const approvedPhotos = sql<number>`(select count(*)::int from ${listingPhotos} p where p.listing_id = "listings"."id" and p.approved)`;
+  const featureCount = sql<number>`(select count(*)::int from ${listingFeatureLinks} f where f.listing_id = "listings"."id")`;
+  const rows = await conn
+    .select({
+      id: listings.id,
+      hostUserId: listings.hostUserId,
+      publishedAt: listings.publishedAt,
+      titleEs: listings.titleEs,
+      titleEn: listings.titleEn,
+      descriptionEs: listings.descriptionEs,
+      descriptionEn: listings.descriptionEn,
+      rulesEs: listings.rulesEs,
+      rulesEn: listings.rulesEn,
+      dailyPriceCents: listings.dailyPriceCents,
+      approvedPhotos,
+      featureCount,
+    })
+    .from(listings)
+    .where(inArray(listings.id, [...ids]));
+  if (rows.length === 0) return 0;
+
+  const [hosts, mean] = await Promise.all([hostInputs([...new Set(rows.map((r) => r.hostUserId))]), platformMean()]);
+  const values = rows.map((r) => {
+    const breakdown = rankingScore({
+      host: hosts.get(r.hostUserId)!,
+      listing: {
+        publishedAt: r.publishedAt ? new Date(r.publishedAt) : null,
+        completeness: {
+          approvedPhotos: r.approvedPhotos,
+          bothLanguages: hasBothLanguages(r),
+          hasRules: Boolean(r.rulesEs?.trim() || r.rulesEn?.trim()),
+          featureCount: r.featureCount,
+          hasDailyPrice: r.dailyPriceCents !== null,
+        },
+      },
+      platformMean: mean,
+      now,
+    });
+    return { listingId: r.id, score: breakdown.total.toFixed(2), components: breakdown, computedAt: now.toISOString() };
+  });
+
+  await conn
+    .insert(listingRankings)
+    .values(values)
+    .onConflictDoUpdate({
+      target: listingRankings.listingId,
+      set: { score: sql`excluded.score`, components: sql`excluded.components`, computedAt: sql`excluded.computed_at` },
+    });
+  return values.length;
+}
+
+/**
+ * Nightly: ranks every published listing whose ranking is older than this run (or missing), in
+ * batches. Running it twice, or two runs at once, only rewrites the same values; whatever does
+ * not fit in one run is picked up by the next.
+ */
+export async function rankPublishedListings(now = new Date()): Promise<number> {
+  let total = 0;
+  for (let batch = 0; batch < RANKING_MAX_BATCHES; batch++) {
+    const due = await db
+      .select({ id: listings.id })
+      .from(listings)
+      .leftJoin(listingRankings, eq(listingRankings.listingId, listings.id))
+      .where(
+        and(
+          eq(listings.status, 'published'),
+          or(isNull(listingRankings.computedAt), lt(listingRankings.computedAt, now.toISOString())),
+        ),
+      )
+      .orderBy(asc(listings.id))
+      .limit(RANKING_BATCH_SIZE);
+    if (due.length === 0) break;
+    total += await rankListings(
+      due.map((d) => d.id),
+      db,
+      now,
+    );
+  }
+  return total;
+}
+
+export const rankListingsJob: Job = {
+  name: 'rank-listings',
+  run: () => rankPublishedListings(),
+};

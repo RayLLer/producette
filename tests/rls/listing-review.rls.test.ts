@@ -142,10 +142,12 @@ describe('decisión del panel (se deshace al terminar)', () => {
         sql`select kind from public.notifications where user_id = ${hostId} and kind in ('listing-approved', 'host-founder') and created_at > now() - interval '1 minute'`,
       );
       const { rows: listing } = await tx.execute<{ published: boolean }>(sql`select published_at is not null as published from public.listings where id = ${inReview}`);
-      return { result, before: f[0]!, status: await status(inReview, tx), audit: audit[0], notes: notes.map((n) => n.kind).sort(), listing: listing[0] };
+      const { rows: rank } = await tx.execute<{ new_bonus: number }>(sql`select (components->>'newBonus')::int as new_bonus from public.listing_rankings where listing_id = ${inReview}`);
+      return { result, before: f[0]!, status: await status(inReview, tx), audit: audit[0], notes: notes.map((n) => n.kind).sort(), listing: listing[0], rank: rank[0] };
     });
     expect(out.status).toBe('published');
     expect(out.listing?.published).toBe(true);
+    expect(out.rank).toEqual({ new_bonus: 10 }); // ranked on approval, with the new-listing bonus
     expect(out.audit).toEqual({ action: 'listing.approve', actor_role: 'soporte' });
     if (out.before.n < 100) {
       expect(out.result).toEqual({ ok: true, founderNumber: (out.before.highest ?? 0) + 1 });
