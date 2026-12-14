@@ -16,6 +16,7 @@
     "db:new": "supabase migration new",
     "db:reset:dev": "supabase db reset --remote --project-ref aeypdriubewywzngjzgf",
     "seed": "npx tsx scripts/seed.ts",
+    "seed:demo": "npx tsx scripts/seed-demo.ts",
     "stripe:listen": "stripe listen --all-snapshot --forward-to localhost:3000/api/webhooks/stripe --forward-connect-to localhost:3000/api/webhooks/stripe-connect",
     "stripe:listen:v2": "stripe listen --events \"v2.core.account[requirements].updated,v2.core.account[configuration.recipient].capability_status_updated\" --forward-to localhost:3000/api/webhooks/stripe-v2",
     "sweep": "node scripts/sweep.mjs",

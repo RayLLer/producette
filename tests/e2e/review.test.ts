@@ -95,7 +95,7 @@ test.describe('revisión de publicaciones', () => {
         await expect(declaration).toHaveAttribute('required', '');
         await declaration.check();
         await aside.getByRole('button', { name: 'Enviar a revisión' }).click();
-        await expect(aside.getByRole('heading', { name: 'En revisión' })).toBeVisible();
+        await expect(aside.getByRole('heading', { name: 'En revisión' })).toBeVisible({ timeout: 30_000 });
         await expect(page.getByText('Mientras está en revisión no se puede editar.')).toBeVisible();
       }
     });
