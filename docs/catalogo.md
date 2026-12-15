@@ -1,12 +1,12 @@
 # Catálogo de publicaciones
 
-Decisiones del 1 de diciembre de 2026 (alcance, sección 5): los tipos de locación y de servicio, los servicios incluidos, el equipo incluido y las zonas de Miami son listas que gestiona el rol admin desde el panel.
+Decisiones del 1 de diciembre de 2026 (alcance, sección 5): los tipos de locación y de servicio, los servicios incluidos, el equipo incluido y las zonas de Miami son listas que gestiona el rol admin desde el panel. Desde el 15 de diciembre (N6) también los tipos de producción de una solicitud.
 
 | Pieza | Dónde |
 | --- | --- |
 | Reglas: clave a partir del nombre, validación de nombres, orden y motivo | `lib/domain/catalog.ts` |
 | Lectura y escritura (con bitácora) | `lib/server/catalog.ts` |
-| Tablas | `listing_types` (tipos), `listing_features` (servicios incluidos `amenity` y equipo `equipment`) y `listing_zones` (zonas) |
+| Tablas | `listing_types` (tipos), `listing_features` (servicios incluidos `amenity` y equipo `equipment`) `listing_zones` (zonas) y `production_types` (tipos de producción, N6) |
 | Pantalla | `/admin/catalog` |
 
 ## Reglas
@@ -27,6 +27,10 @@ Decisiones del 1 de diciembre de 2026 (alcance, sección 5): los tipos de locaci
 | finanzas | Sí | No |
 
 Desde el navegador, cualquiera puede **leer** el catálogo (RLS con lectura pública), pero nadie puede escribirlo: las escrituras van por la acción del servidor, que exige `requireRole(['admin'])` y escribe la bitácora en la misma transacción.
+
+## Tipos de producción
+
+Los elige el Cliente al enviar una solicitud (`docs/solicitudes.md`). La migración `20261215133734_booking_requests.sql` carga los 9 aprobados: fotografía, comercial o publicidad, cine o cortometraje, videoclip, contenido para redes, televisión o serie, evento o activación de marca, entrevista o podcast y otro.
 
 ## Zonas
 

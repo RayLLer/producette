@@ -1,9 +1,11 @@
 import 'server-only';
 import { and, asc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { db, type Tx } from '@/lib/server/db';
-import { listingFeatureLinks, listingPhotos, listingRankings, listings } from '@/lib/server/db/generated/schema';
+import { bookingRequests, listingFeatureLinks, listingPhotos, listingRankings, listings } from '@/lib/server/db/generated/schema';
 import {
   DEFAULT_PLATFORM_MEAN,
+  DEFAULT_PLATFORM_RESPONSE_RATE,
+  REQUESTS_WINDOW_MONTHS,
   hasBothLanguages,
   rankingScore,
   type HostRankingInput,
@@ -18,19 +20,60 @@ import type { Job } from '@/lib/server/jobs/types';
 export const RANKING_BATCH_SIZE = 500;
 export const RANKING_MAX_BATCHES = 20;
 
+type Conn = Tx | typeof db;
+
 /**
- * The Host components. Reviews (N11), requests answered within 24 h (N6), completed bookings
- * (N10), Host cancellations (N9) and no-shows (N10) do not exist yet: every Host starts with no
- * history. Each stage fills its component here (reading through the caller's connection), over
- * the windows in lib/domain/ranking.ts.
+ * Requests whose response window is over, in the last 12 months: answered (by a message, a quote
+ * or declining), or expired without an answer. Open unanswered ones and those the Client withdrew
+ * before an answer don't count yet. Answered on time = before the stored deadline.
  */
-async function hostInputs(hostIds: readonly string[]): Promise<Map<string, HostRankingInput>> {
+function requestCounts(now: Date) {
+  const since = sql`${now.toISOString()}::timestamptz - make_interval(months => ${REQUESTS_WINDOW_MONTHS})`;
+  return {
+    where: and(
+      sql`${bookingRequests.createdAt} >= ${since}`,
+      or(sql`${bookingRequests.respondedAt} is not null`, and(eq(bookingRequests.status, 'expired'), eq(bookingRequests.expiredReason, 'no_response'))),
+    ),
+    received: sql<number>`count(*)::int`,
+    answeredOnTime: sql<number>`(count(*) filter (where ${bookingRequests.respondedAt} <= ${bookingRequests.responseDueAt}))::int`,
+  };
+}
+
+/**
+ * The Host components. Requests answered within 24 h come from N6; reviews (N11), completed
+ * bookings (N10), Host cancellations (N9) and no-shows (N10) do not exist yet: every Host starts
+ * with no history there. Each stage fills its component here, over the windows in
+ * lib/domain/ranking.ts.
+ */
+async function hostInputs(hostIds: readonly string[], conn: Conn, now: Date): Promise<Map<string, HostRankingInput>> {
+  const counts = requestCounts(now);
+  const rows = await conn
+    .select({ hostUserId: bookingRequests.hostUserId, received: counts.received, answeredOnTime: counts.answeredOnTime })
+    .from(bookingRequests)
+    .where(and(inArray(bookingRequests.hostUserId, [...hostIds]), counts.where))
+    .groupBy(bookingRequests.hostUserId);
+  const byHost = new Map(rows.map((r) => [r.hostUserId, r]));
   return new Map(
     hostIds.map((id) => [
       id,
-      { starsSum: 0, reviewCount: 0, responseRate: null, completedBookings12m: 0, hostCancellations6m: 0, noShows6m: 0 },
+      {
+        starsSum: 0,
+        reviewCount: 0,
+        requestsReceived: byHost.get(id)?.received ?? 0,
+        requestsAnsweredOnTime: byHost.get(id)?.answeredOnTime ?? 0,
+        completedBookings12m: 0,
+        hostCancellations6m: 0,
+        noShows6m: 0,
+      },
     ]),
   );
+}
+
+/** Share of requests answered within 24 h on the whole platform; the default while it has none. */
+async function platformResponseRate(conn: Conn, now: Date): Promise<number> {
+  const counts = requestCounts(now);
+  const [row] = await conn.select({ received: counts.received, answeredOnTime: counts.answeredOnTime }).from(bookingRequests).where(counts.where);
+  return row && row.received > 0 ? row.answeredOnTime / row.received : DEFAULT_PLATFORM_RESPONSE_RATE;
 }
 
 /** Mean of every review on the platform; the default until reviews exist (N11). */
@@ -64,7 +107,10 @@ export async function rankListings(ids: readonly string[], conn: Tx | typeof db 
     .where(inArray(listings.id, [...ids]));
   if (rows.length === 0) return 0;
 
-  const [hosts, mean] = await Promise.all([hostInputs([...new Set(rows.map((r) => r.hostUserId))]), platformMean()]);
+  // One after the other: a transaction is one connection (no parallel queries on it).
+  const hosts = await hostInputs([...new Set(rows.map((r) => r.hostUserId))], conn, now);
+  const responseRate = await platformResponseRate(conn, now);
+  const mean = await platformMean();
   const values = rows.map((r) => {
     const breakdown = rankingScore({
       host: hosts.get(r.hostUserId)!,
@@ -79,6 +125,7 @@ export async function rankListings(ids: readonly string[], conn: Tx | typeof db 
         },
       },
       platformMean: mean,
+      platformResponseRate: responseRate,
       now,
     });
     return { listingId: r.id, score: breakdown.total.toFixed(2), components: breakdown, computedAt: now.toISOString() };

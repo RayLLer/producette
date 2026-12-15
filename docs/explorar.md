@@ -32,7 +32,7 @@ Puntaje de negativo a 100 por publicación (alcance 79–88). Lo recalcula cada 
 | Componente | Puntos | De quién |
 | --- | --- | --- |
 | Calificación: 40 × (promedio ajustado / 5) | 0 a 40 | Host |
-| Respuesta en 24 h: 20 × tasa | 0 a 20 | Host |
+| Respuesta en 24 h: 20 × tasa ajustada | 0 a 20 | Host |
 | Reservas completadas en 12 meses: 20 × (reservas / 10, máximo 1) | 0 a 20 | Host |
 | Listing completo: 2 por cada extra | 0 a 10 | Publicación |
 | Bono de los primeros 30 días desde la primera aprobación | 10 | Publicación |
@@ -43,18 +43,18 @@ Decisiones del 14 de diciembre (alcance, sección 5):
 
 - **Por publicación**: lo del Host lo comparten todas sus publicaciones; "completo" y el bono son de cada una.
 - **Promedio ajustado bayesiano**, con m = 5: (suma de estrellas + 5 × promedio de la plataforma) / (número de reviews + 5). Así una sola review de 5 estrellas no le gana a veinte de 4.8. Mientras la plataforma no tenga reviews, el promedio base es 4.5: todo Host sin reviews suma 36.
+- **Respuesta en 24 h** (15 de diciembre): tasa ajustada con el mismo bayesiano, m = 5: (respondidas en 24 h + 5 × tasa de la plataforma) / (recibidas + 5), sobre las solicitudes de 12 meses. Sin solicitudes en la plataforma, la tasa base es 1. Detalle en `docs/solicitudes.md`.
 - **Listing completo**, 2 puntos por cada extra más allá del mínimo para publicar: 8 fotos aprobadas o más, título y descripción en los dos idiomas, reglas, al menos 3 incluidos o equipo del catálogo y precio por día.
 - El puntaje se redondea a la centésima. Empates: la publicada más recientemente primero, luego por id.
 - Los pesos son un punto de partida: se ajustan en `RANKING_WEIGHTS`.
 
 ### Lo que todavía vale 0
 
-Las etapas que traen cada dato llenan su parte en `hostInputs` y `platformMean` (`lib/server/ranking.ts`):
+Las etapas que traen cada dato llenan su parte en `hostInputs` y `platformMean` (`lib/server/ranking.ts`). La respuesta en 24 h ya la llena la N6:
 
 | Dato | Etapa |
 | --- | --- |
 | Reviews y promedio de la plataforma | N11 |
-| Tasa de respuesta en 24 h (sin solicitudes cuenta 0; pregunta abierta de la N6) | N6 |
 | Reservas completadas, No se presentó | N10 |
 | Cancelaciones del Host | N9 |
 

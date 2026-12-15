@@ -129,6 +129,137 @@ export type Database = {
           },
         ]
       }
+      booking_requests: {
+        Row: {
+          client_user_id: string
+          closed_at: string | null
+          conversation_id: string
+          created_at: string
+          ends_at: string
+          expired_reason: string | null
+          host_user_id: string
+          id: string
+          listing_id: string
+          people: number
+          production_type_key: string
+          responded_at: string | null
+          response_due_at: string
+          starts_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_user_id: string
+          closed_at?: string | null
+          conversation_id: string
+          created_at?: string
+          ends_at: string
+          expired_reason?: string | null
+          host_user_id: string
+          id?: string
+          listing_id: string
+          people: number
+          production_type_key: string
+          responded_at?: string | null
+          response_due_at: string
+          starts_at: string
+          status?: string
+        }
+        Update: {
+          client_user_id?: string
+          closed_at?: string | null
+          conversation_id?: string
+          created_at?: string
+          ends_at?: string
+          expired_reason?: string | null
+          host_user_id?: string
+          id?: string
+          listing_id?: string
+          people?: number
+          production_type_key?: string
+          responded_at?: string | null
+          response_due_at?: string
+          starts_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_requests_client_user_id_fkey"
+            columns: ["client_user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_requests_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_requests_host_user_id_fkey"
+            columns: ["host_user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_requests_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_requests_production_type_key_fkey"
+            columns: ["production_type_key"]
+            isOneToOne: false
+            referencedRelation: "production_types"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
+      conversations: {
+        Row: {
+          client_user_id: string
+          created_at: string
+          host_user_id: string
+          id: string
+          last_activity_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_user_id: string
+          created_at?: string
+          host_user_id: string
+          id?: string
+          last_activity_at?: string
+        }
+        Update: {
+          client_user_id?: string
+          created_at?: string
+          host_user_id?: string
+          id?: string
+          last_activity_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_client_user_id_fkey"
+            columns: ["client_user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_host_user_id_fkey"
+            columns: ["host_user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_outbox: {
         Row: {
           attempts: number
@@ -1117,6 +1248,37 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      production_types: {
+        Row: {
+          active: boolean
+          created_at: string
+          key: string
+          name_en: string
+          name_es: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          key: string
+          name_en: string
+          name_es: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          key?: string
+          name_en?: string
+          name_es?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {

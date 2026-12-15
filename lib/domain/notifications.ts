@@ -31,6 +31,16 @@ export const NOTIFICATION_KINDS = [
   'listing-reinstated',
   /** N5 3c: the panel handled a report (web only; never says whether it paused or dismissed). */
   'listing-report-reviewed',
+  /** N6: a Client sent a request to the Host (web + email: 24 h to respond). */
+  'booking-request-received',
+  /** N6: the Host declined the Client's request (web + email). */
+  'booking-request-declined',
+  /** N6: the Client withdrew a request (web only, to the Host). */
+  'booking-request-withdrawn',
+  /** N6: the Host didn't respond in 24 h; the request expired (web + email, to the Client). */
+  'booking-request-expired',
+  /** N6: the same expiry, told to the Host (web only: it lowers their response rate). */
+  'booking-request-missed',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

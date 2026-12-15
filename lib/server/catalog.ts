@@ -1,7 +1,7 @@
 import 'server-only';
 import { asc, eq } from 'drizzle-orm';
 import { db, type Tx } from '@/lib/server/db';
-import { listingFeatures, listingTypes, listingZones } from '@/lib/server/db/generated/schema';
+import { listingFeatures, listingTypes, listingZones, productionTypes } from '@/lib/server/db/generated/schema';
 import { logAudit, type PanelViewer } from '@/lib/server/auth';
 import {
   catalogKey,
@@ -47,9 +47,17 @@ export interface CatalogFeature {
   active: boolean;
 }
 
+/** Production types of a request (N6) have the same shape as zones. */
+export type CatalogProductionType = CatalogZone;
+
 /** Whole catalog, active and inactive, in display order (panel and listing pages). */
-export async function listCatalog(): Promise<{ types: CatalogType[]; features: CatalogFeature[]; zones: CatalogZone[] }> {
-  const [types, features, zones] = await Promise.all([
+export async function listCatalog(): Promise<{
+  types: CatalogType[];
+  features: CatalogFeature[];
+  zones: CatalogZone[];
+  productionTypes: CatalogProductionType[];
+}> {
+  const [types, features, zones, production] = await Promise.all([
     db
       .select({
         key: listingTypes.key,
@@ -89,21 +97,38 @@ export async function listCatalog(): Promise<{ types: CatalogType[]; features: C
       })
       .from(listingZones)
       .orderBy(asc(listingZones.sortOrder), asc(listingZones.nameEs)),
+    db
+      .select({
+        key: productionTypes.key,
+        nameEs: productionTypes.nameEs,
+        nameEn: productionTypes.nameEn,
+        sortOrder: productionTypes.sortOrder,
+        active: productionTypes.active,
+      })
+      .from(productionTypes)
+      .orderBy(asc(productionTypes.sortOrder), asc(productionTypes.nameEs)),
   ]);
   return {
     types: types as CatalogType[],
     features: features as CatalogFeature[],
     zones,
+    productionTypes: production,
   };
 }
 
 export type CatalogTarget =
   | { table: 'type'; kind: ListingKind }
   | { table: 'feature'; group: FeatureGroup; appliesTo: FeatureAppliesTo }
-  | { table: 'zone' };
+  | { table: 'zone' }
+  | { table: 'production' };
 
 export type CatalogTable = CatalogTarget['table'];
-const ENTITY: Record<CatalogTable, string> = { type: 'listing_type', feature: 'listing_feature', zone: 'listing_zone' };
+const ENTITY: Record<CatalogTable, string> = {
+  type: 'listing_type',
+  feature: 'listing_feature',
+  zone: 'listing_zone',
+  production: 'production_type',
+};
 
 export type CatalogWriteError = 'keyInvalid' | 'keyTaken' | 'slugTaken' | 'notFound';
 
@@ -141,7 +166,9 @@ export async function createCatalogItem(
               .values({ ...values, featureGroup: target.group, appliesTo: target.appliesTo })
               .onConflictDoNothing()
               .returning({ key: listingFeatures.key })
-          : await tx.insert(listingZones).values(values).onConflictDoNothing().returning({ key: listingZones.key });
+          : target.table === 'zone'
+            ? await tx.insert(listingZones).values(values).onConflictDoNothing().returning({ key: listingZones.key })
+            : await tx.insert(productionTypes).values(values).onConflictDoNothing().returning({ key: productionTypes.key });
     if (inserted.length === 0) {
       // A type has three unique columns: tell the admin whether the name or a URL is the problem.
       if (target.table === 'type') {
@@ -204,7 +231,7 @@ export async function updateCatalogItem(
     }
 
     const changes = base;
-    const t = table === 'feature' ? listingFeatures : listingZones;
+    const t = table === 'feature' ? listingFeatures : table === 'zone' ? listingZones : productionTypes;
     const [before] = await tx.select(pick(t)).from(t).where(eq(t.key, key)).for('update');
     if (!before) return { ok: false as const, error: 'notFound' as const };
 
@@ -221,6 +248,6 @@ export async function updateCatalogItem(
   });
 }
 
-function pick(t: typeof listingTypes | typeof listingFeatures | typeof listingZones) {
+function pick(t: typeof listingTypes | typeof listingFeatures | typeof listingZones | typeof productionTypes) {
   return { nameEs: t.nameEs, nameEn: t.nameEn, sortOrder: t.sortOrder, active: t.active };
 }

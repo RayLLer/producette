@@ -26,7 +26,7 @@ Consecuencia práctica: si cambia un plazo o el calendario de feriados, el cambi
 | Ventana de reviews | 7 días | Sí |
 | Decisión de una disputa | 5 días hábiles (sección 3) | No |
 
-Tampoco se escalan las reglas que dependen de la fecha del evento: la tabla de cancelaciones y la antelación de 10 días a 3 meses de la Reserva Inmediata.
+Tampoco se escalan las reglas que dependen de la fecha del evento: la tabla de cancelaciones, la antelación de 10 días a 3 meses de la Reserva Inmediata y la de 48 h a 3 meses de una solicitud (`docs/solicitudes.md`).
 
 ### `DEADLINE_SCALE`
 
@@ -116,6 +116,8 @@ Cada proceso es un `Job` (`lib/server/jobs/types.ts`) registrado en `SWEEP_JOBS`
 4. Lo que no entra en el lote queda para el minuto siguiente.
 
 El primer proceso, `close-abandoned-job-runs`, cierra las ejecuciones que quedaron "en curso" más de 15 minutos. `tests/rls/jobs.rls.test.ts` demuestra contra dev que dos ejecuciones simultáneas no procesan la misma fila.
+
+`expire-booking-requests` (N6) vence las solicitudes abiertas sin respuesta a su `response_due_at` y las abiertas cuya fecha ya llegó (`docs/solicitudes.md`).
 
 ### Registro: `job_runs`
 

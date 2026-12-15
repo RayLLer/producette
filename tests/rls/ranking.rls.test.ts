@@ -53,6 +53,15 @@ async function ranking(id: string) {
   return rows[0] ?? null;
 }
 
+/**
+ * The score without the 24 h response component (N6): with no requests of their own, a Host gets
+ * the platform rate, which depends on the requests that exist in dev. Checked on its own below.
+ */
+async function scoreWithoutResponse(id: string): Promise<string | undefined> {
+  const r = await ranking(id);
+  return r ? (Number(r.score) - r.components.response!).toFixed(2) : undefined;
+}
+
 beforeAll(async () => {
   ({ userId: hostId } = await signedIn('host1'));
   owner = new Client({ connectionString: process.env.DATABASE_URL });
@@ -84,14 +93,17 @@ describe('cálculo', () => {
     const id = await listing({ status: 'published', publishedDaysAgo: 1, complete: true });
     expect(await rankListings([id])).toBe(1);
     const r = await ranking(id);
-    expect(r?.score).toBe('56.00');
-    expect(r?.components).toMatchObject({ rating: 36, completeness: 10, newBonus: 10, response: 0, bookings: 0 });
+    expect(await scoreWithoutResponse(id)).toBe('56.00');
+    expect(r?.components).toMatchObject({ rating: 36, completeness: 10, newBonus: 10, bookings: 0 });
+    // No requests of their own: 20 × the platform rate (1 while dev has none).
+    expect(r?.components.response).toBeGreaterThanOrEqual(0);
+    expect(r?.components.response).toBeLessThanOrEqual(20);
   });
 
   it('solo lo mínimo y con más de 30 días: solo la calificación base', async () => {
     const id = await listing({ status: 'published', publishedDaysAgo: 45, complete: false });
     await rankListings([id]);
-    expect((await ranking(id))?.score).toBe('36.00');
+    expect(await scoreWithoutResponse(id)).toBe('36.00');
   });
 
   it('las fotos sin aprobar no cuentan para "completa"', async () => {
@@ -108,7 +120,7 @@ describe('cálculo', () => {
     await rankListings([id]);
     const { rows } = await owner.query('select count(*)::int as n from public.listing_rankings where listing_id = $1', [id]);
     expect(rows[0].n).toBe(1);
-    expect((await ranking(id))?.score).toBe('38.00');
+    expect(await scoreWithoutResponse(id)).toBe('38.00');
   });
 });
 
@@ -124,8 +136,8 @@ describe('proceso nocturno', () => {
 
     const now = new Date();
     expect(await rankPublishedListings(now)).toBeGreaterThanOrEqual(2);
-    expect((await ranking(fresh))?.score).toBe('46.00');
-    expect((await ranking(stale))?.score).toBe('36.00');
+    expect(await scoreWithoutResponse(fresh)).toBe('46.00');
+    expect(await scoreWithoutResponse(stale)).toBe('36.00');
     expect((await ranking(stale))?.computed_at.getTime()).toBe(now.getTime());
     expect(await ranking(draft)).toBeNull();
 

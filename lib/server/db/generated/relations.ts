@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { usersInAuth, accounts, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, identityVerifications, notifications, listings, listingTypes, listingZones, listingRevisions, listingPhotos, listingLocations, listingWeeklyHours, listingReports, listingCalendarBlocks, listingRankings, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
+import { usersInAuth, accounts, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, identityVerifications, notifications, listings, listingTypes, listingZones, listingRevisions, listingPhotos, listingLocations, listingWeeklyHours, listingReports, listingCalendarBlocks, listingRankings, conversations, bookingRequests, productionTypes, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
 
 export const accountsRelations = relations(accounts, ({one, many}) => ({
 	usersInAuth: one(usersInAuth, {
@@ -29,6 +29,18 @@ export const accountsRelations = relations(accounts, ({one, many}) => ({
 	}),
 	listingReports_resolvedBy: many(listingReports, {
 		relationName: "listingReports_resolvedBy_accounts_id"
+	}),
+	conversations_clientUserId: many(conversations, {
+		relationName: "conversations_clientUserId_accounts_id"
+	}),
+	conversations_hostUserId: many(conversations, {
+		relationName: "conversations_hostUserId_accounts_id"
+	}),
+	bookingRequests_clientUserId: many(bookingRequests, {
+		relationName: "bookingRequests_clientUserId_accounts_id"
+	}),
+	bookingRequests_hostUserId: many(bookingRequests, {
+		relationName: "bookingRequests_hostUserId_accounts_id"
 	}),
 }));
 
@@ -119,6 +131,7 @@ export const listingsRelations = relations(listings, ({one, many}) => ({
 	listingReports: many(listingReports),
 	listingCalendarBlocks: many(listingCalendarBlocks),
 	listingRankings: many(listingRankings),
+	bookingRequests: many(bookingRequests),
 	listingServiceZones: many(listingServiceZones),
 	listingFeatureLinks: many(listingFeatureLinks),
 }));
@@ -194,6 +207,49 @@ export const listingRankingsRelations = relations(listingRankings, ({one}) => ({
 		fields: [listingRankings.listingId],
 		references: [listings.id]
 	}),
+}));
+
+export const conversationsRelations = relations(conversations, ({one, many}) => ({
+	account_clientUserId: one(accounts, {
+		fields: [conversations.clientUserId],
+		references: [accounts.id],
+		relationName: "conversations_clientUserId_accounts_id"
+	}),
+	account_hostUserId: one(accounts, {
+		fields: [conversations.hostUserId],
+		references: [accounts.id],
+		relationName: "conversations_hostUserId_accounts_id"
+	}),
+	bookingRequests: many(bookingRequests),
+}));
+
+export const bookingRequestsRelations = relations(bookingRequests, ({one}) => ({
+	account_clientUserId: one(accounts, {
+		fields: [bookingRequests.clientUserId],
+		references: [accounts.id],
+		relationName: "bookingRequests_clientUserId_accounts_id"
+	}),
+	conversation: one(conversations, {
+		fields: [bookingRequests.conversationId],
+		references: [conversations.id]
+	}),
+	account_hostUserId: one(accounts, {
+		fields: [bookingRequests.hostUserId],
+		references: [accounts.id],
+		relationName: "bookingRequests_hostUserId_accounts_id"
+	}),
+	listing: one(listings, {
+		fields: [bookingRequests.listingId],
+		references: [listings.id]
+	}),
+	productionType: one(productionTypes, {
+		fields: [bookingRequests.productionTypeKey],
+		references: [productionTypes.key]
+	}),
+}));
+
+export const productionTypesRelations = relations(productionTypes, ({many}) => ({
+	bookingRequests: many(bookingRequests),
 }));
 
 export const listingServiceZonesRelations = relations(listingServiceZones, ({one}) => ({

@@ -9,18 +9,22 @@ import { alternatesForPaths } from '@/lib/seo';
 import { formatUsd } from '@/lib/format';
 import { getCurrentFeeSettings } from '@/lib/server/site';
 import { getPublicListing, getPublicMonth, type PublicListing } from '@/lib/server/public-listings';
+import { listProductionTypes } from '@/lib/server/booking-requests';
+import { earliestRequestStart, latestRequestDate } from '@/lib/domain/booking-requests';
 import { feePercents } from '@/lib/domain/account-display';
 import { listingIdFrom, publicDateWindow, PUBLIC_CALENDAR_DAYS, type Locale } from '@/lib/domain/public-listing';
 import { addDays, calendarDateIn } from '@/lib/domain/time-zone';
 import { IdentityBadge } from '@/components/site/identity-badge';
 import { AreaMap } from './area-map';
+import { RequestForm } from './request-form';
 
 // Public listing page (N5; prototype "Ficha del espacio"; docs/explorar.md → Ficha). No session:
 // everything comes from lib/server/public-listings.ts, which only returns public data.
 
 type Props = {
   params: Promise<{ locale: string; listing: string }>;
-  searchParams: Promise<{ date?: string | string[] }>;
+  // date: the day shown; start, hours, people and type: the request form after logging in.
+  searchParams: Promise<Record<'date' | 'start' | 'hours' | 'people' | 'type', string | string[] | undefined>>;
 };
 
 // The segment is '<slug>-<id>' (readable URL); only the id finds the listing.
@@ -55,7 +59,9 @@ export default async function PublicListingPage({ params, searchParams }: Props)
   const listing = await listingFor(segment, locale as Locale);
   if (!listing) notFound();
 
-  const raw = (await searchParams).date;
+  const query = await searchParams;
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const raw = query.date;
   // Old links (only the id, or the slug of a previous title) move for good to the current URL.
   const current = listing.segments[locale as Locale];
   if (segment !== current) {
@@ -64,11 +70,19 @@ export default async function PublicListingPage({ params, searchParams }: Props)
   }
   const today = calendarDateIn(new Date());
   const date = publicDateWindow(Array.isArray(raw) ? raw[0] : raw, today);
-  const [t, rates, month] = await Promise.all([
+  const now = new Date();
+  const [t, rates, month, productionTypes, format] = await Promise.all([
     getTranslations('PublicListing'),
     getCurrentFeeSettings().then(feePercents),
-    listing.hasWeeklyHours ? getPublicMonth(listing, date) : Promise.resolve(null),
+    listing.hasWeeklyHours ? getPublicMonth(listing, date, now) : Promise.resolve(null),
+    listProductionTypes(locale as Locale),
+    getFormatter(),
   ]);
+  // Requests (N6): from 48 h ahead to the day 3 months ahead.
+  const firstRequestDay = calendarDateIn(earliestRequestStart(now));
+  const lastRequestDay = latestRequestDate(today);
+  const longDate = (d: string) => format.dateTime(new Date(`${d}T17:00:00Z`), { weekday: 'long', day: 'numeric', month: 'long' });
+  const asInt = (v: string | undefined) => (v && /^\d{1,3}$/.test(v) ? Number(v) : undefined);
 
   const money = (cents: number) => formatUsd(cents, locale, { whole: cents % 100 === 0 });
   const place = listing.zoneName ?? t('allMiami');
@@ -206,7 +220,32 @@ export default async function PublicListingPage({ params, searchParams }: Props)
         <aside className="grid gap-5 rounded-lg border bg-card p-5 desktop:sticky desktop:top-4">
           <h2 className="text-lg font-semibold">{t('availability.title')}</h2>
           {month ? (
-            <MonthView segment={current} month={month} date={date} today={today} minHours={listing.minHours} />
+            <>
+              <MonthView segment={current} month={month} date={date} today={today} minHours={listing.minHours} />
+              {date < firstRequestDay ? (
+                <p role="status" className="border-t pt-4 text-sm text-muted-foreground">
+                  {t('request.tooSoon', { date: longDate(firstRequestDay) })}
+                </p>
+              ) : date > lastRequestDay ? (
+                <p role="status" className="border-t pt-4 text-sm text-muted-foreground">
+                  {t('request.tooFar', { date: longDate(lastRequestDay) })}
+                </p>
+              ) : (
+                <RequestForm
+                  key={date}
+                  listingId={listing.id}
+                  segment={current}
+                  date={date}
+                  ranges={month.ranges.map((r) => ({ start: r.start.toISOString(), end: r.end.toISOString() }))}
+                  minHours={listing.minHours}
+                  capacity={listing.capacity}
+                  productionTypes={productionTypes}
+                  hostName={hostName}
+                  now={now.toISOString()}
+                  initial={{ start: one(query.start), hours: asInt(one(query.hours)), people: asInt(one(query.people)), type: one(query.type) }}
+                />
+              )}
+            </>
           ) : (
             <p className="text-sm text-muted-foreground">{t('availability.noHours')}</p>
           )}

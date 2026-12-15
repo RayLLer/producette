@@ -7,7 +7,7 @@
  *   no-shows) are shared by all the Host's listings; completeness and the new-listing bonus are
  *   each listing's own.
  * - The weights are a starting point to tune with real data (alcance 88): change them here.
- * - Components from stages not built yet (reviews N11, requests N6, bookings N8–N10) arrive as
+ * - Components from stages not built yet (reviews N11, bookings N8–N10) arrive as
  *   zero/null and are filled in by those stages.
  */
 
@@ -27,6 +27,14 @@ export const BAYESIAN_M = 5;
 export const DEFAULT_PLATFORM_MEAN = 4.5;
 export const MAX_STARS = 5;
 
+/**
+ * Platform share of requests answered within 24 h while it has none yet. Every Host gets the same
+ * value then, so it doesn't change the order.
+ */
+export const DEFAULT_PLATFORM_RESPONSE_RATE = 1;
+/** Requests counted for the response component (by the date they were received). */
+export const REQUESTS_WINDOW_MONTHS = 12;
+
 /** Completed bookings in 12 months that give the full bookings component. */
 export const BOOKINGS_FOR_FULL_SCORE = 10;
 export const NEW_LISTING_BONUS_DAYS = 30;
@@ -43,6 +51,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function adjustedRating(input: { starsSum: number; reviewCount: number; platformMean: number }): number {
   return (input.starsSum + BAYESIAN_M * input.platformMean) / (input.reviewCount + BAYESIAN_M);
+}
+
+/**
+ * Share of requests answered within 24 h, Bayesian like the rating (decision of 2026-12-15):
+ * m virtual requests at the platform rate. A Host without requests starts at the platform rate.
+ */
+export function adjustedResponseRate(input: { answeredOnTime: number; received: number; platformRate: number }): number {
+  return (input.answeredOnTime + BAYESIAN_M * input.platformRate) / (input.received + BAYESIAN_M);
 }
 
 function filled(text: string | null | undefined): boolean {
@@ -90,8 +106,12 @@ export function isNewListing(publishedAt: Date | null, now: Date): boolean {
 export interface HostRankingInput {
   starsSum: number;
   reviewCount: number;
-  /** Share of requests answered within 24 h; null while the Host has had none (counts as 0). */
-  responseRate: number | null;
+  /**
+   * Requests received in the last 12 months whose response window is over (answered, or expired
+   * without an answer), and how many of them the Host answered within 24 h.
+   */
+  requestsReceived: number;
+  requestsAnsweredOnTime: number;
   completedBookings12m: number;
   hostCancellations6m: number;
   noShows6m: number;
@@ -101,6 +121,8 @@ export interface RankingInput {
   host: HostRankingInput;
   listing: { completeness: ListingCompleteness; publishedAt: Date | null };
   platformMean: number;
+  /** Platform share of requests answered within 24 h; DEFAULT_PLATFORM_RESPONSE_RATE if omitted. */
+  platformResponseRate?: number;
   now: Date;
 }
 
@@ -122,7 +144,15 @@ export function rankingScore(input: RankingInput): RankingBreakdown {
   const { host, listing } = input;
   const raw = {
     rating: (RANKING_WEIGHTS.rating * adjustedRating({ ...host, platformMean: input.platformMean })) / MAX_STARS,
-    response: RANKING_WEIGHTS.response * clamp01(host.responseRate ?? 0),
+    response:
+      RANKING_WEIGHTS.response *
+      clamp01(
+        adjustedResponseRate({
+          answeredOnTime: host.requestsAnsweredOnTime,
+          received: host.requestsReceived,
+          platformRate: input.platformResponseRate ?? DEFAULT_PLATFORM_RESPONSE_RATE,
+        }),
+      ),
     bookings: RANKING_WEIGHTS.bookings * Math.min(host.completedBookings12m / BOOKINGS_FOR_FULL_SCORE, 1),
     completeness: completenessPoints(listing.completeness),
     newBonus: isNewListing(listing.publishedAt, input.now) ? RANKING_WEIGHTS.newBonus : 0,
