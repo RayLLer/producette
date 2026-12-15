@@ -303,7 +303,9 @@
     "hostPanel": "Panel del Host",
     "myListings": "Mis publicaciones",
     "calendar": "Calendario",
-    "explore": "Explorar"
+    "explore": "Explorar",
+    "myRequests": "Mis solicitudes",
+    "hostRequests": "Solicitudes"
   },
   "Footer": {
     "tagline": "Todo lo que necesitas para llevar tu idea a la realidad, con personas verificadas, contrato claro y Pago Protegido. Bilingüe, hecho para Miami.",
@@ -545,7 +547,8 @@
       "label": "Secciones de tu cuenta",
       "home": "Inicio",
       "profile": "Perfil",
-      "verification": "Verificación"
+      "verification": "Verificación",
+      "requests": "Solicitudes"
     },
     "home": {
       "hello": "Hola, {name}",
@@ -665,6 +668,26 @@
       "listing-report-reviewed": {
         "title": "Revisamos tu reporte",
         "body": "Gracias por avisarnos sobre \"{title}\". El equipo de Producette ya lo revisó."
+      },
+      "booking-request-received": {
+        "title": "{client, select, none {Nueva solicitud} other {Nueva solicitud de {client}}}",
+        "body": "Para \"{title}\". Tienes 24 horas para responder."
+      },
+      "booking-request-declined": {
+        "title": "Tu solicitud fue declinada",
+        "body": "El Host declinó tu solicitud para \"{title}\". Puedes elegir otra fecha o explorar otros espacios."
+      },
+      "booking-request-withdrawn": {
+        "title": "Retiraron una solicitud",
+        "body": "El Cliente retiró su solicitud para \"{title}\"."
+      },
+      "booking-request-expired": {
+        "title": "Tu solicitud venció",
+        "body": "El Host no respondió a tiempo tu solicitud para \"{title}\". No se cobró nada y puedes enviar otra."
+      },
+      "booking-request-missed": {
+        "title": "Venció una solicitud sin respuesta",
+        "body": "No respondiste a tiempo la solicitud para \"{title}\". Responder en 24 horas mejora tu lugar en Explorar."
       }
     }
   },
@@ -792,7 +815,8 @@
         "serviceTypes": "Tipos de servicio",
         "amenities": "Servicios incluidos",
         "equipment": "Equipo incluido",
-        "zones": "Zonas"
+        "zones": "Zonas",
+        "productionTypes": "Tipos de producción"
       },
       "appliesTo": {
         "label": "Aplica a",
@@ -1366,6 +1390,36 @@
     "verified": "Identidad verificada",
     "report": {
       "link": "¿Las fotos no coinciden? Repórtalo"
+    },
+    "request": {
+      "title": "Solicitar una cotización",
+      "start": "Inicio",
+      "hours": "Horas",
+      "hoursValue": "{count, plural, one {# hora} other {# horas}}",
+      "fewerHours": "Una hora menos",
+      "moreHours": "Una hora más",
+      "noStart": "Ese día no quedan {count, plural, one {# hora seguida libre} other {# horas seguidas libres}} con 48 horas de antelación. Elige otro día o menos horas.",
+      "people": "Personas",
+      "productionType": "Tipo de producción",
+      "submit": "Solicitar cotización",
+      "sending": "Enviando…",
+      "note": "{host} tiene 24 horas para responder. Si no responde, la solicitud vence y no se cobra nada.",
+      "tooSoon": "Las solicitudes se envían con al menos 48 horas de antelación. Elige un día a partir del {date}.",
+      "tooFar": "Puedes enviar una solicitud hasta con 3 meses de antelación. Elige un día hasta el {date}.",
+      "errors": {
+        "invalid": "Revisa el horario, las personas y el tipo de producción.",
+        "generic": "No pudimos enviar la solicitud. Inténtalo de nuevo.",
+        "ownListing": "Es tu publicación: no puedes enviarle una solicitud.",
+        "notBookable": "Esta publicación no recibe solicitudes en este momento.",
+        "alreadyRequested": "Ya tienes una solicitud abierta para esta publicación. Espera la respuesta o retírala en Mis solicitudes.",
+        "productionType": "Elige un tipo de producción de la lista.",
+        "notFree": "Ese horario ya no está libre. Elige otro.",
+        "tooSoon": "Las solicitudes se envían con al menos 48 horas de antelación.",
+        "tooFar": "Puedes enviar una solicitud hasta con 3 meses de antelación.",
+        "step": "Elige un horario de la lista.",
+        "duration": "Elige de {min} a 24 horas.",
+        "people": "Elige de 1 a {max} personas."
+      }
     }
   },
   "Explore": {
@@ -1568,6 +1622,71 @@
       "ownListing": "Es tu publicación: no puedes reportarla.",
       "alreadyReported": "Ya reportaste esta publicación.",
       "generic": "No se pudo enviar. Inténtalo de nuevo."
+    }
+  },
+  "Requests": {
+    "withHost": "Con {name}",
+    "fromClient": "De {name}",
+    "unnamed": "Sin nombre",
+    "status": {
+      "waiting": "Esperando respuesta",
+      "answered": "Respondida",
+      "declined": "Declinada",
+      "withdrawn": "Retirada",
+      "quoted": "Cotizada",
+      "expired": {
+        "no_response": "Vencida sin respuesta",
+        "date_passed": "Vencida: llegó la fecha",
+        "slot_taken": "Vencida: ese horario se reservó"
+      }
+    },
+    "when": "Cuándo",
+    "details": "Detalles",
+    "hours": "{count, plural, one {# hora} other {# horas}}",
+    "people": "{count, plural, one {# persona} other {# personas}}",
+    "dueClient": "El Host tiene hasta el {date} para responder.",
+    "dueHost": "Responde antes del {date}. Si no, la solicitud vence y baja tu tasa de respuesta.",
+    "decline": {
+      "button": "Declinar",
+      "confirm": "¿Declinar esta solicitud? Le avisamos al Cliente.",
+      "yes": "Sí, declinar"
+    },
+    "withdraw": {
+      "button": "Retirar la solicitud",
+      "confirm": "¿Retirar esta solicitud? Le avisamos al Host.",
+      "yes": "Sí, retirarla"
+    },
+    "keep": "No, volver",
+    "working": "Un momento…",
+    "errors": {
+      "notFound": "No encontramos esta solicitud.",
+      "closed": "Esta solicitud ya no está abierta.",
+      "generic": "No pudimos guardar el cambio. Inténtalo de nuevo."
+    },
+    "client": {
+      "title": "Mis solicitudes",
+      "intro": "Las solicitudes de cotización que enviaste. El Host tiene 24 horas para responder; si no responde, la solicitud vence y no se cobra nada.",
+      "empty": "Todavía no enviaste solicitudes.",
+      "explore": "Explorar espacios y servicios",
+      "sent": {
+        "title": "Solicitud enviada a {host}",
+        "body": "{host} tiene 24 horas para responder. Te avisamos por email y en tus notificaciones."
+      }
+    },
+    "host": {
+      "title": "Solicitudes",
+      "intro": "Tienes 24 horas para responder cada solicitud. Si no respondes, vence y baja tu tasa de respuesta en Explorar.",
+      "empty": "Todavía no recibiste solicitudes.",
+      "open": "Ver la solicitud",
+      "detailTitle": "Solicitud",
+      "back": "Volver a Solicitudes",
+      "respondHint": "Pronto vas a poder responder con un mensaje o una cotización. Por ahora puedes declinarla.",
+      "client": {
+        "title": "Quién la envía",
+        "unnamed": "Sin nombre",
+        "since": "En Producette desde {date}",
+        "noBio": "Todavía no escribió su presentación."
+      }
     }
   }
 }

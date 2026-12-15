@@ -708,6 +708,104 @@ export const listingRankings = pgTable("listing_rankings", {
 		}).onDelete("cascade"),
 ]);
 
+export const productionTypes = pgTable("production_types", {
+	key: text().primaryKey().notNull(),
+	nameEs: text("name_es").notNull(),
+	nameEn: text("name_en").notNull(),
+	sortOrder: integer("sort_order").default(0).notNull(),
+	active: boolean().default(true).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	pgPolicy("production_types: lectura pública", { as: "permissive", for: "select", to: ["anon", "authenticated"], using: sql`true` }),
+	check("production_types_key_check", sql`(key ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text) AND (length(key) <= 40)`),
+	check("production_types_name_en_check", sql`(length(TRIM(BOTH FROM name_en)) >= 1) AND (length(TRIM(BOTH FROM name_en)) <= 60)`),
+	check("production_types_name_es_check", sql`(length(TRIM(BOTH FROM name_es)) >= 1) AND (length(TRIM(BOTH FROM name_es)) <= 60)`),
+	check("production_types_sort_order_check", sql`(sort_order >= 0) AND (sort_order <= 9999)`),
+]);
+
+export const conversations = pgTable("conversations", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	clientUserId: uuid("client_user_id").notNull(),
+	hostUserId: uuid("host_user_id").notNull(),
+	lastActivityAt: timestamp("last_activity_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("conversations_host_user_id_idx").using("btree", table.hostUserId.asc().nullsLast().op("timestamptz_ops"), table.lastActivityAt.desc().nullsFirst().op("uuid_ops")),
+	foreignKey({
+			columns: [table.clientUserId],
+			foreignColumns: [accounts.id],
+			name: "conversations_client_user_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.hostUserId],
+			foreignColumns: [accounts.id],
+			name: "conversations_host_user_id_fkey"
+		}).onDelete("restrict"),
+	unique("conversations_pair_key").on(table.clientUserId, table.hostUserId),
+	pgPolicy("conversations: las dos personas la leen", { as: "permissive", for: "select", to: ["authenticated"], using: sql`((client_user_id = ( SELECT auth.uid() AS uid)) OR (host_user_id = ( SELECT auth.uid() AS uid)))` }),
+	check("conversations_two_people_check", sql`client_user_id <> host_user_id`),
+]);
+
+export const bookingRequests = pgTable("booking_requests", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	conversationId: uuid("conversation_id").notNull(),
+	listingId: uuid("listing_id").notNull(),
+	clientUserId: uuid("client_user_id").notNull(),
+	hostUserId: uuid("host_user_id").notNull(),
+	startsAt: timestamp("starts_at", { withTimezone: true, mode: 'string' }).notNull(),
+	endsAt: timestamp("ends_at", { withTimezone: true, mode: 'string' }).notNull(),
+	people: integer().notNull(),
+	productionTypeKey: text("production_type_key").notNull(),
+	status: text().default('open').notNull(),
+	responseDueAt: timestamp("response_due_at", { withTimezone: true, mode: 'string' }).notNull(),
+	respondedAt: timestamp("responded_at", { withTimezone: true, mode: 'string' }),
+	expiredReason: text("expired_reason"),
+	closedAt: timestamp("closed_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("booking_requests_client_user_id_idx").using("btree", table.clientUserId.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsFirst().op("uuid_ops")),
+	index("booking_requests_conversation_id_idx").using("btree", table.conversationId.asc().nullsLast().op("uuid_ops")),
+	index("booking_requests_due_idx").using("btree", table.responseDueAt.asc().nullsLast().op("timestamptz_ops")).where(sql`((status = 'open'::text) AND (responded_at IS NULL))`),
+	index("booking_requests_host_user_id_idx").using("btree", table.hostUserId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
+	uniqueIndex("booking_requests_open_idx").using("btree", table.listingId.asc().nullsLast().op("uuid_ops"), table.clientUserId.asc().nullsLast().op("uuid_ops")).where(sql`(status = 'open'::text)`),
+	index("booking_requests_open_starts_idx").using("btree", table.startsAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = 'open'::text)`),
+	index("booking_requests_production_type_key_idx").using("btree", table.productionTypeKey.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.clientUserId],
+			foreignColumns: [accounts.id],
+			name: "booking_requests_client_user_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.conversationId],
+			foreignColumns: [conversations.id],
+			name: "booking_requests_conversation_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.hostUserId],
+			foreignColumns: [accounts.id],
+			name: "booking_requests_host_user_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.listingId],
+			foreignColumns: [listings.id],
+			name: "booking_requests_listing_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.productionTypeKey],
+			foreignColumns: [productionTypes.key],
+			name: "booking_requests_production_type_key_fkey"
+		}).onDelete("restrict"),
+	pgPolicy("booking_requests: Cliente y Host la leen", { as: "permissive", for: "select", to: ["authenticated"], using: sql`((client_user_id = ( SELECT auth.uid() AS uid)) OR (host_user_id = ( SELECT auth.uid() AS uid)))` }),
+	check("booking_requests_closed_check", sql`(status = 'open'::text) = (closed_at IS NULL)`),
+	check("booking_requests_expired_check", sql`(status = 'expired'::text) = (expired_reason IS NOT NULL)`),
+	check("booking_requests_expired_reason_check", sql`expired_reason = ANY (ARRAY['no_response'::text, 'date_passed'::text, 'slot_taken'::text])`),
+	check("booking_requests_people_check", sql`(people >= 1) AND (people <= 999)`),
+	check("booking_requests_range_check", sql`(ends_at > starts_at) AND ((ends_at - starts_at) <= '24:00:00'::interval)`),
+	check("booking_requests_status_check", sql`status = ANY (ARRAY['open'::text, 'declined'::text, 'withdrawn'::text, 'expired'::text, 'quoted'::text])`),
+	check("booking_requests_two_people_check", sql`client_user_id <> host_user_id`),
+]);
+
 export const listingServiceZones = pgTable("listing_service_zones", {
 	listingId: uuid("listing_id").notNull(),
 	zoneKey: text("zone_key").notNull(),

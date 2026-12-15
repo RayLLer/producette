@@ -303,7 +303,9 @@
     "hostPanel": "Host dashboard",
     "myListings": "My listings",
     "calendar": "Calendar",
-    "explore": "Explore"
+    "explore": "Explore",
+    "myRequests": "My requests",
+    "hostRequests": "Requests"
   },
   "Footer": {
     "tagline": "Everything you need to turn your idea into reality, with verified people, a clear contract and Protected Payment. Bilingual, made for Miami.",
@@ -545,7 +547,8 @@
       "label": "Account sections",
       "home": "Home",
       "profile": "Profile",
-      "verification": "Verification"
+      "verification": "Verification",
+      "requests": "Requests"
     },
     "home": {
       "hello": "Hi, {name}",
@@ -665,6 +668,26 @@
       "listing-report-reviewed": {
         "title": "We reviewed your report",
         "body": "Thanks for letting us know about \"{title}\". The Producette team has reviewed it."
+      },
+      "booking-request-received": {
+        "title": "{client, select, none {New request} other {New request from {client}}}",
+        "body": "For \"{title}\". You have 24 hours to respond."
+      },
+      "booking-request-declined": {
+        "title": "Your request was declined",
+        "body": "The Host declined your request for \"{title}\". You can choose another date or explore other spaces."
+      },
+      "booking-request-withdrawn": {
+        "title": "A request was withdrawn",
+        "body": "The Client withdrew their request for \"{title}\"."
+      },
+      "booking-request-expired": {
+        "title": "Your request expired",
+        "body": "The Host didn't respond in time to your request for \"{title}\". Nothing was charged and you can send another one."
+      },
+      "booking-request-missed": {
+        "title": "A request expired without an answer",
+        "body": "You didn't respond in time to the request for \"{title}\". Responding within 24 hours improves your place in Explore."
       }
     }
   },
@@ -792,7 +815,8 @@
         "serviceTypes": "Service types",
         "amenities": "Included services",
         "equipment": "Included equipment",
-        "zones": "Areas"
+        "zones": "Areas",
+        "productionTypes": "Production types"
       },
       "appliesTo": {
         "label": "Applies to",
@@ -1366,6 +1390,36 @@
     "verified": "Verified identity",
     "report": {
       "link": "Photos don't match? Report it"
+    },
+    "request": {
+      "title": "Request a quote",
+      "start": "Start",
+      "hours": "Hours",
+      "hoursValue": "{count, plural, one {# hour} other {# hours}}",
+      "fewerHours": "One hour less",
+      "moreHours": "One hour more",
+      "noStart": "That day there aren't {count, plural, one {# free hour} other {# free hours in a row}} with 48 hours' notice. Choose another day or fewer hours.",
+      "people": "People",
+      "productionType": "Production type",
+      "submit": "Request a quote",
+      "sending": "Sending…",
+      "note": "{host} has 24 hours to respond. If they don't, the request expires and nothing is charged.",
+      "tooSoon": "Requests need at least 48 hours' notice. Choose a day from {date}.",
+      "tooFar": "You can send a request up to 3 months ahead. Choose a day up to {date}.",
+      "errors": {
+        "invalid": "Check the time, the number of people and the production type.",
+        "generic": "We couldn't send the request. Please try again.",
+        "ownListing": "It's your listing: you can't send it a request.",
+        "notBookable": "This listing isn't taking requests right now.",
+        "alreadyRequested": "You already have an open request for this listing. Wait for the answer or withdraw it in My requests.",
+        "productionType": "Choose a production type from the list.",
+        "notFree": "That time isn't free anymore. Choose another one.",
+        "tooSoon": "Requests need at least 48 hours' notice.",
+        "tooFar": "You can send a request up to 3 months ahead.",
+        "step": "Choose a time from the list.",
+        "duration": "Choose from {min} to 24 hours.",
+        "people": "Choose from 1 to {max} people."
+      }
     }
   },
   "Explore": {
@@ -1568,6 +1622,71 @@
       "ownListing": "This is your listing: you can't report it.",
       "alreadyReported": "You already reported this listing.",
       "generic": "It couldn't be sent. Try again."
+    }
+  },
+  "Requests": {
+    "withHost": "With {name}",
+    "fromClient": "From {name}",
+    "unnamed": "No name",
+    "status": {
+      "waiting": "Waiting for an answer",
+      "answered": "Answered",
+      "declined": "Declined",
+      "withdrawn": "Withdrawn",
+      "quoted": "Quoted",
+      "expired": {
+        "no_response": "Expired without an answer",
+        "date_passed": "Expired: the date arrived",
+        "slot_taken": "Expired: that time was booked"
+      }
+    },
+    "when": "When",
+    "details": "Details",
+    "hours": "{count, plural, one {# hour} other {# hours}}",
+    "people": "{count, plural, one {# person} other {# people}}",
+    "dueClient": "The Host has until {date} to respond.",
+    "dueHost": "Respond before {date}. If you don't, the request expires and your response rate goes down.",
+    "decline": {
+      "button": "Decline",
+      "confirm": "Decline this request? We'll let the Client know.",
+      "yes": "Yes, decline"
+    },
+    "withdraw": {
+      "button": "Withdraw the request",
+      "confirm": "Withdraw this request? We'll let the Host know.",
+      "yes": "Yes, withdraw it"
+    },
+    "keep": "No, go back",
+    "working": "One moment…",
+    "errors": {
+      "notFound": "We couldn't find this request.",
+      "closed": "This request isn't open anymore.",
+      "generic": "We couldn't save the change. Please try again."
+    },
+    "client": {
+      "title": "My requests",
+      "intro": "The quote requests you sent. The Host has 24 hours to respond; if they don't, the request expires and nothing is charged.",
+      "empty": "You haven't sent any requests yet.",
+      "explore": "Explore spaces and services",
+      "sent": {
+        "title": "Request sent to {host}",
+        "body": "{host} has 24 hours to respond. We'll let you know by email and in your notifications."
+      }
+    },
+    "host": {
+      "title": "Requests",
+      "intro": "You have 24 hours to respond to each request. If you don't, it expires and your response rate in Explore goes down.",
+      "empty": "You haven't received any requests yet.",
+      "open": "View the request",
+      "detailTitle": "Request",
+      "back": "Back to Requests",
+      "respondHint": "Soon you'll be able to respond with a message or a quote. For now you can decline it.",
+      "client": {
+        "title": "Who sent it",
+        "unnamed": "No name",
+        "since": "On Producette since {date}",
+        "noBio": "They haven't written an introduction yet."
+      }
     }
   }
 }

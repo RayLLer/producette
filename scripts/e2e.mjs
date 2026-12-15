@@ -32,7 +32,7 @@ const FULL = [
   /^lib\/server\/(auth|onboarding|db\/index|site|request-locale)\.ts$/,
   /^lib\/(env|app-env)\.ts$/,
   /^playwright\.config\.ts$/,
-  /^tests\/e2e\/(support|auth\.setup)\.ts$/,
+  /^tests\/e2e\/(support|auth\.setup|hosts\.setup|hosts\.teardown)\.ts$/,
   /^scripts\/(e2e\.mjs|seed\.ts)$/,
   /^package(-lock)?\.json$/,
 ];
@@ -72,6 +72,10 @@ const RULES = [
   [/^(app\/\[locale\]\/\(app\)\/host\/profile\/|lib\/server\/host-profile\.ts|components\/site\/account-menu)/, ['host']],
   [/^lib\/server\/profile\.ts$/, ['host']],
   [/^app\/api\/internal\//, ['internal-endpoints']],
+  [
+    /^(app\/\[locale\]\/\(public\)\/listings\/\[listing\]\/(actions|request-form)|app\/\[locale\]\/\(app\)\/(account|host)\/requests\/|components\/requests\/|lib\/(server|domain)\/booking-requests\.ts)/,
+    ['requests'],
+  ],
   [/^(app\/\[locale\]\/\(public\)\/listings\/|lib\/server\/(public-listings|explore)\.ts|lib\/domain\/(public-listing|explore)\.ts|app\/sitemap\.ts|app\/\[locale\]\/\(public\)\/(explore|miami)\/|components\/explore\/|components\/map\/explore-map)/, ['public-listing']],
 ];
 

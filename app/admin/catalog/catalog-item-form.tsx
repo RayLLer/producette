@@ -11,7 +11,8 @@ import { saveCatalogItem, type CatalogFormResult } from './actions';
 export type CatalogFormTarget =
   | { target: 'type'; kind: 'location' | 'service' }
   | { target: 'feature'; group: 'amenity' | 'equipment'; appliesTo: 'location' | 'service' | 'both' }
-  | { target: 'zone' };
+  | { target: 'zone' }
+  | { target: 'production' };
 
 /** Create (no `item`) or edit form of one catalog item. */
 export function CatalogItemForm({

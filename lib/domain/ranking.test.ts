@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   BAYESIAN_M,
   DEFAULT_PLATFORM_MEAN,
+  DEFAULT_PLATFORM_RESPONSE_RATE,
   adjustedRating,
+  adjustedResponseRate,
   compareRanked,
   completenessPoints,
   hasBothLanguages,
@@ -18,7 +20,8 @@ const DAY = 24 * 60 * 60 * 1000;
 const NO_HOST_HISTORY: HostRankingInput = {
   starsSum: 0,
   reviewCount: 0,
-  responseRate: null,
+  requestsReceived: 0,
+  requestsAnsweredOnTime: 0,
   completedBookings12m: 0,
   hostCancellations6m: 0,
   noShows6m: 0,
@@ -67,6 +70,28 @@ describe('adjustedRating (Bayesian, m = 5)', () => {
     const many = adjustedRating({ starsSum: 3 * 100, reviewCount: 100, platformMean: 4.5 });
     expect(many).toBeLessThan(few);
     expect(many).toBeGreaterThan(3);
+  });
+});
+
+describe('adjustedResponseRate (Bayesian, m = 5; decision of 2026-12-15)', () => {
+  it('without requests equals the platform rate', () => {
+    expect(adjustedResponseRate({ answeredOnTime: 0, received: 0, platformRate: 0.8 })).toBe(0.8);
+  });
+
+  it('(answered in 24 h + 5 × platform rate) / (requests + 5)', () => {
+    // 2 of 3 answered, platform 0.9: (2 + 4.5) / 8
+    expect(adjustedResponseRate({ answeredOnTime: 2, received: 3, platformRate: 0.9 })).toBeCloseTo(6.5 / 8, 10);
+  });
+
+  it('a Host who never answers goes down as requests come in', () => {
+    const few = adjustedResponseRate({ answeredOnTime: 0, received: 2, platformRate: 0.9 });
+    const many = adjustedResponseRate({ answeredOnTime: 0, received: 40, platformRate: 0.9 });
+    expect(few).toBeLessThan(0.9);
+    expect(many).toBeLessThan(few);
+  });
+
+  it('while the platform has no requests every Host gets the same default rate', () => {
+    expect(DEFAULT_PLATFORM_RESPONSE_RATE).toBe(1);
   });
 });
 
@@ -128,30 +153,32 @@ describe('isNewListing (bonus during the first 30 days)', () => {
 describe('rankingScore', () => {
   const old = new Date(NOW.getTime() - 60 * DAY);
 
-  it('a Host without history gets the platform mean in the rating component and 0 elsewhere', () => {
+  it('a Host without history gets the platform values in rating and response, and 0 elsewhere', () => {
     const r = rankingScore({
       host: NO_HOST_HISTORY,
       listing: { completeness: EMPTY_COMPLETENESS, publishedAt: old },
       platformMean: 4.5,
+      platformResponseRate: 0.5,
       now: NOW,
     });
     expect(r).toEqual({
       rating: 36,
-      response: 0,
+      response: 10,
       bookings: 0,
       completeness: 0,
       newBonus: 0,
       cancellations: 0,
       noShows: 0,
-      total: 36,
+      total: 46,
     });
   });
 
   it('reaches 100 with everything at its maximum', () => {
     const r = rankingScore({
-      host: { ...NO_HOST_HISTORY, starsSum: 5 * 1_000_000, reviewCount: 1_000_000, responseRate: 1, completedBookings12m: 10 },
+      host: { ...NO_HOST_HISTORY, starsSum: 5 * 1_000_000, reviewCount: 1_000_000, requestsReceived: 1_000_000, requestsAnsweredOnTime: 1_000_000, completedBookings12m: 10 },
       listing: { completeness: FULL_COMPLETENESS, publishedAt: new Date(NOW.getTime() - DAY) },
       platformMean: 5,
+      platformResponseRate: 1,
       now: NOW,
     });
     expect(r.total).toBe(100);
@@ -159,13 +186,14 @@ describe('rankingScore', () => {
 
   it('weights: 40 rating, 20 response, 20 bookings, 10 completeness, 10 new bonus', () => {
     const r = rankingScore({
-      host: { ...NO_HOST_HISTORY, responseRate: 0.5, completedBookings12m: 4 },
+      host: { ...NO_HOST_HISTORY, requestsReceived: 5, requestsAnsweredOnTime: 0, completedBookings12m: 4 },
       listing: { completeness: { ...EMPTY_COMPLETENESS, hasRules: true }, publishedAt: new Date(NOW.getTime() - DAY) },
       platformMean: 4,
+      platformResponseRate: 1,
       now: NOW,
     });
     expect(r.rating).toBe(32); // 40 × 4/5
-    expect(r.response).toBe(10); // 20 × 0.5
+    expect(r.response).toBe(10); // 20 × (0 + 5 × 1) / (5 + 5)
     expect(r.bookings).toBe(8); // 20 × 4/10
     expect(r.completeness).toBe(2); // 10 × 2/10
     expect(r.newBonus).toBe(10);
@@ -182,11 +210,11 @@ describe('rankingScore', () => {
     expect(r.bookings).toBe(20);
   });
 
-  it('response rate is kept between 0 and 1; no requests yet counts as 0', () => {
+  it('response: no requests yet gives the platform rate (default 1 while the platform has none)', () => {
     const base = { listing: { completeness: EMPTY_COMPLETENESS, publishedAt: old }, platformMean: 4.5, now: NOW };
-    expect(rankingScore({ ...base, host: { ...NO_HOST_HISTORY, responseRate: 1.4 } }).response).toBe(20);
-    expect(rankingScore({ ...base, host: { ...NO_HOST_HISTORY, responseRate: -0.2 } }).response).toBe(0);
-    expect(rankingScore({ ...base, host: { ...NO_HOST_HISTORY, responseRate: null } }).response).toBe(0);
+    expect(rankingScore({ ...base, host: NO_HOST_HISTORY }).response).toBe(20);
+    expect(rankingScore({ ...base, host: NO_HOST_HISTORY, platformResponseRate: 0.75 }).response).toBe(15);
+    expect(rankingScore({ ...base, host: { ...NO_HOST_HISTORY, requestsReceived: 15, requestsAnsweredOnTime: 15 }, platformResponseRate: 0 }).response).toBe(15);
   });
 
   it('subtracts 15 per Host cancellation and 20 per no-show, and can go negative', () => {
@@ -198,7 +226,7 @@ describe('rankingScore', () => {
     });
     expect(r.cancellations).toBe(-30);
     expect(r.noShows).toBe(-20);
-    expect(r.total).toBe(-14);
+    expect(r.total).toBe(6); // 36 rating + 20 response (no requests: platform rate) − 30 − 20
   });
 
   it('rounds the total to the hundredth', () => {
@@ -208,8 +236,8 @@ describe('rankingScore', () => {
       platformMean: 4.5,
       now: NOW,
     });
-    // 40 × (27.5/6)/5 = 36.666…
-    expect(r.total).toBe(36.67);
+    // 40 × (27.5/6)/5 = 36.666…, plus 20 of response (no requests: platform rate)
+    expect(r.total).toBe(56.67);
   });
 });
 

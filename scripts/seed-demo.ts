@@ -307,7 +307,7 @@ async function rank(pg: Client) {
   const now = new Date();
   for (const r of rows) {
     const breakdown = rankingScore({
-      host: { starsSum: 0, reviewCount: 0, responseRate: null, completedBookings12m: 0, hostCancellations6m: 0, noShows6m: 0 },
+      host: { starsSum: 0, reviewCount: 0, requestsReceived: 0, requestsAnsweredOnTime: 0, completedBookings12m: 0, hostCancellations6m: 0, noShows6m: 0 },
       listing: {
         publishedAt: r.published_at ? new Date(r.published_at) : null,
         completeness: {
