@@ -41,6 +41,8 @@ export const NOTIFICATION_KINDS = [
   'booking-request-expired',
   /** N6: the same expiry, told to the Host (web only: it lowers their response rate). */
   'booking-request-missed',
+  /** N6 2a: a new message in the chat; only the first of an unread burst (web + email). */
+  'chat-message',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

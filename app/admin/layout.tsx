@@ -39,7 +39,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
                   <Link href="/admin" className="font-bold">
                     {t('brand')}
                   </Link>
-                  <AdminNav />
+                  <AdminNav role={viewer.role} />
                   <span className="ml-auto text-xs font-medium text-muted-foreground">{t(`roles.${viewer.role}`)}</span>
                 </div>
               </header>

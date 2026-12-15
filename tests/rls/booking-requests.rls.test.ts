@@ -112,7 +112,8 @@ afterAll(async () => {
     await owner.query('delete from public.booking_requests where listing_id = any($1)', [created]);
     await owner.query(
       `delete from public.conversations c where c.client_user_id = $1 and c.host_user_id = $2
-         and not exists (select 1 from public.booking_requests r where r.conversation_id = c.id)`,
+         and not exists (select 1 from public.booking_requests r where r.conversation_id = c.id)
+         and not exists (select 1 from public.messages m where m.conversation_id = c.id)`,
       [clientId, hostId],
     );
     for (const table of ['listing_photos', 'listing_locations', 'listing_weekly_hours', 'listing_calendar_blocks', 'listing_rankings']) {

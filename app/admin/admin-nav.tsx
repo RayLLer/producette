@@ -4,20 +4,22 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
+import type { PanelRole } from '@/lib/server/auth';
 
 const LINKS = [
   { href: '/admin', key: 'home' },
   { href: '/admin/review', key: 'review' },
   { href: '/admin/reports', key: 'reports' },
+  { href: '/admin/messages', key: 'messages', roles: ['admin', 'soporte'] },
   { href: '/admin/catalog', key: 'catalog' },
 ] as const;
 
-export function AdminNav() {
+export function AdminNav({ role }: { role: PanelRole }) {
   const t = useTranslations('Admin.nav');
   const pathname = usePathname();
   return (
     <nav aria-label={t('label')} className="-mx-1 flex gap-1 overflow-x-auto">
-      {LINKS.map((l) => {
+      {LINKS.filter((l) => !('roles' in l) || (l.roles as readonly PanelRole[]).includes(role)).map((l) => {
         const active = l.href === '/admin' ? pathname === '/admin' : pathname.startsWith(l.href);
         return (
           <Link

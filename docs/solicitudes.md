@@ -25,7 +25,7 @@ El botón es "Solicitar cotización", el único coral de la ficha. Sin sesión, 
 | Horario | Las horas pedidas deben estar libres en ese momento: dentro del horario semanal y sin bloqueos ni reservas. Una solicitud no bloquea el horario; lo bloquea el contrato (N8). |
 | Una abierta por publicación | Un Cliente tiene como mucho una solicitud abierta por publicación (índice único parcial). Puede tener otras en publicaciones distintas del mismo Host. |
 | Publicación | Publicada, de un Host con identidad verificada, con horario semanal y que no sea del propio Cliente. |
-| Conversación | Una sola por pareja Cliente–Host, aunque el Host tenga varias publicaciones. La primera solicitud la crea; los mensajes llegan en la parte 2 de la N6. |
+| Conversación | Una sola por pareja Cliente–Host, aunque el Host tenga varias publicaciones. La crea la primera solicitud o el botón "Contactar al Host" ([chat.md](chat.md)). |
 
 ## Estados
 
@@ -37,7 +37,7 @@ El botón es "Solicitar cotización", el único coral de la ficha. Sin sesión, 
 | `expired` | Venció: `no_response` (sin respuesta en 24 h), `date_passed` (respondida, pero llegó su fecha sin cotización) o, desde la N8, `slot_taken` (un contrato tomó ese horario). |
 | `quoted` | Se convirtió en cotización (N7). |
 
-**Respuesta** (decisión del 15 de diciembre): cualquier acción del Host en la conversación dentro de las 24 h. En esta parte solo existe declinar; el mensaje llega en la parte 2 y la cotización en la N7. Responder guarda `responded_at`. Una solicitud respondida sigue abierta hasta convertirse en cotización, ser declinada o retirada, o llegar su fecha.
+**Respuesta** (decisión del 15 de diciembre): cualquier acción del Host en la conversación dentro de las 24 h: un mensaje en el chat, declinarla o, desde la N7, una cotización. Responder guarda `responded_at`; un mensaje del Host marca todas las solicitudes abiertas de la conversación que esperaban respuesta. Una solicitud respondida sigue abierta hasta convertirse en cotización, ser declinada o retirada, o llegar su fecha.
 
 Pasado el plazo sin respuesta, la solicitud ya no se puede declinar ni retirar, aunque el proceso de vencimiento todavía no la haya marcado.
 
@@ -62,7 +62,7 @@ Pasado el plazo sin respuesta, la solicitud ya no se puede declinar ni retirar, 
 
 - **Ficha** (`/listings/<slug>-<id>`): el formulario debajo del calendario. Si el día elegido está a menos de 48 h o a más de 3 meses, un aviso dice desde o hasta qué día se puede pedir.
 - **Mis solicitudes** (`/account/requests`, pestaña de Mi cuenta y menú en Modo Cliente): primero las abiertas, con el plazo del Host, y el botón "Retirar la solicitud".
-- **Solicitudes** (`/host/requests`, menú en Modo Host): primero las que esperan respuesta, por plazo. Cada una abre una página con lo pedido, el plazo y el perfil del Cliente (alcance 106): nombre "Nombre I.", identidad verificada, presentación y desde cuándo está en Producette. Desde ahí el Host declina.
+- **Solicitudes** (`/host/requests`, menú en Modo Host): primero las que esperan respuesta, por plazo. Cada una abre una página con lo pedido, el plazo y el perfil del Cliente (alcance 106): nombre "Nombre I.", identidad verificada, presentación y desde cuándo está en Producette. Desde ahí el Host abre el chat o declina. Cada solicitud también aparece como tarjeta en su conversación.
 
 ## Ranking: respuesta en 24 h
 

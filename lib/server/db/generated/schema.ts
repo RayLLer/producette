@@ -724,27 +724,30 @@ export const productionTypes = pgTable("production_types", {
 	check("production_types_sort_order_check", sql`(sort_order >= 0) AND (sort_order <= 9999)`),
 ]);
 
-export const conversations = pgTable("conversations", {
+export const messages = pgTable("messages", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
-	clientUserId: uuid("client_user_id").notNull(),
-	hostUserId: uuid("host_user_id").notNull(),
-	lastActivityAt: timestamp("last_activity_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	conversationId: uuid("conversation_id").notNull(),
+	senderUserId: uuid("sender_user_id").notNull(),
+	body: text().notNull(),
+	masked: boolean().default(false).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	index("conversations_host_user_id_idx").using("btree", table.hostUserId.asc().nullsLast().op("timestamptz_ops"), table.lastActivityAt.desc().nullsFirst().op("uuid_ops")),
+	index("messages_conversation_id_idx").using("btree", table.conversationId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops")),
+	index("messages_sender_user_id_idx").using("btree", table.senderUserId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
-			columns: [table.clientUserId],
-			foreignColumns: [accounts.id],
-			name: "conversations_client_user_id_fkey"
+			columns: [table.conversationId],
+			foreignColumns: [conversations.id],
+			name: "messages_conversation_id_fkey"
 		}).onDelete("restrict"),
 	foreignKey({
-			columns: [table.hostUserId],
+			columns: [table.senderUserId],
 			foreignColumns: [accounts.id],
-			name: "conversations_host_user_id_fkey"
+			name: "messages_sender_user_id_fkey"
 		}).onDelete("restrict"),
-	unique("conversations_pair_key").on(table.clientUserId, table.hostUserId),
-	pgPolicy("conversations: las dos personas la leen", { as: "permissive", for: "select", to: ["authenticated"], using: sql`((client_user_id = ( SELECT auth.uid() AS uid)) OR (host_user_id = ( SELECT auth.uid() AS uid)))` }),
-	check("conversations_two_people_check", sql`client_user_id <> host_user_id`),
+	pgPolicy("messages: las dos personas de la conversación los leen", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(EXISTS ( SELECT 1
+   FROM conversations c
+  WHERE ((c.id = messages.conversation_id) AND ((c.client_user_id = ( SELECT auth.uid() AS uid)) OR (c.host_user_id = ( SELECT auth.uid() AS uid))))))` }),
+	check("messages_body_check", sql`(length(TRIM(BOTH FROM body)) >= 1) AND (length(TRIM(BOTH FROM body)) <= 4000)`),
 ]);
 
 export const bookingRequests = pgTable("booking_requests", {
@@ -804,6 +807,73 @@ export const bookingRequests = pgTable("booking_requests", {
 	check("booking_requests_range_check", sql`(ends_at > starts_at) AND ((ends_at - starts_at) <= '24:00:00'::interval)`),
 	check("booking_requests_status_check", sql`status = ANY (ARRAY['open'::text, 'declined'::text, 'withdrawn'::text, 'expired'::text, 'quoted'::text])`),
 	check("booking_requests_two_people_check", sql`client_user_id <> host_user_id`),
+]);
+
+export const conversations = pgTable("conversations", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	clientUserId: uuid("client_user_id").notNull(),
+	hostUserId: uuid("host_user_id").notNull(),
+	lastActivityAt: timestamp("last_activity_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	messageCount: integer("message_count").default(0).notNull(),
+	clientLastReadAt: timestamp("client_last_read_at", { withTimezone: true, mode: 'string' }),
+	hostLastReadAt: timestamp("host_last_read_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	index("conversations_host_user_id_idx").using("btree", table.hostUserId.asc().nullsLast().op("timestamptz_ops"), table.lastActivityAt.desc().nullsFirst().op("uuid_ops")),
+	foreignKey({
+			columns: [table.clientUserId],
+			foreignColumns: [accounts.id],
+			name: "conversations_client_user_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.hostUserId],
+			foreignColumns: [accounts.id],
+			name: "conversations_host_user_id_fkey"
+		}).onDelete("restrict"),
+	unique("conversations_pair_key").on(table.clientUserId, table.hostUserId),
+	pgPolicy("conversations: las dos personas la leen", { as: "permissive", for: "select", to: ["authenticated"], using: sql`((client_user_id = ( SELECT auth.uid() AS uid)) OR (host_user_id = ( SELECT auth.uid() AS uid)))` }),
+	check("conversations_message_count_check", sql`message_count >= 0`),
+	check("conversations_two_people_check", sql`client_user_id <> host_user_id`),
+]);
+
+export const messageBlocks = pgTable("message_blocks", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	messageId: uuid("message_id").notNull(),
+	conversationId: uuid("conversation_id").notNull(),
+	senderUserId: uuid("sender_user_id").notNull(),
+	originalBody: text("original_body").notNull(),
+	kinds: text().array().notNull(),
+	reviewedAt: timestamp("reviewed_at", { withTimezone: true, mode: 'string' }),
+	reviewedBy: uuid("reviewed_by"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("message_blocks_conversation_id_idx").using("btree", table.conversationId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.asc().nullsLast().op("uuid_ops")),
+	index("message_blocks_sender_user_id_idx").using("btree", table.senderUserId.asc().nullsLast().op("uuid_ops")),
+	index("message_blocks_unreviewed_idx").using("btree", table.conversationId.asc().nullsLast().op("uuid_ops")).where(sql`(reviewed_at IS NULL)`),
+	foreignKey({
+			columns: [table.conversationId],
+			foreignColumns: [conversations.id],
+			name: "message_blocks_conversation_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.messageId],
+			foreignColumns: [messages.id],
+			name: "message_blocks_message_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.reviewedBy],
+			foreignColumns: [accounts.id],
+			name: "message_blocks_reviewed_by_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.senderUserId],
+			foreignColumns: [accounts.id],
+			name: "message_blocks_sender_user_id_fkey"
+		}).onDelete("restrict"),
+	unique("message_blocks_message_id_key").on(table.messageId),
+	check("message_blocks_check", sql`(reviewed_at IS NULL) = (reviewed_by IS NULL)`),
+	check("message_blocks_kinds_check", sql`(cardinality(kinds) > 0) AND (kinds <@ ARRAY['phone'::text, 'email'::text, 'handle'::text, 'app'::text])`),
+	check("message_blocks_original_body_check", sql`(length(TRIM(BOTH FROM original_body)) >= 1) AND (length(TRIM(BOTH FROM original_body)) <= 2000)`),
 ]);
 
 export const listingServiceZones = pgTable("listing_service_zones", {
