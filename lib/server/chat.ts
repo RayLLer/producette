@@ -1,13 +1,14 @@
 import 'server-only';
 import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { db, type Tx } from '@/lib/server/db';
-import { accounts, conversations, listings, messageBlocks, messages, notifications, profiles } from '@/lib/server/db/generated/schema';
+import { accounts, conversations, emailOutbox, listings, messageBlocks, messages, notifications, profiles } from '@/lib/server/db/generated/schema';
 import { logAudit, type PanelViewer, type Viewer } from '@/lib/server/auth';
 import { notify } from '@/lib/server/notifications';
 import { markRequestsResponded } from '@/lib/server/booking-requests';
 import { initialsFor, publicHostName } from '@/lib/domain/account-display';
 import {
   BLOCKS_ALERT_THRESHOLD,
+  CHAT_EMAIL_DELAY_MINUTES,
   chatLimit,
   filterContactData,
   messageBodyError,
@@ -158,6 +159,8 @@ export async function sendMessage(
         params: { name: name ?? 'none' },
         link: conversationPath(other(side), c.id),
         email: true,
+        // The email waits; reading the conversation before it goes out drops it (see the constant).
+        emailDelaySeconds: CHAT_EMAIL_DELAY_MINUTES * 60,
       });
     }
     return {
@@ -176,7 +179,8 @@ export async function sendMessage(
 
 /**
  * The viewer has read the conversation up to now: clears its unread count and the chat bell
- * notices that lead to it. Returns false when the viewer isn't on that side of the conversation.
+ * notices that lead to it, and drops the chat emails still waiting to go out (they were delayed
+ * CHAT_EMAIL_DELAY_MINUTES for this). Returns false when the viewer isn't on that side.
  */
 export async function markConversationRead(viewer: Viewer, conversationId: string, side: ChatSide, conn: Conn = db): Promise<boolean> {
   return conn.transaction(async (tx) => {
@@ -187,6 +191,22 @@ export async function markConversationRead(viewer: Viewer, conversationId: strin
       .where(and(eq(conversations.id, conversationId), eq(mine, viewer.id)))
       .returning({ id: conversations.id });
     if (updated.length === 0) return false;
+    const path = conversationPath(side, conversationId);
+    // Only rows no sweep is sending right now (no live lease): those go out as they are.
+    await tx
+      .update(emailOutbox)
+      .set({ status: 'skipped', skipReason: 'read_in_app' })
+      .where(
+        and(
+          eq(emailOutbox.toUserId, viewer.id),
+          eq(emailOutbox.status, 'pending'),
+          sql`(${emailOutbox.leaseUntil} is null or ${emailOutbox.leaseUntil} < now())`,
+          sql`${emailOutbox.dedupeKey} in (
+            select 'notification/' || n.id from public.notifications n
+            where n.user_id = ${viewer.id}::uuid and n.kind = 'chat-message' and n.link = ${path}
+          )`,
+        ),
+      );
     await tx
       .update(notifications)
       .set({ readAt: sql`now()` })
@@ -194,7 +214,7 @@ export async function markConversationRead(viewer: Viewer, conversationId: strin
         and(
           eq(notifications.userId, viewer.id),
           eq(notifications.kind, 'chat-message'),
-          eq(notifications.link, conversationPath(side, conversationId)),
+          eq(notifications.link, path),
           isNull(notifications.readAt),
         ),
       );

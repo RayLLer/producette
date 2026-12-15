@@ -22,7 +22,14 @@ const OUTBOX_BATCH = Math.min(20, JOB_BATCH_SIZE);
  */
 export async function enqueueEmail(
   tx: Tx,
-  email: { template: keyof typeof EMAIL_TEMPLATES; toUserId: string; dedupeKey: string; props?: Record<string, unknown> },
+  email: {
+    template: keyof typeof EMAIL_TEMPLATES;
+    toUserId: string;
+    dedupeKey: string;
+    props?: Record<string, unknown>;
+    /** Wait before the first attempt (for example, the chat email: lib/domain/chat.ts). */
+    delaySeconds?: number;
+  },
 ): Promise<void> {
   await tx
     .insert(emailOutbox)
@@ -31,6 +38,7 @@ export async function enqueueEmail(
       toUserId: email.toUserId,
       dedupeKey: email.dedupeKey,
       props: email.props ?? {},
+      ...(email.delaySeconds ? { nextAttemptAt: sql`now() + make_interval(secs => ${email.delaySeconds})` } : {}),
     })
     .onConflictDoNothing({ target: emailOutbox.dedupeKey });
 }

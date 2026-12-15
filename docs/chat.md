@@ -36,10 +36,12 @@ Antes del contrato, el servidor revisa cada mensaje y tapa con `•••` solo 
 
 | Evento | A quién | Campana | Email |
 | --- | --- | --- | --- |
-| Mensaje nuevo, si no tenía nada sin leer de esa persona | La otra persona | Sí | Sí |
+| Mensaje nuevo, si no tenía nada sin leer de esa persona | La otra persona | Sí, al momento | Sí, 10 minutos después, si sigue sin leer |
 | Más mensajes mientras sigue sin leer | — | No | No |
 
-Al abrir la conversación (o recibir un mensaje con ella abierta) se marca leída y se marcan leídas sus campanas de chat. La bandeja de cada modo muestra cuántos mensajes hay sin leer.
+Al abrir la conversación (o recibir un mensaje con ella abierta) se marca leída, se marcan leídas sus campanas de chat y se descartan sus emails que todavía esperan (`skip_reason = 'read_in_app'`). La bandeja de cada modo muestra cuántos mensajes hay sin leer.
+
+**Por qué el email espera 10 minutos** (decisión del 15 de diciembre): en un chat en vivo, quien recibe lee cada mensaje al llegar, así que cada mensaje empezaría otra racha sin leer y mandaría otro email. Con la espera, el email solo llega a quien de verdad no vio el mensaje. La espera es `CHAT_EMAIL_DELAY_MINUTES` en `lib/domain/chat.ts`; el email ya en envío (con el lease de `sweep` activo) no se cancela.
 
 ## Respuesta a una solicitud
 

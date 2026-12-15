@@ -15,7 +15,15 @@ export type NotificationParams = Record<string, string | number>;
  */
 export async function notify(
   tx: Tx,
-  input: { userId: string; kind: NotificationKind; params?: NotificationParams; link?: string; email?: boolean },
+  input: {
+    userId: string;
+    kind: NotificationKind;
+    params?: NotificationParams;
+    link?: string;
+    email?: boolean;
+    /** The email waits this long before going out (the bell doesn't). */
+    emailDelaySeconds?: number;
+  },
 ): Promise<string> {
   const link = notificationLink(input.link);
   const [row] = await tx
@@ -30,6 +38,7 @@ export async function notify(
       toUserId: input.userId,
       dedupeKey: `notification/${row.id}`,
       props: { kind: input.kind, params: input.params ?? {}, link },
+      delaySeconds: input.emailDelaySeconds,
     });
   }
   return row.id;

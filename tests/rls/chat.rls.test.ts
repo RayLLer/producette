@@ -131,13 +131,19 @@ describe('enviar un mensaje', () => {
       const second = await sendMessage(client(), conversationId, 'Somos 25 personas.', tx);
       const notesBeforeRead = await rows(tx, sql`select n.id, n.link, n.params, n.read_at, (select count(*)::int from public.email_outbox e where e.dedupe_key = 'notification/' || n.id) as emails
         from public.notifications n where n.user_id = ${hostId} and n.kind = 'chat-message' and n.created_at > now() - interval '1 minute'`);
+      const outbox = (status: string) =>
+        rows(tx, sql`select e.status, e.skip_reason, extract(epoch from e.next_attempt_at - now())::int as wait from public.email_outbox e
+          join public.notifications n on e.dedupe_key = 'notification/' || n.id
+          where n.user_id = ${hostId} and n.kind = 'chat-message' and n.created_at > now() - interval '1 minute' and e.status = ${status}`);
+      const emailBeforeRead = await outbox('pending');
       await markConversationRead(host(), conversationId, 'host', tx);
+      const emailAfterRead = await outbox('skipped');
       const notesAfterRead = await rows(tx, sql`select read_at from public.notifications where user_id = ${hostId} and kind = 'chat-message' and created_at > now() - interval '1 minute'`);
       // In one transaction now() doesn't move: the read mark equals the earlier messages' time, so they count as read.
       const third = await sendMessage(client(), conversationId, '¿Hay estacionamiento?', tx);
       const notesAfterThird = await rows(tx, sql`select id from public.notifications where user_id = ${hostId} and kind = 'chat-message' and created_at > now() - interval '1 minute'`);
       const [conversation] = await rows(tx, sql`select message_count from public.conversations where id = ${conversationId}`);
-      return { first, second, third, notesBeforeRead, notesAfterRead, notesAfterThird, conversation };
+      return { first, second, third, notesBeforeRead, notesAfterRead, notesAfterThird, conversation, emailBeforeRead, emailAfterRead };
     });
     expect(result.first).toMatchObject({ ok: true, messageCount: 1, message: { body: 'Hola, ¿el espacio tiene carga?', masked: false } });
     expect(result.second).toMatchObject({ ok: true, messageCount: 2 });
@@ -146,6 +152,9 @@ describe('enviar un mensaje', () => {
     expect(result.notesBeforeRead).toHaveLength(1); // the second message was part of the same unread burst
     expect(result.notesBeforeRead[0]).toMatchObject({ link: `/host/messages/${conversationId}`, emails: 1, read_at: null });
     expect(result.notesAfterRead.every((n) => n.read_at !== null)).toBe(true); // reading the chat clears its bell
+    // The email waits 10 minutes and is dropped when the conversation is read before it goes out.
+    expect(result.emailBeforeRead).toEqual([{ status: 'pending', skip_reason: null, wait: 600 }]);
+    expect(result.emailAfterRead).toEqual([{ status: 'skipped', skip_reason: 'read_in_app', wait: 600 }]);
     expect(result.notesAfterThird).toHaveLength(2); // a new burst after reading
   });
 

@@ -13,6 +13,14 @@ export const MESSAGE_LIMIT = 20;
 export const MESSAGE_WARNING_AT = 18;
 /** More than this many blocks in one conversation puts it in the panel queue. */
 export const BLOCKS_ALERT_THRESHOLD = 3;
+/**
+ * The email of a new message waits this long; the bell is immediate. Why the delay: in a live
+ * chat the recipient reads each message as it arrives, so every message would start a new unread
+ * burst and send another email. Waiting lets the server drop the email if the conversation was
+ * read in the meantime: the email only reaches someone who really didn't see the message
+ * (decision of 2026-12-15).
+ */
+export const CHAT_EMAIL_DELAY_MINUTES = 10;
 
 export const CONTACT_KINDS = ['phone', 'email', 'handle', 'app'] as const;
 export type ContactKind = (typeof CONTACT_KINDS)[number];

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BLOCKS_ALERT_THRESHOLD,
+  CHAT_EMAIL_DELAY_MINUTES,
   CHAT_MASK,
   MAX_MESSAGE_LENGTH,
   MESSAGE_LIMIT,
@@ -130,6 +131,10 @@ describe('needsPanelReview: más de 3 bloqueos en una conversación', () => {
 });
 
 describe('notifiesRecipient: campana y email por racha sin leer', () => {
+  it('el email espera 10 minutos por si la conversación se lee antes', () => {
+    expect(CHAT_EMAIL_DELAY_MINUTES).toBe(10);
+  });
+
   it('avisa solo si no había nada sin leer de esa persona', () => {
     expect(notifiesRecipient(0)).toBe(true);
     expect(notifiesRecipient(1)).toBe(false);
