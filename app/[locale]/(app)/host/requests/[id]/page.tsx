@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 // One request for its Host (N6 part 1): what was asked, the deadline, and the Client's profile
-// (alcance 106). Quotes arrive in N7 and the conversation in N6 part 2; for now the Host can decline.
+// (alcance 106). The Host answers in the chat (a message counts as a response) or declines; quotes arrive in N7.
 export default async function HostRequestPage({ params }: Props) {
   const { locale, id } = await params;
   setRequestLocale(locale);
@@ -29,7 +29,7 @@ export default async function HostRequestPage({ params }: Props) {
   const data = await getHostRequest(viewer, parsed.data, locale as 'es' | 'en');
   if (!data) notFound();
   const { request, client } = data;
-  const [t, format] = await Promise.all([getTranslations('Requests.host'), getFormatter()]);
+  const [t, tr, format] = await Promise.all([getTranslations('Requests.host'), getTranslations('Requests'), getFormatter()]);
 
   return (
     <div className="grid gap-6">
@@ -40,12 +40,16 @@ export default async function HostRequestPage({ params }: Props) {
 
       <div className="grid gap-6 desktop:grid-cols-[1fr_280px] desktop:items-start">
         <RequestItem request={request} side="host" titleHref={`/listings/${request.listingId}`}>
-          {request.canClose && (
-            <div className="grid gap-2 border-t pt-3">
-              <p className="text-sm text-muted-foreground">{t('respondHint')}</p>
-              <CloseRequestButton id={request.id} kind="decline" action={decline} />
-            </div>
-          )}
+          {request.canClose && <p className="border-t pt-3 text-sm text-muted-foreground">{t('respondHint')}</p>}
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href={`/host/messages/${request.conversationId}`}
+              className="inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-medium hover:bg-secondary/40"
+            >
+              {tr('openChat')}
+            </Link>
+            {request.canClose && <CloseRequestButton id={request.id} kind="decline" action={decline} />}
+          </div>
         </RequestItem>
 
         <section aria-labelledby="client-title" className="grid gap-3 rounded-lg border bg-card p-5">

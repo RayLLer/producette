@@ -305,7 +305,8 @@
     "calendar": "Calendario",
     "explore": "Explorar",
     "myRequests": "Mis solicitudes",
-    "hostRequests": "Solicitudes"
+    "hostRequests": "Solicitudes",
+    "messages": "Mensajes"
   },
   "Footer": {
     "tagline": "Todo lo que necesitas para llevar tu idea a la realidad, con personas verificadas, contrato claro y Pago Protegido. Bilingüe, hecho para Miami.",
@@ -548,7 +549,8 @@
       "home": "Inicio",
       "profile": "Perfil",
       "verification": "Verificación",
-      "requests": "Solicitudes"
+      "requests": "Solicitudes",
+      "messages": "Mensajes"
     },
     "home": {
       "hello": "Hola, {name}",
@@ -688,6 +690,10 @@
       "booking-request-missed": {
         "title": "Venció una solicitud sin respuesta",
         "body": "No respondiste a tiempo la solicitud para \"{title}\". Responder en 24 horas mejora tu lugar en Explorar."
+      },
+      "chat-message": {
+        "title": "{name, select, none {Nuevo mensaje} other {Nuevo mensaje de {name}}}",
+        "body": "Ábrelo en Mensajes para responder."
       }
     }
   },
@@ -782,7 +788,8 @@
       "catalog": "Catálogo",
       "backToSite": "Volver a la web",
       "review": "Revisión",
-      "reports": "Reportes"
+      "reports": "Reportes",
+      "messages": "Mensajes bloqueados"
     },
     "roles": {
       "admin": "Admin",
@@ -804,6 +811,11 @@
       "review": {
         "title": "Revisión de publicaciones",
         "body": "Aprobar o rechazar las publicaciones que envían los Hosts."
+      },
+      "messages": {
+        "title": "Mensajes bloqueados",
+        "body": "Conversaciones con más de 3 bloqueos del filtro de contacto, para revisar.",
+        "count": "{count, plural, =0 {Nada por revisar} one {# conversación por revisar} other {# conversaciones por revisar}}"
       }
     },
     "catalog": {
@@ -995,6 +1007,48 @@
         "noOpenReports": "Ya no hay reportes abiertos. Recarga la página.",
         "cannotPause": "La publicación ya no se puede pausar. Recarga la página.",
         "generic": "No se pudo completar. Inténtalo de nuevo."
+      }
+    },
+    "blocked": {
+      "title": "Mensajes bloqueados",
+      "intro": "Conversaciones con más de 3 bloqueos del filtro de contacto. Revisa si los bloqueos fueron adecuados y marca la conversación revisada con una nota para la bitácora. Si vuelve a tener bloqueos, regresa a la cola. Suspender cuentas llega con la gestión de usuarios.",
+      "openTitle": "{count, plural, =0 {Sin conversaciones por revisar} one {# conversación por revisar} other {# conversaciones por revisar}}",
+      "empty": "No hay conversaciones por revisar.",
+      "pair": "{client} (Cliente) y {host} (Host)",
+      "noName": "Sin nombre",
+      "blockCount": "{count, plural, one {# bloqueo} other {# bloqueos}}",
+      "unreviewed": "{count, plural, one {# sin revisar} other {# sin revisar}}",
+      "last": "último el {date}",
+      "back": "Volver a Mensajes bloqueados",
+      "onlyBlocked": "Solo se muestran los mensajes que el filtro tapó, no el resto de la conversación.",
+      "sender": {
+        "client": "Cliente",
+        "host": "Host"
+      },
+      "original": "Texto original",
+      "shown": "Lo que se mostró",
+      "kinds": {
+        "phone": "Teléfono",
+        "email": "Email",
+        "handle": "@usuario",
+        "app": "App de mensajería"
+      },
+      "reviewedOn": "Revisado el {date}",
+      "pending": "Sin revisar",
+      "review": {
+        "title": "Marcar revisada",
+        "note": "Nota",
+        "noteHint": "Va a la bitácora: si los bloqueos fueron adecuados o falsos positivos y qué conviene hacer.",
+        "submit": "Marcar revisada",
+        "done": "Conversación marcada como revisada."
+      },
+      "nothingToReview": "No quedan bloqueos por revisar en esta conversación.",
+      "errors": {
+        "noteRequired": "Escribe una nota.",
+        "noteTooLong": "La nota es demasiado larga (máximo 1000 caracteres).",
+        "notFound": "No encontramos esta conversación.",
+        "nothingToReview": "No quedan bloqueos por revisar.",
+        "generic": "No pudimos guardar. Inténtalo de nuevo."
       }
     }
   },
@@ -1420,6 +1474,16 @@
         "duration": "Elige de {min} a 24 horas.",
         "people": "Elige de 1 a {max} personas."
       }
+    },
+    "contact": {
+      "button": "Contactar al Host",
+      "working": "Abriendo el chat…",
+      "errors": {
+        "own": "Es tu publicación: no puedes escribirte.",
+        "notFound": "Esta publicación no recibe mensajes en este momento.",
+        "invalid": "No pudimos abrir el chat. Inténtalo de nuevo.",
+        "generic": "No pudimos abrir el chat. Inténtalo de nuevo."
+      }
     }
   },
   "Explore": {
@@ -1680,13 +1744,69 @@
       "open": "Ver la solicitud",
       "detailTitle": "Solicitud",
       "back": "Volver a Solicitudes",
-      "respondHint": "Pronto vas a poder responder con un mensaje o una cotización. Por ahora puedes declinarla.",
+      "respondHint": "Responde en el chat o declínala: un mensaje dentro del plazo cuenta como respuesta. Pronto también vas a poder enviar una cotización.",
       "client": {
         "title": "Quién la envía",
         "unnamed": "Sin nombre",
         "since": "En Producette desde {date}",
         "noBio": "Todavía no escribió su presentación."
       }
-    }
+    },
+    "openChat": "Abrir el chat"
+  },
+  "Chat": {
+    "client": {
+      "title": "Mensajes",
+      "intro": "Tus conversaciones con Hosts. Hay una por Host, con todas tus solicitudes a sus publicaciones.",
+      "empty": "Todavía no tienes conversaciones. Escribe a un Host desde su publicación.",
+      "explore": "Explorar espacios y servicios"
+    },
+    "host": {
+      "title": "Mensajes",
+      "intro": "Tus conversaciones con Clientes. Un mensaje dentro de las 24 horas cuenta como respuesta a sus solicitudes.",
+      "empty": "Todavía no tienes conversaciones."
+    },
+    "unnamed": "Sin nombre",
+    "you": "Tú: {body}",
+    "noMessages": "Sin mensajes todavía",
+    "unread": "{count, plural, one {# sin leer} other {# sin leer}}",
+    "back": "Volver a Mensajes",
+    "title": "Conversación con {name}",
+    "requestsTitle": "{count, plural, one {Solicitud en esta conversación} other {Solicitudes en esta conversación}}",
+    "seeRequests": "Ver en Solicitudes",
+    "protection": {
+      "title": "Mantén todo en Producette",
+      "body": "Fuera de la plataforma pierdes el Pago Protegido, el contrato y nuestra ayuda si algo sale mal. Antes del contrato, teléfonos, emails y redes se ocultan."
+    },
+    "emptyThread": "Todavía no hay mensajes. Escribe el primero.",
+    "masked": "Producette ocultó datos de contacto en este mensaje.",
+    "maskedSent": "Ocultamos datos de contacto de tu mensaje: antes del contrato no se comparten teléfonos, emails ni redes.",
+    "counter": "Antes del contrato: {count} de {limit} mensajes entre los dos.",
+    "warning": {
+      "client": "{remaining, plural, one {Queda # mensaje} other {Quedan # mensajes}}. Con {limit} el chat se pausa hasta que el Host te envíe una cotización.",
+      "host": "{remaining, plural, one {Queda # mensaje} other {Quedan # mensajes}}. Con {limit} el chat se pausa hasta que envíes una cotización."
+    },
+    "paused": {
+      "title": "El chat está en pausa",
+      "client": "Llegaron a {limit} mensajes entre los dos. Se reabre cuando el Host te envíe una cotización.",
+      "host": "Llegaron a {limit} mensajes entre los dos. Se reabre cuando envíes una cotización."
+    },
+    "unavailable": "Esta cuenta ya no está activa: no se pueden enviar mensajes.",
+    "label": "Mensaje",
+    "placeholder": "Escribe un mensaje…",
+    "send": "Enviar",
+    "sending": "Enviando…",
+    "shortcut": "Ctrl + Enter también envía.",
+    "originalLanguage": "Los mensajes se muestran en su idioma original, sin traducción.",
+    "errors": {
+      "empty": "Escribe un mensaje.",
+      "tooLong": "El mensaje es demasiado largo: el máximo es {max} caracteres.",
+      "paused": "El chat está en pausa hasta la próxima cotización.",
+      "notFound": "No encontramos esta conversación.",
+      "unavailable": "Esta cuenta ya no está activa: no se pueden enviar mensajes.",
+      "invalid": "No pudimos enviar el mensaje. Inténtalo de nuevo.",
+      "generic": "No pudimos enviar el mensaje. Inténtalo de nuevo."
+    },
+    "threadTitle": "Mensajes de la conversación"
   }
 }

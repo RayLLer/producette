@@ -71,6 +71,9 @@ export function AccountMenu({
               <Link href="/account/requests">{t('myRequests')}</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild className="min-h-11">
+              <Link href="/account/messages">{t('messages')}</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-11">
               <Link href="/account/profile">{t('myProfile')}</Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -84,6 +87,9 @@ export function AccountMenu({
             </DropdownMenuItem>
             <DropdownMenuItem asChild className="min-h-11">
               <Link href="/host/requests">{t('hostRequests')}</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-11">
+              <Link href="/host/messages">{t('messages')}</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild className="min-h-11">
               <Link href="/host/listings">{t('myListings')}</Link>

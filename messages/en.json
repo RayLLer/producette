@@ -305,7 +305,8 @@
     "calendar": "Calendar",
     "explore": "Explore",
     "myRequests": "My requests",
-    "hostRequests": "Requests"
+    "hostRequests": "Requests",
+    "messages": "Messages"
   },
   "Footer": {
     "tagline": "Everything you need to turn your idea into reality, with verified people, a clear contract and Protected Payment. Bilingual, made for Miami.",
@@ -548,7 +549,8 @@
       "home": "Home",
       "profile": "Profile",
       "verification": "Verification",
-      "requests": "Requests"
+      "requests": "Requests",
+      "messages": "Messages"
     },
     "home": {
       "hello": "Hi, {name}",
@@ -688,6 +690,10 @@
       "booking-request-missed": {
         "title": "A request expired without an answer",
         "body": "You didn't respond in time to the request for \"{title}\". Responding within 24 hours improves your place in Explore."
+      },
+      "chat-message": {
+        "title": "{name, select, none {New message} other {New message from {name}}}",
+        "body": "Open Messages to reply."
       }
     }
   },
@@ -782,7 +788,8 @@
       "catalog": "Catalog",
       "backToSite": "Back to the site",
       "review": "Review",
-      "reports": "Reports"
+      "reports": "Reports",
+      "messages": "Blocked messages"
     },
     "roles": {
       "admin": "Admin",
@@ -804,6 +811,11 @@
       "review": {
         "title": "Listing review",
         "body": "Approve or reject the listings Hosts send."
+      },
+      "messages": {
+        "title": "Blocked messages",
+        "body": "Conversations with more than 3 blocks by the contact filter, to review.",
+        "count": "{count, plural, =0 {Nothing to review} one {# conversation to review} other {# conversations to review}}"
       }
     },
     "catalog": {
@@ -995,6 +1007,48 @@
         "noOpenReports": "There are no open reports anymore. Reload the page.",
         "cannotPause": "The listing can't be paused anymore. Reload the page.",
         "generic": "It couldn't be completed. Try again."
+      }
+    },
+    "blocked": {
+      "title": "Blocked messages",
+      "intro": "Conversations with more than 3 blocks by the contact filter. Check whether the blocks were right and mark the conversation reviewed with a note for the audit log. If it gets new blocks, it comes back to the queue. Suspending accounts arrives with user management.",
+      "openTitle": "{count, plural, =0 {No conversations to review} one {# conversation to review} other {# conversations to review}}",
+      "empty": "There are no conversations to review.",
+      "pair": "{client} (Client) and {host} (Host)",
+      "noName": "No name",
+      "blockCount": "{count, plural, one {# block} other {# blocks}}",
+      "unreviewed": "{count, plural, one {# not reviewed} other {# not reviewed}}",
+      "last": "last on {date}",
+      "back": "Back to blocked messages",
+      "onlyBlocked": "Only the messages the filter masked are shown, not the rest of the conversation.",
+      "sender": {
+        "client": "Client",
+        "host": "Host"
+      },
+      "original": "Original text",
+      "shown": "What was shown",
+      "kinds": {
+        "phone": "Phone",
+        "email": "Email",
+        "handle": "@user",
+        "app": "Messaging app"
+      },
+      "reviewedOn": "Reviewed on {date}",
+      "pending": "Not reviewed",
+      "review": {
+        "title": "Mark reviewed",
+        "note": "Note",
+        "noteHint": "It goes to the audit log: whether the blocks were right or false positives, and what to do next.",
+        "submit": "Mark reviewed",
+        "done": "Conversation marked as reviewed."
+      },
+      "nothingToReview": "No blocks left to review in this conversation.",
+      "errors": {
+        "noteRequired": "Write a note.",
+        "noteTooLong": "The note is too long (1000 characters max).",
+        "notFound": "We couldn’t find this conversation.",
+        "nothingToReview": "No blocks left to review.",
+        "generic": "We couldn’t save. Please try again."
       }
     }
   },
@@ -1420,6 +1474,16 @@
         "duration": "Choose from {min} to 24 hours.",
         "people": "Choose from 1 to {max} people."
       }
+    },
+    "contact": {
+      "button": "Contact the Host",
+      "working": "Opening the chat…",
+      "errors": {
+        "own": "This is your listing: you can’t message yourself.",
+        "notFound": "This listing isn’t taking messages right now.",
+        "invalid": "We couldn’t open the chat. Please try again.",
+        "generic": "We couldn’t open the chat. Please try again."
+      }
     }
   },
   "Explore": {
@@ -1680,13 +1744,69 @@
       "open": "View the request",
       "detailTitle": "Request",
       "back": "Back to Requests",
-      "respondHint": "Soon you'll be able to respond with a message or a quote. For now you can decline it.",
+      "respondHint": "Reply in the chat or decline it: a message within the deadline counts as a response. Soon you will also be able to send a quote.",
       "client": {
         "title": "Who sent it",
         "unnamed": "No name",
         "since": "On Producette since {date}",
         "noBio": "They haven't written an introduction yet."
       }
-    }
+    },
+    "openChat": "Open the chat"
+  },
+  "Chat": {
+    "client": {
+      "title": "Messages",
+      "intro": "Your conversations with Hosts. There is one per Host, with all your requests to their listings.",
+      "empty": "You have no conversations yet. Message a Host from their listing.",
+      "explore": "Explore spaces and services"
+    },
+    "host": {
+      "title": "Messages",
+      "intro": "Your conversations with Clients. A message within 24 hours counts as a response to their requests.",
+      "empty": "You have no conversations yet."
+    },
+    "unnamed": "No name",
+    "you": "You: {body}",
+    "noMessages": "No messages yet",
+    "unread": "{count, plural, one {# unread} other {# unread}}",
+    "back": "Back to Messages",
+    "title": "Conversation with {name}",
+    "requestsTitle": "{count, plural, one {Request in this conversation} other {Requests in this conversation}}",
+    "seeRequests": "See in Requests",
+    "protection": {
+      "title": "Keep everything on Producette",
+      "body": "Off the platform you lose Pago Protegido, the contract and our help if something goes wrong. Before the contract, phone numbers, emails and social handles are hidden."
+    },
+    "emptyThread": "No messages yet. Write the first one.",
+    "masked": "Producette hid contact details in this message.",
+    "maskedSent": "We hid contact details in your message: before the contract, phone numbers, emails and social handles aren’t shared.",
+    "counter": "Before the contract: {count} of {limit} messages between you.",
+    "warning": {
+      "client": "{remaining, plural, one {# message left} other {# messages left}}. At {limit} the chat pauses until the Host sends you a quote.",
+      "host": "{remaining, plural, one {# message left} other {# messages left}}. At {limit} the chat pauses until you send a quote."
+    },
+    "paused": {
+      "title": "The chat is paused",
+      "client": "You reached {limit} messages between you. It reopens when the Host sends you a quote.",
+      "host": "You reached {limit} messages between you. It reopens when you send a quote."
+    },
+    "unavailable": "This account is no longer active: messages can’t be sent.",
+    "label": "Message",
+    "placeholder": "Write a message…",
+    "send": "Send",
+    "sending": "Sending…",
+    "shortcut": "Ctrl + Enter also sends.",
+    "originalLanguage": "Messages are shown in their original language, without translation.",
+    "errors": {
+      "empty": "Write a message.",
+      "tooLong": "The message is too long: the maximum is {max} characters.",
+      "paused": "The chat is paused until the next quote.",
+      "notFound": "We couldn’t find this conversation.",
+      "unavailable": "This account is no longer active: messages can’t be sent.",
+      "invalid": "We couldn’t send the message. Please try again.",
+      "generic": "We couldn’t send the message. Please try again."
+    },
+    "threadTitle": "Conversation messages"
   }
 }

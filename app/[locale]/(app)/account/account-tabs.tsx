@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 const TABS = [
   { href: '/account', key: 'home' },
   { href: '/account/requests', key: 'requests' },
+  { href: '/account/messages', key: 'messages' },
   { href: '/account/profile', key: 'profile' },
   { href: '/account/verification', key: 'verification' },
 ] as const;
@@ -20,7 +21,7 @@ export function AccountTabs() {
     <nav aria-label={t('label')} className="-mx-4 overflow-x-auto px-4 desktop:mx-0 desktop:px-0">
       <ul className="flex gap-1 desktop:flex-col">
         {TABS.map((tab) => {
-          const active = pathname === tab.href;
+          const active = tab.href === '/account' ? pathname === tab.href : pathname.startsWith(tab.href);
           return (
             <li key={tab.href}>
               <Link

@@ -76,6 +76,10 @@ const RULES = [
     /^(app\/\[locale\]\/\(public\)\/listings\/\[listing\]\/(actions|request-form)|app\/\[locale\]\/\(app\)\/(account|host)\/requests\/|components\/requests\/|lib\/(server|domain)\/booking-requests\.ts)/,
     ['requests'],
   ],
+  [
+    /^(app\/\[locale\]\/\(public\)\/listings\/\[listing\]\/(actions|contact-host)|app\/\[locale\]\/\(app\)\/(account|host)\/messages\/|app\/\[locale\]\/\(app\)\/chat-actions\.ts|app\/admin\/messages\/|components\/chat\/|components\/requests\/|lib\/(server|domain)\/(chat|booking-requests)\.ts)/,
+    ['chat'],
+  ],
   [/^(app\/\[locale\]\/\(public\)\/listings\/|lib\/server\/(public-listings|explore)\.ts|lib\/domain\/(public-listing|explore)\.ts|app\/sitemap\.ts|app\/\[locale\]\/\(public\)\/(explore|miami)\/|components\/explore\/|components\/map\/explore-map)/, ['public-listing']],
 ];
 

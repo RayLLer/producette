@@ -21,8 +21,9 @@ export default async function ClientRequestsPage({ params, searchParams }: Props
   const { locale } = await params;
   setRequestLocale(locale);
   const viewer = await requireOnboardedUser();
-  const [t, requests, { sent }] = await Promise.all([
+  const [t, tr, requests, { sent }] = await Promise.all([
     getTranslations('Requests.client'),
+    getTranslations('Requests'),
     listClientRequests(viewer, locale as 'es' | 'en'),
     searchParams,
   ]);
@@ -53,7 +54,12 @@ export default async function ClientRequestsPage({ params, searchParams }: Props
         <div className="grid gap-3">
           {requests.map((r) => (
             <RequestItem key={r.id} request={r} side="client" titleHref={`/listings/${r.listingId}`}>
-              {r.canClose && <CloseRequestButton id={r.id} kind="withdraw" action={withdraw} />}
+              <div className="flex flex-wrap items-center gap-3">
+                <Link href={`/account/messages/${r.conversationId}`} className="text-sm font-medium underline underline-offset-4">
+                  {tr('openChat')}
+                </Link>
+                {r.canClose && <CloseRequestButton id={r.id} kind="withdraw" action={withdraw} />}
+              </div>
             </RequestItem>
           ))}
         </div>

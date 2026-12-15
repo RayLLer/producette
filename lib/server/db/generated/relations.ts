@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { usersInAuth, accounts, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, identityVerifications, notifications, listings, listingTypes, listingZones, listingRevisions, listingPhotos, listingLocations, listingWeeklyHours, listingReports, listingCalendarBlocks, listingRankings, conversations, bookingRequests, productionTypes, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
+import { usersInAuth, accounts, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, identityVerifications, notifications, listings, listingTypes, listingZones, listingRevisions, listingPhotos, listingLocations, listingWeeklyHours, listingReports, listingCalendarBlocks, listingRankings, conversations, messages, bookingRequests, productionTypes, messageBlocks, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
 
 export const accountsRelations = relations(accounts, ({one, many}) => ({
 	usersInAuth: one(usersInAuth, {
@@ -30,17 +30,24 @@ export const accountsRelations = relations(accounts, ({one, many}) => ({
 	listingReports_resolvedBy: many(listingReports, {
 		relationName: "listingReports_resolvedBy_accounts_id"
 	}),
+	messages: many(messages),
+	bookingRequests_clientUserId: many(bookingRequests, {
+		relationName: "bookingRequests_clientUserId_accounts_id"
+	}),
+	bookingRequests_hostUserId: many(bookingRequests, {
+		relationName: "bookingRequests_hostUserId_accounts_id"
+	}),
 	conversations_clientUserId: many(conversations, {
 		relationName: "conversations_clientUserId_accounts_id"
 	}),
 	conversations_hostUserId: many(conversations, {
 		relationName: "conversations_hostUserId_accounts_id"
 	}),
-	bookingRequests_clientUserId: many(bookingRequests, {
-		relationName: "bookingRequests_clientUserId_accounts_id"
+	messageBlocks_reviewedBy: many(messageBlocks, {
+		relationName: "messageBlocks_reviewedBy_accounts_id"
 	}),
-	bookingRequests_hostUserId: many(bookingRequests, {
-		relationName: "bookingRequests_hostUserId_accounts_id"
+	messageBlocks_senderUserId: many(messageBlocks, {
+		relationName: "messageBlocks_senderUserId_accounts_id"
 	}),
 }));
 
@@ -209,7 +216,21 @@ export const listingRankingsRelations = relations(listingRankings, ({one}) => ({
 	}),
 }));
 
+export const messagesRelations = relations(messages, ({one, many}) => ({
+	conversation: one(conversations, {
+		fields: [messages.conversationId],
+		references: [conversations.id]
+	}),
+	account: one(accounts, {
+		fields: [messages.senderUserId],
+		references: [accounts.id]
+	}),
+	messageBlocks: many(messageBlocks),
+}));
+
 export const conversationsRelations = relations(conversations, ({one, many}) => ({
+	messages: many(messages),
+	bookingRequests: many(bookingRequests),
 	account_clientUserId: one(accounts, {
 		fields: [conversations.clientUserId],
 		references: [accounts.id],
@@ -220,7 +241,7 @@ export const conversationsRelations = relations(conversations, ({one, many}) => 
 		references: [accounts.id],
 		relationName: "conversations_hostUserId_accounts_id"
 	}),
-	bookingRequests: many(bookingRequests),
+	messageBlocks: many(messageBlocks),
 }));
 
 export const bookingRequestsRelations = relations(bookingRequests, ({one}) => ({
@@ -250,6 +271,27 @@ export const bookingRequestsRelations = relations(bookingRequests, ({one}) => ({
 
 export const productionTypesRelations = relations(productionTypes, ({many}) => ({
 	bookingRequests: many(bookingRequests),
+}));
+
+export const messageBlocksRelations = relations(messageBlocks, ({one}) => ({
+	conversation: one(conversations, {
+		fields: [messageBlocks.conversationId],
+		references: [conversations.id]
+	}),
+	message: one(messages, {
+		fields: [messageBlocks.messageId],
+		references: [messages.id]
+	}),
+	account_reviewedBy: one(accounts, {
+		fields: [messageBlocks.reviewedBy],
+		references: [accounts.id],
+		relationName: "messageBlocks_reviewedBy_accounts_id"
+	}),
+	account_senderUserId: one(accounts, {
+		fields: [messageBlocks.senderUserId],
+		references: [accounts.id],
+		relationName: "messageBlocks_senderUserId_accounts_id"
+	}),
 }));
 
 export const listingServiceZonesRelations = relations(listingServiceZones, ({one}) => ({

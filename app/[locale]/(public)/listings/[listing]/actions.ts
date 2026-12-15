@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { getViewer } from '@/lib/server/auth';
 import { requireOnboardedUser } from '@/lib/server/onboarding';
 import { createBookingRequest } from '@/lib/server/booking-requests';
+import { openConversationFromListing } from '@/lib/server/chat';
 import { MAX_PEOPLE, REQUEST_MAX_HOURS } from '@/lib/domain/booking-requests';
 
 // "Solicitar cotización" from the listing page (N6 part 1). Errors are keys of messages →
@@ -54,4 +55,33 @@ export async function sendRequest(_prev: RequestActionResult | null, formData: F
     return { ok: false, error: 'generic' };
   }
   redirect(`/${locale}/account/requests?sent=${id}`);
+}
+
+// "Contactar al Host" (N6 2a; decision of 2026-12-15): opens the pair's conversation, the same one
+// requests use. Without a session it returns where to log in (back to this listing).
+export type ContactActionResult = { ok: false; error: string } | { ok: false; login: string };
+
+const Contact = z.object({ id: z.uuid(), segment: z.string().min(1).max(200) });
+
+export async function contactHost(_prev: ContactActionResult | null, formData: FormData): Promise<ContactActionResult> {
+  const parsed = Contact.safeParse(Object.fromEntries(formData)); // 2. validation (shape)
+  if (!parsed.success) return { ok: false, error: 'invalid' };
+  const locale = await getLocale();
+  if (!(await getViewer())) {
+    const next = `/${locale}/listings/${encodeURIComponent(parsed.data.segment)}`;
+    return { ok: false, login: `/${locale}/login?next=${encodeURIComponent(next)}` };
+  }
+  const viewer = await requireOnboardedUser(); // 1. authentication (and onboarding done)
+
+  let id: string;
+  try {
+    // 3. a public listing that isn't the viewer's own, checked in the transaction
+    const result = await openConversationFromListing(viewer, parsed.data.id);
+    if (!result.ok) return { ok: false, error: result.error };
+    id = result.id;
+  } catch {
+    console.error('[chat] could not open a conversation');
+    return { ok: false, error: 'generic' };
+  }
+  redirect(`/${locale}/account/messages/${id}`);
 }

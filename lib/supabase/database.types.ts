@@ -222,26 +222,35 @@ export type Database = {
       }
       conversations: {
         Row: {
+          client_last_read_at: string | null
           client_user_id: string
           created_at: string
+          host_last_read_at: string | null
           host_user_id: string
           id: string
           last_activity_at: string
+          message_count: number
         }
         ComputedFields: never
         Insert: {
+          client_last_read_at?: string | null
           client_user_id: string
           created_at?: string
+          host_last_read_at?: string | null
           host_user_id: string
           id?: string
           last_activity_at?: string
+          message_count?: number
         }
         Update: {
+          client_last_read_at?: string | null
           client_user_id?: string
           created_at?: string
+          host_last_read_at?: string | null
           host_user_id?: string
           id?: string
           last_activity_at?: string
+          message_count?: number
         }
         Relationships: [
           {
@@ -1174,6 +1183,115 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "listing_zones"
             referencedColumns: ["key"]
+          },
+        ]
+      }
+      message_blocks: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          id: string
+          kinds: string[]
+          message_id: string
+          original_body: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sender_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          id?: string
+          kinds: string[]
+          message_id: string
+          original_body: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sender_user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          kinds?: string[]
+          message_id?: string
+          original_body?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sender_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_blocks_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_blocks_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: true
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_blocks_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_blocks_sender_user_id_fkey"
+            columns: ["sender_user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      messages: {
+        Row: {
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+          masked: boolean
+          sender_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          masked?: boolean
+          sender_user_id: string
+        }
+        Update: {
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          masked?: boolean
+          sender_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_sender_user_id_fkey"
+            columns: ["sender_user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
           },
         ]
       }

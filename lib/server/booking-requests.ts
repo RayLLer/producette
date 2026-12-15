@@ -129,6 +129,7 @@ export async function createBookingRequest(
 
 export interface RequestSummary {
   id: string;
+  conversationId: string;
   status: RequestStatus;
   expiredReason: ExpiredReason | null;
   startsAt: Date;
@@ -146,7 +147,7 @@ export interface RequestSummary {
   canClose: boolean;
 }
 
-async function listRequests(viewer: Viewer, side: 'client' | 'host', locale: Locale, now: Date): Promise<RequestSummary[]> {
+async function listRequests(viewer: Viewer, side: 'client' | 'host', locale: Locale, now: Date, conversationId?: string): Promise<RequestSummary[]> {
   const mine = side === 'client' ? bookingRequests.clientUserId : bookingRequests.hostUserId;
   const other = side === 'client' ? bookingRequests.hostUserId : bookingRequests.clientUserId;
   const rows = await db
@@ -163,7 +164,7 @@ async function listRequests(viewer: Viewer, side: 'client' | 'host', locale: Loc
     .innerJoin(listings, eq(listings.id, bookingRequests.listingId))
     .innerJoin(productionTypes, eq(productionTypes.key, bookingRequests.productionTypeKey))
     .leftJoin(profiles, and(eq(profiles.userId, other), eq(profiles.segment, side === 'client' ? 'host' : 'client')))
-    .where(eq(mine, viewer.id))
+    .where(and(eq(mine, viewer.id), conversationId ? eq(bookingRequests.conversationId, conversationId) : undefined))
     // Open ones first (the oldest deadline first), then the rest, newest first.
     .orderBy(sql`(${bookingRequests.status} = 'open') desc`, sql`case when ${bookingRequests.status} = 'open' then ${bookingRequests.responseDueAt} end asc`, desc(bookingRequests.createdAt))
     .limit(100);
@@ -181,6 +182,7 @@ function toSummary(
   const status = r.status as RequestStatus;
   return {
     id: r.id,
+    conversationId: r.conversationId,
     status,
     expiredReason: (r.expiredReason as ExpiredReason | null) ?? null,
     startsAt: new Date(r.startsAt),
@@ -205,6 +207,33 @@ export function listClientRequests(viewer: Viewer, locale: Locale, now = new Dat
 /** "Solicitudes" of the Host: the open ones first, by deadline. */
 export function listHostRequests(viewer: Viewer, locale: Locale, now = new Date()): Promise<RequestSummary[]> {
   return listRequests(viewer, 'host', locale, now);
+}
+
+/** The requests of one conversation, as cards in the chat (the viewer on the given side). */
+export function listConversationRequests(viewer: Viewer, side: 'client' | 'host', conversationId: string, locale: Locale, now = new Date()): Promise<RequestSummary[]> {
+  return listRequests(viewer, side, locale, now, conversationId);
+}
+
+/**
+ * Any Host action in the conversation within the 24 h counts as a response (decision of
+ * 2026-12-15): marks the open requests of the conversation still waiting, inside the caller's
+ * transaction. Returns how many it marked.
+ */
+export async function markRequestsResponded(tx: Tx, conversationId: string, now: Date): Promise<number> {
+  const at = now.toISOString();
+  const marked = await tx
+    .update(bookingRequests)
+    .set({ respondedAt: at })
+    .where(
+      and(
+        eq(bookingRequests.conversationId, conversationId),
+        eq(bookingRequests.status, 'open'),
+        isNull(bookingRequests.respondedAt),
+        sql`${bookingRequests.responseDueAt} > ${at}::timestamptz`,
+      ),
+    )
+    .returning({ id: bookingRequests.id });
+  return marked.length;
 }
 
 /** Open requests still waiting for the Host's answer (menu badge). */

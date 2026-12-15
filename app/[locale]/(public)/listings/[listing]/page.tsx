@@ -17,6 +17,7 @@ import { addDays, calendarDateIn } from '@/lib/domain/time-zone';
 import { IdentityBadge } from '@/components/site/identity-badge';
 import { AreaMap } from './area-map';
 import { RequestForm } from './request-form';
+import { ContactHost } from './contact-host';
 
 // Public listing page (N5; prototype "Ficha del espacio"; docs/explorar.md → Ficha). No session:
 // everything comes from lib/server/public-listings.ts, which only returns public data.
@@ -249,6 +250,8 @@ export default async function PublicListingPage({ params, searchParams }: Props)
           ) : (
             <p className="text-sm text-muted-foreground">{t('availability.noHours')}</p>
           )}
+          {/* Same conversation as the requests, with the same filter and limit (decision of 2026-12-15). */}
+          <ContactHost listingId={listing.id} segment={current} />
           <div className="flex gap-3 rounded-lg bg-protect/10 p-4 text-sm">
             <ShieldCheck className="size-5 shrink-0 text-protect" aria-hidden="true" />
             <div>
