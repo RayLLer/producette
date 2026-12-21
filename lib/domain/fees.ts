@@ -48,35 +48,40 @@ export function calculateFees(params: {
   const { priceInCents, settings, hostIsFounder, clientReferredByThisHost, hostFeeBps } =
     params;
 
-  if (!Number.isInteger(priceInCents) || priceInCents < 0) {
-    throw new Error('priceInCents must be a non-negative integer');
-  }
-
-  const appliedClientBps = settings.clientBps;
-
   const hostBps =
     hostFeeBps ?? (hostIsFounder ? settings.founderBps : settings.providerBps);
   const appliedPlatformBps = clientReferredByThisHost
     ? Math.min(hostBps, settings.referralBps)
     : hostBps;
 
-  const clientFeeInCents = Math.round(
-    (priceInCents * appliedClientBps) / 10000,
-  );
-  const clientTotalInCents = priceInCents + clientFeeInCents;
-  const platformFeeInCents = Math.round(
-    (priceInCents * appliedPlatformBps) / 10000,
-  );
-  const hostNetInCents = priceInCents - platformFeeInCents;
+  return feesAtRates(priceInCents, { clientBps: settings.clientBps, platformBps: appliedPlatformBps });
+}
+
+/**
+ * The amounts of a price at rates already decided and frozen on a quote (N7). A counter-offer is
+ * charged at the rates of the quote it answers, never the ones in force when it is made (CLAUDE.md:
+ * "las tasas de fee_settings guardadas en cada cotización"). Same rounding as calculateFees, which
+ * uses it: to the cent, half up.
+ */
+export function feesAtRates(priceInCents: number, rates: { clientBps: number; platformBps: number }): FeeResult {
+  if (!Number.isInteger(priceInCents) || priceInCents < 0) {
+    throw new Error('priceInCents must be a non-negative integer');
+  }
+  for (const bps of [rates.clientBps, rates.platformBps]) {
+    if (!Number.isInteger(bps) || bps < 0 || bps > 10000) throw new Error('rates must be integer basis points between 0 and 10000');
+  }
+
+  const clientFeeInCents = Math.round((priceInCents * rates.clientBps) / 10000);
+  const platformFeeInCents = Math.round((priceInCents * rates.platformBps) / 10000);
 
   return {
     priceInCents,
     clientFeeInCents,
-    clientTotalInCents,
+    clientTotalInCents: priceInCents + clientFeeInCents,
     platformFeeInCents,
-    hostNetInCents,
-    appliedPlatformBps,
-    appliedClientBps,
+    hostNetInCents: priceInCents - platformFeeInCents,
+    appliedPlatformBps: rates.platformBps,
+    appliedClientBps: rates.clientBps,
   };
 }
 

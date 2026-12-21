@@ -7,12 +7,22 @@ import { db, type Tx } from '@/lib/server/db';
 import { createListingDraft, saveListingDraft } from '@/lib/server/listings';
 import { createBookingRequest, declineRequest } from '@/lib/server/booking-requests';
 import { markConversationRead } from '@/lib/server/chat';
-import { expireQuotes, listQuoteCards, sendQuote, withdrawQuote, type SendQuoteInput } from '@/lib/server/quotes';
+import {
+  acceptQuote,
+  answerCounter,
+  counterQuote,
+  expireQuotes,
+  listQuoteCards,
+  rejectQuote,
+  sendQuote,
+  withdrawQuote,
+  type SendQuoteInput,
+} from '@/lib/server/quotes';
 import { getCurrentFeeSettings } from '@/lib/server/site';
 import { deadlineScale } from '@/lib/server/deadline-scale';
 import { ListingDraftInput } from '@/lib/domain/listings';
 import { calculateFees } from '@/lib/domain/fees';
-import { quoteValidUntil } from '@/lib/domain/deadlines';
+import { counterOfferDueAt, quoteValidUntil } from '@/lib/domain/deadlines';
 import { addDays, calendarDateIn, wallClockToInstant } from '@/lib/domain/time-zone';
 
 // Quotes against dev (N7 part 7a; decisions of 2026-12-21). The rules run in rolled-back
@@ -335,6 +345,233 @@ describe('después de enviarla', () => {
   });
 });
 
+/** Sends the default quote (or `over`) inside the transaction and returns its id. */
+async function sent(tx: Tx, over: Partial<SendQuoteInput> = {}): Promise<string> {
+  const r = await sendQuote(host(), input(over), tx);
+  if (!r.ok) throw new Error(`sendQuote: ${r.error}`);
+  return r.id;
+}
+
+const statusOf = async (tx: Tx, id: string) => (await rows(tx, sql`select status from public.quotes where id = ${id}`))[0]?.status;
+
+/** The notices of a kind to one person in the last minute, with how many emails each queued. */
+const noticesOf = (tx: Tx, userId: string, kind: string) =>
+  rows(tx, sql`select n.kind, n.link, n.params, (select count(*)::int from public.email_outbox e where e.dedupe_key = 'notification/' || n.id) as emails
+    from public.notifications n where n.user_id = ${userId} and n.kind = ${kind} and n.created_at > now() - interval '1 minute'`);
+
+describe('respuestas del Cliente (7b)', () => {
+  it('acepta: queda Aceptada, retira las activas superpuestas (no las de otra fecha) y avisa al Host con email', async () => {
+    const result = await rolledBack(async (tx) => {
+      await ready(tx);
+      const accepted = await sent(tx);
+      const otherDay = await sent(tx, { start: at(8) });
+      // An overlapping active quote can only exist from before (a new one withdraws them): copied by hand.
+      const [copy] = await rows(tx, sql`insert into public.quotes (conversation_id, listing_id, client_user_id, host_user_id, status, title,
+          starts_at, ends_at, price_cents, client_fee_cents, client_total_cents, platform_fee_cents, host_net_cents, applied_client_bps,
+          applied_platform_bps, validity_days, valid_until, sent_at)
+        select conversation_id, listing_id, client_user_id, host_user_id, 'sent', 'Copia superpuesta', starts_at + interval '2 hours',
+          ends_at + interval '2 hours', price_cents, client_fee_cents, client_total_cents, platform_fee_cents, host_net_cents,
+          applied_client_bps, applied_platform_bps, validity_days, valid_until, sent_at
+        from public.quotes where id = ${accepted} returning id`);
+      const byHost = await acceptQuote(host(), accepted, tx);
+      const ok = await acceptQuote(client(), accepted, tx);
+      const again = await acceptQuote(client(), accepted, tx);
+      const [row] = await rows(tx, sql`select status, responded_at is not null as responded, closed_at is null as open from public.quotes where id = ${accepted}`);
+      return {
+        byHost,
+        ok,
+        again,
+        row,
+        copy: await statusOf(tx, copy!.id as string),
+        otherDay: await statusOf(tx, otherDay),
+        notes: await noticesOf(tx, hostId, 'quote-accepted'),
+      };
+    });
+    expect(result).toMatchObject({
+      byHost: { ok: false, error: 'notFound' },
+      ok: { ok: true },
+      again: { ok: false, error: 'notActive' },
+      row: { status: 'accepted', responded: true, open: true },
+      copy: 'withdrawn',
+      otherDay: 'sent',
+      notes: [{ link: `/host/messages/${conversationId}`, emails: 1 }],
+    });
+  });
+
+  it('no acepta si venció, si la publicación se pausó o si el horario ya no está libre', async () => {
+    const result = await rolledBack(async (tx) => {
+      await ready(tx);
+      const late = await sent(tx);
+      await tx.execute(sql`update public.quotes set valid_until = now() - interval '1 minute' where id = ${late}`);
+      const expired = await acceptQuote(client(), late, tx);
+      const blockedId = await sent(tx, { start: at(9) });
+      await tx.execute(sql`insert into public.listing_calendar_blocks (listing_id, kind, starts_at, ends_at, blocked_until)
+        values (${listingId}, 'manual', ${at(9, 11 * 60).toISOString()}, ${at(9, 12 * 60).toISOString()}, ${at(9, 12 * 60).toISOString()})`);
+      const notFree = await acceptQuote(client(), blockedId, tx);
+      const pausedId = await sent(tx, { start: at(10) });
+      await tx.execute(sql`update public.listings set status = 'paused' where id = ${listingId}`);
+      const paused = await acceptQuote(client(), pausedId, tx);
+      return { expired, notFree, paused, stillOpen: await statusOf(tx, blockedId) };
+    });
+    expect(result).toEqual({
+      expired: { ok: false, error: 'notActive' },
+      notFree: { ok: false, error: 'notFree' },
+      paused: { ok: false, error: 'listingUnavailable' },
+      stillOpen: 'sent',
+    });
+  });
+
+  it('rechaza con motivo y nota opcionales; las dos partes los ven y el Host recibe aviso con email', async () => {
+    const result = await rolledBack(async (tx) => {
+      await ready(tx);
+      const withReason = await sent(tx);
+      const badReason = await rejectQuote(client(), withReason, { reason: 'budget' as never, note: '' }, tx);
+      const byHost = await rejectQuote(host(), withReason, { reason: null, note: '' }, tx);
+      const ok = await rejectQuote(client(), withReason, { reason: 'price', note: '  Nuestro presupuesto es de $500.  ' }, tx);
+      const [row] = await rows(tx, sql`select status, reject_reason, reject_note, closed_at is not null as closed from public.quotes where id = ${withReason}`);
+      const bare = await sent(tx, { start: at(8) });
+      await rejectQuote(client(), bare, { reason: null, note: '' }, tx);
+      const [bareRow] = await rows(tx, sql`select status, reject_reason, reject_note from public.quotes where id = ${bare}`);
+      const notes = await noticesOf(tx, hostId, 'quote-rejected');
+      return { badReason, byHost, ok, row, bareRow, notes };
+    });
+    expect(result).toMatchObject({
+      badReason: { ok: false, error: 'reason' },
+      byHost: { ok: false, error: 'notFound' },
+      ok: { ok: true },
+      row: { status: 'rejected', reject_reason: 'price', reject_note: 'Nuestro presupuesto es de $500.', closed: true },
+      bareRow: { status: 'rejected', reject_reason: null, reject_note: null },
+    });
+    expect(result.notes.map((n) => [(n.params as { reason: string }).reason, n.emails]).sort()).toEqual([
+      ['none', 1],
+      ['price', 1],
+    ]);
+  });
+
+  it('contraoferta: versión nueva enlazada, a las tasas congeladas, 24 h para el Host, tarjeta en el chat y aviso con email', async () => {
+    const now = new Date();
+    const result = await rolledBack(async (tx) => {
+      await ready(tx);
+      const original = await sent(tx);
+      // The rate changes after the quote: the counter-offer keeps the quote's 10%.
+      await tx.execute(sql`update public.profiles set host_fee_bps = 800 where user_id = ${hostId} and segment = 'host'`);
+      await tx.execute(sql`update public.conversations set message_count = 7 where id = ${conversationId}`);
+      const same = await counterQuote(client(), original, { priceCents: 67500, note: '', clause: '' }, tx, now);
+      const byHost = await counterQuote(host(), original, { priceCents: 50000, note: '', clause: '' }, tx, now);
+      const ok = await counterQuote(client(), original, { priceCents: 50000, note: ' Nuestro presupuesto es menor ', clause: 'Sin zona de carga.' }, tx, now);
+      if (!ok.ok) return { ok };
+      const twice = await counterQuote(client(), original, { priceCents: 40000, note: '', clause: '' }, tx, now);
+      const [counter] = await rows(tx, sql`select kind, previous_quote_id, version, status, title, starts_at, listing_id, price_cents,
+          client_fee_cents, client_total_cents, platform_fee_cents, host_net_cents, applied_platform_bps, note, clause, valid_until, validity_days
+        from public.quotes where id = ${ok.id}`);
+      const [orig] = await rows(tx, sql`select status, responded_at is not null as responded, closed_at is null as open from public.quotes where id = ${original}`);
+      const card = await rows(tx, sql`select sender_user_id, body from public.messages where quote_id = ${ok.id}`);
+      const [conv] = await rows(tx, sql`select message_count from public.conversations where id = ${conversationId}`);
+      const notes = await noticesOf(tx, hostId, 'quote-countered');
+      const higher = await counterQuote(client(), await sent(tx, { start: at(8) }), { priceCents: 70000, note: 'Sumamos una hora', clause: '' }, tx, now);
+      return { same, byHost, ok, twice, counter, orig, card, conv, higher, notes, original };
+    });
+    expect(result).toMatchObject({
+      same: { ok: false, error: 'samePrice' },
+      byHost: { ok: false, error: 'notFound' },
+      ok: { ok: true },
+      twice: { ok: false, error: 'notActive' },
+      orig: { status: 'countered', responded: true, open: true },
+      card: [{ sender_user_id: clientId, body: '' }],
+      conv: { message_count: 7 }, // a counter-offer isn't one of the 20 messages
+      higher: { ok: true }, // higher or lower (decision of 2026-12-21)
+    });
+    expect(result.counter).toMatchObject({
+      kind: 'counter',
+      previous_quote_id: result.original,
+      version: 2,
+      status: 'sent',
+      title: 'Sesión de fotos para catálogo',
+      listing_id: listingId,
+      price_cents: 50000,
+      client_fee_cents: 2500,
+      client_total_cents: 52500,
+      platform_fee_cents: 5000,
+      host_net_cents: 45000,
+      applied_platform_bps: 1000,
+      note: 'Nuestro presupuesto es menor',
+      clause: 'Sin zona de carga.',
+      validity_days: null,
+    });
+    expect(new Date(result.counter!.valid_until as string).getTime()).toBe(counterOfferDueAt(now, at(5), deadlineScale).getTime());
+    expect(result.notes).toEqual([{ kind: 'quote-countered', link: `/host/messages/${conversationId}`, params: { title: 'Sesión de fotos para catálogo' }, emails: 1 }]);
+  });
+});
+
+describe('respuesta del Host a la contraoferta (7b)', () => {
+  /** A quote and its counter-offer, inside the transaction. */
+  async function countered(tx: Tx, start = at(5)): Promise<string> {
+    const original = await sent(tx, { start });
+    const r = await counterQuote(client(), original, { priceCents: 50000, note: '', clause: '' }, tx);
+    if (!r.ok) throw new Error(`counterQuote: ${r.error}`);
+    return r.id;
+  }
+
+  it('al abrir el chat queda Vista; la acepta: Aceptada al precio del Cliente y aviso con email', async () => {
+    const result = await rolledBack(async (tx) => {
+      await ready(tx);
+      const counter = await countered(tx);
+      await markConversationRead(host(), conversationId, 'host', tx);
+      const seen = await statusOf(tx, counter);
+      const byClient = await answerCounter(client(), counter, 'accept', tx);
+      const ok = await answerCounter(host(), counter, 'accept', tx);
+      const again = await answerCounter(host(), counter, 'decline', tx);
+      const [row] = await rows(tx, sql`select status, price_cents, closed_at is null as open from public.quotes where id = ${counter}`);
+      return { seen, byClient, ok, again, row, notes: await noticesOf(tx, clientId, 'counter-accepted') };
+    });
+    expect(result).toMatchObject({
+      seen: 'viewed',
+      byClient: { ok: false, error: 'notFound' },
+      ok: { ok: true },
+      again: { ok: false, error: 'notActive' },
+      row: { status: 'accepted', price_cents: 50000, open: true },
+      notes: [{ link: `/account/messages/${conversationId}`, emails: 1 }],
+    });
+  });
+
+  it('la declina: termina la ronda (la cotización sigue cerrada) y aviso con email', async () => {
+    const result = await rolledBack(async (tx) => {
+      await ready(tx);
+      const counter = await countered(tx);
+      const ok = await answerCounter(host(), counter, 'decline', tx);
+      const [row] = await rows(tx, sql`select q.status, q.closed_at is not null as closed, p.status as original
+        from public.quotes q join public.quotes p on p.id = q.previous_quote_id where q.id = ${counter}`);
+      return { ok, row, notes: await noticesOf(tx, clientId, 'counter-declined') };
+    });
+    expect(result).toMatchObject({
+      ok: { ok: true },
+      row: { status: 'rejected', closed: true, original: 'countered' },
+      notes: [{ emails: 1 }],
+    });
+  });
+
+  it('vence en 24 h sin respuesta: avisa a las dos partes con email', async () => {
+    const result = await rolledBack(async (tx) => {
+      await ready(tx);
+      const counter = await countered(tx);
+      await tx.execute(sql`update public.quotes set valid_until = now() - interval '1 minute' where id = ${counter}`);
+      await expireQuotes(new Date(), tx);
+      return {
+        status: await statusOf(tx, counter),
+        client: await noticesOf(tx, clientId, 'counter-expired'),
+        host: await noticesOf(tx, hostId, 'counter-expired-host'),
+        late: await answerCounter(host(), counter, 'accept', tx),
+      };
+    });
+    expect(result).toMatchObject({
+      status: 'expired',
+      client: [{ link: `/account/messages/${conversationId}`, emails: 1 }],
+      host: [{ link: `/host/messages/${conversationId}`, emails: 1 }],
+      late: { ok: false, error: 'notActive' },
+    });
+  });
+});
+
 /** A committed quote inserted by the owner (bypasses the server), for the RLS and Realtime checks. */
 async function committedQuote(status: 'sent' | 'draft'): Promise<string> {
   const res = await owner.query(
@@ -357,11 +594,13 @@ describe('qué lee el navegador', () => {
     const draft = await committedQuote('draft');
     const forClient = await clientClient.from('quotes').select('id, price_cents, client_total_cents').in('id', [sent, draft]);
     const clientHostFee = await clientClient.from('quotes').select('platform_fee_cents').eq('id', sent);
+    const clientReason = await clientClient.from('quotes').select('reject_reason, reject_note').eq('id', sent);
     const forHost = await hostClient.from('quotes').select('id').in('id', [sent, draft]);
     const forOther = await otherClient.from('quotes').select('id').in('id', [sent, draft]);
     const forAnon = await anonClient().from('quotes').select('id').in('id', [sent, draft]);
     expect(forClient.data).toEqual([{ id: sent, price_cents: 60000, client_total_cents: 63000 }]);
     expect(clientHostFee.error?.code).toBe(PERMISSION_DENIED); // column not granted
+    expect(clientReason.data).toEqual([{ reject_reason: null, reject_note: null }]); // 7b columns granted
     expect((forHost.data ?? []).map((r) => r.id).sort()).toEqual([sent, draft].sort());
     expect(forOther.data).toEqual([]);
     expect(forAnon.error?.code).toBe(PERMISSION_DENIED);
@@ -386,9 +625,9 @@ describe('qué lee el navegador', () => {
     const sent = committedQuotes[0]!;
     const forClient = await listQuoteCards(client(), 'client', conversationId);
     const forHost = await listQuoteCards(host(), 'host', conversationId);
-    expect(forClient[sent]).toMatchObject({ clientTotalCents: 63000, host: null, canWithdraw: false });
+    expect(forClient[sent]).toMatchObject({ clientTotalCents: 63000, host: null, canWithdraw: false, canAnswer: true, clientBps: 500, previous: null });
     expect(forClient[committedQuotes[1]!]).toBeUndefined(); // draft
-    expect(forHost[sent]).toMatchObject({ host: { platformFeeCents: 6000, hostNetCents: 54000, platformBps: 1000 }, canWithdraw: true });
+    expect(forHost[sent]).toMatchObject({ host: { platformFeeCents: 6000, hostNetCents: 54000, platformBps: 1000 }, canWithdraw: true, canAnswer: false });
   });
 });
 

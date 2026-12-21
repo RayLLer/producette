@@ -2,10 +2,12 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { Client } from 'pg';
 import { authFile, hasSeed, scrollsSideways, seedEmail } from './support';
 
-// Quotes (N7 part 7a), end to end: host1 sends a quote from the chat of a paused conversation,
+// Quotes (N7 parts 7a and 7b), end to end: host1 sends a quote from the chat of a paused conversation,
 // the card reaches cliente2 without reloading (Client view: price, Pago Protegido and total; Host
 // view: commission and net), the chat reopens, the card turns "Vista" for the Host when cliente2
-// has it open, and host1 withdraws it. This pair (cliente2 ↔ host1) is used only here, so other
+// has it open, and host1 withdraws it. Then (7b) cliente2 counter-offers and host1 accepts, and
+// cliente2 rejects one quote with a reason and accepts another, each seen live by the other side
+// (those quotes are written in the database, like the server does). This pair (cliente2 ↔ host1) is used only here, so other
 // specs never touch its conversation. The listing and the conversation are built in the
 // database; host1 is verified by hosts.setup.ts and gets an active payout account here (dev has
 // no real Stripe account for the seed users). Everything is removed at the end.
@@ -39,6 +41,24 @@ async function openAs(browser: Browser, user: 'cliente2' | 'host1'): Promise<Pag
   await page.goto(user === 'cliente2' ? `/es/account/messages/${conversationId}` : `/es/host/messages/${conversationId}`);
   await expect(page.locator('[data-realtime="on"]')).toBeVisible({ timeout: 30_000 });
   return page;
+}
+
+/**
+ * A quote sent by host1 at 10:00 (Miami) `days` days from now, with its card in the chat, written
+ * like the server does (the form is tested above): $600, 5% for the Client, 10% for the Host.
+ */
+async function insertQuote(title: string, days: number): Promise<string> {
+  const [q] = await sql(
+    `insert into public.quotes (conversation_id, listing_id, client_user_id, host_user_id, status, title, starts_at, ends_at,
+       price_cents, client_fee_cents, client_total_cents, platform_fee_cents, host_net_cents, applied_client_bps, applied_platform_bps,
+       validity_days, valid_until, sent_at)
+     values ($1, $2, $3, $4, 'sent', $5, ($6::date + time '10:00') at time zone 'America/New_York',
+       ($6::date + time '14:00') at time zone 'America/New_York', 60000, 3000, 63000, 6000, 54000, 500, 1000, 7, now() + interval '2 days', now())
+     returning id`,
+    [conversationId, listingId, clientId, hostId, title, miamiDate(days)],
+  );
+  await sql(`insert into public.messages (conversation_id, sender_user_id, body, quote_id) values ($1, $2, '', $3)`, [conversationId, hostId, q!.id]);
+  return q!.id;
 }
 
 /** The calendar date in Miami `days` days from now (YYYY-MM-DD). */
@@ -91,7 +111,7 @@ test.afterAll(async () => {
   await sql('delete from public.listings where id = $1', [listingId]);
   if (createdStripeRow) await sql('delete from public.host_stripe_accounts where user_id = $1 and stripe_account_id = $2', [hostId, STRIPE_ACCOUNT]);
   const notes = (
-    await sql(`select id from public.notifications where user_id = any($1) and kind like 'quote-%' and created_at >= $2`, [[hostId, clientId], startedAt])
+    await sql(`select id from public.notifications where user_id = any($1) and (kind like 'quote-%' or kind like 'counter-%') and created_at >= $2`, [[hostId, clientId], startedAt])
   ).map((r) => r.id);
   await sql('delete from public.email_outbox where dedupe_key = any($1)', [notes.map((n) => `notification/${n}`)]);
   await sql('delete from public.notifications where id = any($1)', [notes]);
@@ -164,6 +184,91 @@ test.describe('cotizaciones desde el chat', () => {
     }
   });
 
+  test('cliente2 contraoferta y host1 la acepta, sin recargar', async ({ browser }) => {
+    test.setTimeout(180_000); // two browsers
+    const COUNTERED = `Videoclip ${stamp}`;
+    await insertQuote(COUNTERED, 7);
+    const client = await openAs(browser, 'cliente2');
+    const host = await openAs(browser, 'host1');
+    try {
+      const original = client.getByRole('article', { name: COUNTERED });
+      await client.waitForLoadState('networkidle');
+      await original.getByRole('button', { name: 'Contraofertar' }).click();
+      await original.getByLabel('Precio que propones (USD)').fill('500');
+      await expect(original.getByText(/Pagarías .*525/)).toBeVisible(); // $500 + 5%
+      await original.getByLabel('Nota para el Host (opcional)').fill('Nuestro presupuesto es de $500.');
+      await original.getByRole('button', { name: 'Enviar contraoferta' }).click();
+
+      // The counter-offer is a new card, linked to the quote, on both sides.
+      const counterOf = (page: Page) => page.getByRole('article', { name: COUNTERED }).filter({ hasText: 'Responde a la cotización' });
+      await expect(counterOf(client)).toBeVisible({ timeout: 30_000 });
+      // The quote's badge (its header says "Cotización formal").
+      await expect(original.first().getByText('Contraoferta', { exact: true })).toBeVisible();
+      const hostCounter = counterOf(host);
+      await expect(hostCounter).toBeVisible({ timeout: 15_000 });
+      await expect(hostCounter.getByText('Nuestro presupuesto es de $500.')).toBeVisible();
+      await expect(hostCounter.getByText('Recibes')).toBeVisible();
+      await expect(hostCounter).toContainText('450'); // $500 − 10%
+      // host1 has it open: cliente2 sees "Vista" without reloading.
+      await expect(counterOf(client).getByText('Vista', { exact: true })).toBeVisible({ timeout: 15_000 });
+
+      await host.waitForLoadState('networkidle');
+      await hostCounter.getByRole('button', { name: 'Aceptar contraoferta' }).click();
+      await hostCounter.getByRole('button', { name: 'Sí, aceptar' }).click();
+      await expect(hostCounter.getByText('Aceptada', { exact: true })).toBeVisible({ timeout: 30_000 });
+      await expect(counterOf(client).getByText('Aceptada', { exact: true })).toBeVisible({ timeout: 15_000 });
+      await expect(counterOf(client)).toContainText('525');
+    } finally {
+      await client.context().close();
+      await host.context().close();
+    }
+  });
+
+  test('cliente2 rechaza una con motivo y acepta otra; host1 lo ve sin recargar', async ({ browser }) => {
+    test.setTimeout(180_000); // two browsers
+    const REJECTED = `Sesión de moda ${stamp}`;
+    const ACCEPTED = `Entrevista ${stamp}`;
+    await insertQuote(REJECTED, 9);
+    await insertQuote(ACCEPTED, 11);
+    const client = await openAs(browser, 'cliente2');
+    const host = await openAs(browser, 'host1');
+    try {
+      await client.waitForLoadState('networkidle');
+      const rejected = client.getByRole('article', { name: REJECTED });
+      await rejected.getByRole('button', { name: 'Rechazar' }).click();
+      await rejected.getByLabel('Motivo (opcional)').selectOption({ label: 'Las fechas o el horario' });
+      await rejected.getByLabel('Nota para el Host (opcional)').fill('Al final rodamos en enero.');
+      await rejected.getByRole('button', { name: 'Rechazar cotización' }).click();
+      await expect(rejected.getByText('Rechazada', { exact: true })).toBeVisible({ timeout: 30_000 });
+      const hostRejected = host.getByRole('article', { name: REJECTED });
+      await expect(hostRejected.getByText('Rechazada', { exact: true })).toBeVisible({ timeout: 15_000 });
+      await expect(hostRejected.getByText('Motivo: las fechas o el horario')).toBeVisible();
+      await expect(hostRejected.getByText('Al final rodamos en enero.')).toBeVisible();
+
+      const accepted = client.getByRole('article', { name: ACCEPTED });
+      await accepted.getByRole('button', { name: 'Aceptar' }).click();
+      await expect(accepted.getByText(/pagas .*630.* con Pago Protegido/)).toBeVisible();
+      await accepted.getByRole('button', { name: 'Sí, aceptar' }).click();
+      await expect(accepted.getByText('Aceptada', { exact: true })).toBeVisible({ timeout: 30_000 });
+      await expect(accepted.getByRole('button', { name: 'Contraofertar' })).toHaveCount(0);
+      await expect(host.getByRole('article', { name: ACCEPTED }).getByText('Aceptada', { exact: true })).toBeVisible({ timeout: 15_000 });
+      await expect(host.getByRole('article', { name: ACCEPTED }).getByRole('button', { name: 'Retirar' })).toHaveCount(0);
+    } finally {
+      await client.context().close();
+      await host.context().close();
+    }
+  });
+
+  test.describe('host1 en sus avisos', () => {
+    test.use({ storageState: authFile('host1') });
+    test('ve la contraoferta, el rechazo con su motivo y la aceptación', async ({ page }) => {
+      await page.goto('/es/notifications');
+      await expect(page.getByText('Recibiste una contraoferta').first()).toBeVisible();
+      await expect(page.getByText(new RegExp(`El Cliente rechazó "Sesión de moda ${stamp}"\\. Motivo: las fechas o el horario\\.`))).toBeVisible();
+      await expect(page.getByText(`El Cliente aceptó "Entrevista ${stamp}". El siguiente paso es el contrato.`)).toBeVisible();
+    });
+  });
+
   test.describe('cliente2 en sus avisos y su bandeja', () => {
     test.use({ storageState: authFile('cliente2') });
     test('ve el aviso de la cotización y del retiro, y "Cotización" en la lista', async ({ page }) => {
@@ -183,6 +288,25 @@ test.describe('cotizaciones desde el chat', () => {
       expect(await scrollsSideways(page)).toBe(false);
       await page.goto(`/es/host/messages/${conversationId}`);
       await expect(page.getByRole('article', { name: QUOTE })).toBeVisible();
+      expect(await scrollsSideways(page)).toBe(false);
+    });
+  });
+
+  test.describe('cliente2 en teléfono', () => {
+    test.use({ storageState: authFile('cliente2'), viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    test('la contraoferta y el rechazo se abren dentro de la tarjeta sin desplazarse de lado', async ({ page }) => {
+      const PHONE = `Teléfono ${stamp}`;
+      await insertQuote(PHONE, 13);
+      await page.goto(`/es/account/messages/${conversationId}`);
+      const card = page.getByRole('article', { name: PHONE });
+      await expect(card.getByRole('button', { name: 'Contraofertar' })).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      await card.getByRole('button', { name: 'Contraofertar' }).click();
+      await expect(card.getByLabel('Precio que propones (USD)')).toBeVisible();
+      expect(await scrollsSideways(page)).toBe(false);
+      await card.getByRole('button', { name: 'Cancelar' }).click();
+      await card.getByRole('button', { name: 'Rechazar' }).click();
+      await expect(card.getByLabel('Motivo (opcional)')).toBeVisible();
       expect(await scrollsSideways(page)).toBe(false);
     });
   });

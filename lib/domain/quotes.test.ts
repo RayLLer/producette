@@ -5,6 +5,8 @@ import {
   MIN_QUOTE_CENTS,
   catalogLines,
   counterError,
+  REJECT_REASONS,
+  rejectError,
   dayLine,
   isActive,
   lineAmount,
@@ -184,5 +186,21 @@ describe('contraoferta (decisión del 21 de diciembre)', () => {
     expect(counterError({ priceCents: MAX_QUOTE_CENTS + 1, originalPriceCents: 60000, note: '', clause: '' })).toBe('aboveMaximum');
     expect(counterError({ priceCents: 50000, originalPriceCents: 60000, note: 'x'.repeat(501), clause: '' })).toBe('note');
     expect(counterError({ priceCents: 50000, originalPriceCents: 60000, note: '', clause: 'x'.repeat(2001) })).toBe('clause');
+  });
+
+  it('el precio puede subir o bajar: solo tiene que cambiar (decisión de la 7b)', () => {
+    expect(counterError({ priceCents: 65000, originalPriceCents: 60000, note: 'Sumamos una hora de montaje', clause: '' })).toBeNull();
+    expect(counterError({ priceCents: 59999, originalPriceCents: 60000, note: '', clause: '' })).toBeNull();
+  });
+});
+
+describe('rechazo (decisión de la 7b)', () => {
+  it('motivo opcional de una lista corta y nota opcional', () => {
+    expect(REJECT_REASONS).toEqual(['price', 'dates', 'foundOther', 'other']);
+    expect(rejectError({ reason: null, note: '' })).toBeNull();
+    for (const reason of REJECT_REASONS) expect(rejectError({ reason, note: 'Gracias igual' })).toBeNull();
+    expect(rejectError({ reason: 'budget' as never, note: '' })).toBe('reason');
+    expect(rejectError({ reason: 'price', note: 'x'.repeat(501) })).toBe('note');
+    expect(rejectError({ reason: null, note: ` ${'x'.repeat(500)} ` })).toBeNull();
   });
 });

@@ -1575,6 +1575,8 @@ export type Database = {
           previous_quote_id: string | null
           price_cents: number
           production_type_key: string | null
+          reject_note: string | null
+          reject_reason: string | null
           request_id: string | null
           responded_at: string | null
           sent_at: string | null
@@ -1610,6 +1612,8 @@ export type Database = {
           previous_quote_id?: string | null
           price_cents: number
           production_type_key?: string | null
+          reject_note?: string | null
+          reject_reason?: string | null
           request_id?: string | null
           responded_at?: string | null
           sent_at?: string | null
@@ -1644,6 +1648,8 @@ export type Database = {
           previous_quote_id?: string | null
           price_cents?: number
           production_type_key?: string | null
+          reject_note?: string | null
+          reject_reason?: string | null
           request_id?: string | null
           responded_at?: string | null
           sent_at?: string | null

@@ -710,6 +710,34 @@
       "quote-expired-host": {
         "title": "Tu cotización venció",
         "body": "El Cliente no respondió a tiempo la cotización \"{title}\". Puedes enviarle una nueva desde el chat."
+      },
+      "quote-accepted": {
+        "title": "Aceptaron tu cotización",
+        "body": "El Cliente aceptó \"{title}\". El siguiente paso es el contrato."
+      },
+      "quote-rejected": {
+        "title": "Rechazaron tu cotización",
+        "body": "El Cliente rechazó \"{title}\".{reason, select, none {} price { Motivo: el precio.} dates { Motivo: las fechas o el horario.} foundOther { Motivo: encontró otra opción.} other { Motivo: otro.}}"
+      },
+      "quote-countered": {
+        "title": "Recibiste una contraoferta",
+        "body": "El Cliente propone otro precio para \"{title}\". Respóndela en el chat antes de que venza."
+      },
+      "counter-accepted": {
+        "title": "Aceptaron tu contraoferta",
+        "body": "El Host aceptó tu precio para \"{title}\". El siguiente paso es el contrato."
+      },
+      "counter-declined": {
+        "title": "Declinaron tu contraoferta",
+        "body": "El Host declinó tu contraoferta para \"{title}\". Puede enviarte una cotización nueva."
+      },
+      "counter-expired": {
+        "title": "Venció tu contraoferta",
+        "body": "El Host no respondió a tiempo tu contraoferta para \"{title}\". Puedes pedirle una cotización nueva en el chat."
+      },
+      "counter-expired-host": {
+        "title": "Venció una contraoferta",
+        "body": "No respondiste a tiempo la contraoferta para \"{title}\". Puedes enviar una cotización nueva desde el chat."
       }
     }
   },
@@ -1928,7 +1956,38 @@
       "withdrawConfirm": "¿Retirar esta cotización? El Cliente ya no podrá aceptarla.",
       "withdrawYes": "Sí, retirar",
       "withdrawNo": "Cancelar",
-      "withdrawing": "Retirando…"
+      "withdrawing": "Retirando…",
+      "accept": "Aceptar",
+      "acceptConfirm": "¿Aceptar esta cotización? El siguiente paso es el contrato: lo firmas y pagas {total} con Pago Protegido.",
+      "acceptYes": "Sí, aceptar",
+      "accepting": "Aceptando…",
+      "reject": "Rechazar",
+      "rejectReason": "Motivo (opcional)",
+      "reasonNone": "Prefiero no decirlo",
+      "rejectNote": "Nota para el Host (opcional)",
+      "rejectYes": "Rechazar cotización",
+      "rejecting": "Rechazando…",
+      "counterTitle": "Tu contraoferta",
+      "counterHint": "Propón otro precio. Es una sola contraoferta por cotización y el Host tiene 24 horas para responder.",
+      "counterPrice": "Precio que propones (USD)",
+      "counterTotal": "Pagarías {total}: el precio más {percent}% de Pago Protegido.",
+      "counterNote": "Nota para el Host (opcional)",
+      "counterClause": "Cláusula adicional (opcional)",
+      "counterClauseHint": "Puedes dejarla como está o proponer otro texto.",
+      "counterSend": "Enviar contraoferta",
+      "counterSending": "Enviando…",
+      "cancel": "Cancelar",
+      "counterOf": "Responde a la cotización #{folio}, de {price}.",
+      "counterDueHost": "Responde antes del {date}",
+      "counterDueClient": "El Host responde antes del {date}",
+      "acceptCounter": "Aceptar contraoferta",
+      "acceptCounterConfirm": "¿Aceptar {price}? El Cliente pagará {total} y tú recibirás {net}.",
+      "declineCounter": "Declinar",
+      "declineCounterConfirm": "¿Declinar la contraoferta? La cotización queda cerrada; puedes enviar una nueva desde el chat.",
+      "declineYes": "Sí, declinar",
+      "saving": "Guardando…",
+      "rejectedBecause": "Motivo: {reason}",
+      "counterAction": "Contraofertar"
     },
     "status": {
       "draft": "Borrador",
@@ -1962,7 +2021,23 @@
       "tooFar": "El inicio debe estar dentro de los próximos 3 meses.",
       "step": "Elige un inicio en punto o y media.",
       "duration": "Elige entre 1 y 24 horas.",
-      "notActive": "Esta cotización ya no está activa."
+      "notActive": "Esta cotización ya no está activa.",
+      "reason": "Elige un motivo de la lista.",
+      "note": "La nota es demasiado larga.",
+      "samePrice": "Propón un precio distinto al cotizado.",
+      "alreadyCountered": "Esta cotización ya tiene una contraoferta."
+    },
+    "rejectReasons": {
+      "price": "El precio",
+      "dates": "Las fechas o el horario",
+      "foundOther": "Encontré otra opción",
+      "other": "Otro motivo"
+    },
+    "rejectReasonsShort": {
+      "price": "el precio",
+      "dates": "las fechas o el horario",
+      "foundOther": "encontró otra opción",
+      "other": "otro motivo"
     }
   }
 }
