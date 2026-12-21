@@ -520,7 +520,7 @@ export const listingRevisions = pgTable("listing_revisions", {
 	approxLat: doublePrecision("approx_lat"),
 	approxLng: doublePrecision("approx_lng"),
 	coversAllMiami: boolean("covers_all_miami").default(false).notNull(),
-	serviceZones: text("service_zones").array().default([""]).notNull(),
+	serviceZones: text("service_zones").array().default(sql`'{}'`).notNull(),
 	rejectionReason: text("rejection_reason"),
 	submittedAt: timestamp("submitted_at", { withTimezone: true, mode: 'string' }),
 	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
@@ -731,6 +731,7 @@ export const messages = pgTable("messages", {
 	body: text().notNull(),
 	masked: boolean().default(false).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	photoIds: uuid("photo_ids").array().default(sql`'{}'`).notNull(),
 }, (table) => [
 	index("messages_conversation_id_idx").using("btree", table.conversationId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops")),
 	index("messages_sender_user_id_idx").using("btree", table.senderUserId.asc().nullsLast().op("uuid_ops")),
@@ -747,7 +748,8 @@ export const messages = pgTable("messages", {
 	pgPolicy("messages: las dos personas de la conversación los leen", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(EXISTS ( SELECT 1
    FROM conversations c
   WHERE ((c.id = messages.conversation_id) AND ((c.client_user_id = ( SELECT auth.uid() AS uid)) OR (c.host_user_id = ( SELECT auth.uid() AS uid))))))` }),
-	check("messages_body_check", sql`(length(TRIM(BOTH FROM body)) >= 1) AND (length(TRIM(BOTH FROM body)) <= 4000)`),
+	check("messages_body_check", sql`(length(TRIM(BOTH FROM body)) <= 4000) AND ((length(TRIM(BOTH FROM body)) >= 1) OR (cardinality(photo_ids) >= 1))`),
+	check("messages_photo_ids_check", sql`cardinality(photo_ids) <= 5`),
 ]);
 
 export const bookingRequests = pgTable("booking_requests", {
@@ -874,6 +876,38 @@ export const messageBlocks = pgTable("message_blocks", {
 	check("message_blocks_check", sql`(reviewed_at IS NULL) = (reviewed_by IS NULL)`),
 	check("message_blocks_kinds_check", sql`(cardinality(kinds) > 0) AND (kinds <@ ARRAY['phone'::text, 'email'::text, 'handle'::text, 'app'::text])`),
 	check("message_blocks_original_body_check", sql`(length(TRIM(BOTH FROM original_body)) >= 1) AND (length(TRIM(BOTH FROM original_body)) <= 2000)`),
+]);
+
+export const messagePhotos = pgTable("message_photos", {
+	id: uuid().primaryKey().notNull(),
+	conversationId: uuid("conversation_id").notNull(),
+	uploaderUserId: uuid("uploader_user_id").notNull(),
+	messageId: uuid("message_id"),
+	width: integer().notNull(),
+	height: integer().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("message_photos_conversation_id_idx").using("btree", table.conversationId.asc().nullsLast().op("uuid_ops")),
+	index("message_photos_message_id_idx").using("btree", table.messageId.asc().nullsLast().op("uuid_ops")),
+	index("message_photos_unsent_idx").using("btree", table.createdAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(message_id IS NULL)`),
+	index("message_photos_uploader_user_id_idx").using("btree", table.uploaderUserId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.conversationId],
+			foreignColumns: [conversations.id],
+			name: "message_photos_conversation_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.messageId],
+			foreignColumns: [messages.id],
+			name: "message_photos_message_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.uploaderUserId],
+			foreignColumns: [accounts.id],
+			name: "message_photos_uploader_user_id_fkey"
+		}).onDelete("restrict"),
+	check("message_photos_height_check", sql`(height >= 1) AND (height <= 20000)`),
+	check("message_photos_width_check", sql`(width >= 1) AND (width <= 1600)`),
 ]);
 
 export const listingServiceZones = pgTable("listing_service_zones", {

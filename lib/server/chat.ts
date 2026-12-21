@@ -5,6 +5,7 @@ import { accounts, conversations, emailOutbox, listings, messageBlocks, messages
 import { logAudit, type PanelViewer, type Viewer } from '@/lib/server/auth';
 import { notify } from '@/lib/server/notifications';
 import { markRequestsResponded } from '@/lib/server/booking-requests';
+import { attachPhotos, lockUnsentPhotos } from '@/lib/server/chat-photos';
 import { initialsFor, publicHostName } from '@/lib/domain/account-display';
 import {
   BLOCKS_ALERT_THRESHOLD,
@@ -76,15 +77,19 @@ export async function openConversationFromListing(
 export interface ChatMessage {
   id: string;
   senderUserId: string;
+  /** May be empty when the message has photos. */
   body: string;
   masked: boolean;
+  /** Photos of the message, in order (N6 2b); seen through /api/chat-photos/<id>. */
+  photoIds: string[];
   createdAt: string;
 }
 
-export type SendError = MessageBodyError | 'notFound' | 'paused' | 'unavailable';
+export type SendError = MessageBodyError | 'notFound' | 'paused' | 'unavailable' | 'photosInvalid';
 
 /**
- * Sends a message: filters contact data (it goes out masked and the original is logged for the
+ * Sends a message, with up to 5 photos already processed (lib/server/chat-photos.ts): with
+ * photos the text is optional and the whole message counts as one. Filters contact data (it goes out masked and the original is logged for the
  * panel), counts it toward the 20 (the 21st is refused until a quote), marks the open requests as
  * answered when the Host writes, and tells the other person only when nothing of this sender was
  * unread (bell + email per unread burst; decisions of 2026-12-15).
@@ -95,8 +100,9 @@ export async function sendMessage(
   body: string,
   conn: Conn = db, // tests pass an outer transaction to roll everything back
   now = new Date(),
+  photoIds: readonly string[] = [],
 ): Promise<{ ok: true; message: ChatMessage; messageCount: number } | { ok: false; error: SendError }> {
-  const invalid = messageBodyError(body);
+  const invalid = messageBodyError(body, photoIds.length);
   if (invalid) return { ok: false, error: invalid };
   const original = body.trim();
 
@@ -109,6 +115,8 @@ export async function sendMessage(
     const [recipient] = await tx.select({ anonymizedAt: accounts.anonymizedAt }).from(accounts).where(eq(accounts.id, recipientId));
     if (!recipient || recipient.anonymizedAt) return { ok: false as const, error: 'unavailable' as const };
     if (chatLimit(c.messageCount).state === 'paused') return { ok: false as const, error: 'paused' as const };
+    // The photos are the sender's, of this conversation and not in a message yet (locked).
+    if (!(await lockUnsentPhotos(tx, viewer, c.id, photoIds))) return { ok: false as const, error: 'photosInvalid' as const };
 
     const filtered = filterContactData(original);
     const recipientReadAt = side === 'client' ? c.hostLastReadAt : c.clientLastReadAt;
@@ -124,6 +132,8 @@ export async function sendMessage(
       );
 
     // The count goes up before the insert: the broadcast trigger sends it with the message.
+    // The caption is filtered; the photos can't be (no image recognition in Phase 1): the chat
+    // warns that contact data in a photo breaks the rules (decision of 2026-12-15).
     const messageCount = c.messageCount + 1;
     await tx
       .update(conversations)
@@ -136,9 +146,10 @@ export async function sendMessage(
       .where(eq(conversations.id, c.id));
     const [message] = await tx
       .insert(messages)
-      .values({ conversationId: c.id, senderUserId: viewer.id, body: filtered.text, masked: filtered.masked })
+      .values({ conversationId: c.id, senderUserId: viewer.id, body: filtered.text, masked: filtered.masked, photoIds: [...photoIds] })
       .returning();
     if (!message) throw new Error('message_not_created');
+    await attachPhotos(tx, message.id, photoIds);
 
     if (filtered.masked) {
       await tx.insert(messageBlocks).values({
@@ -171,6 +182,7 @@ export async function sendMessage(
         senderUserId: message.senderUserId,
         body: message.body,
         masked: message.masked,
+        photoIds: message.photoIds,
         createdAt: new Date(message.createdAt).toISOString(),
       },
     };
@@ -227,6 +239,8 @@ export interface ConversationSummary {
   otherName: string | null;
   otherInitials: string;
   lastBody: string | null;
+  /** Photos of the last message (the preview says "Foto" when it has no text). */
+  lastPhotos: number;
   lastFromMe: boolean;
   lastActivityAt: Date;
   unread: number;
@@ -246,6 +260,10 @@ export async function listConversations(viewer: Viewer, side: ChatSide): Promise
         select m.body from public.messages m
         where m.conversation_id = "conversations"."id" order by m.created_at desc limit 1
       )`,
+      lastPhotos: sql<number>`coalesce((
+        select cardinality(m.photo_ids) from public.messages m
+        where m.conversation_id = "conversations"."id" order by m.created_at desc limit 1
+      ), 0)`,
       lastSender: sql<string | null>`(
         select m.sender_user_id from public.messages m
         where m.conversation_id = "conversations"."id" order by m.created_at desc limit 1
@@ -267,6 +285,7 @@ export async function listConversations(viewer: Viewer, side: ChatSide): Promise
     otherName: publicHostName(r.otherName),
     otherInitials: initialsFor(r.otherName),
     lastBody: r.lastBody,
+    lastPhotos: r.lastPhotos,
     lastFromMe: r.lastSender === viewer.id,
     lastActivityAt: new Date(r.lastActivityAt),
     unread: r.unread,
@@ -335,6 +354,7 @@ export async function getConversation(viewer: Viewer, id: string, side: ChatSide
       senderUserId: m.senderUserId,
       body: m.body,
       masked: m.masked,
+      photoIds: m.photoIds,
       createdAt: new Date(m.createdAt).toISOString(),
     })),
     messageCount: c.messageCount,

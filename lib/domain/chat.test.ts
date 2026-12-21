@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_CHAT_PHOTOS,
+  MAX_CHAT_PHOTO_BYTES,
+  chatPhotoIdFromUpload,
+  chatPhotoPath,
+  chatUploadPath,
+  isAcceptedChatPhoto,
   BLOCKS_ALERT_THRESHOLD,
   CHAT_EMAIL_DELAY_MINUTES,
   CHAT_MASK,
@@ -92,6 +98,42 @@ describe('messageBodyError', () => {
     expect(messageBodyError('x'.repeat(MAX_MESSAGE_LENGTH + 1))).toBe('tooLong');
     expect(messageBodyError('Hola')).toBeNull();
     expect(messageBodyError(` ${'x'.repeat(MAX_MESSAGE_LENGTH)} `)).toBeNull(); // se mide sin espacios de los bordes
+  });
+
+  it('con fotos el texto es opcional, y van hasta 5 (decisión del 15 de diciembre)', () => {
+    expect(MAX_CHAT_PHOTOS).toBe(5);
+    expect(messageBodyError('', 1)).toBeNull();
+    expect(messageBodyError('Así se ve la entrada', 5)).toBeNull();
+    expect(messageBodyError('', 6)).toBe('tooManyPhotos');
+    expect(messageBodyError('x'.repeat(MAX_MESSAGE_LENGTH + 1), 2)).toBe('tooLong');
+  });
+});
+
+describe('fotos del chat', () => {
+  const conv = '11111111-1111-4111-8111-111111111111';
+  const photo = '22222222-2222-4222-8222-222222222222';
+
+  it('acepta fotos de teléfono de hasta 10 MB', () => {
+    expect(MAX_CHAT_PHOTO_BYTES).toBe(10 * 1024 * 1024);
+    expect(isAcceptedChatPhoto('image/jpeg', 3_000_000)).toBe(true);
+    expect(isAcceptedChatPhoto('image/heic', 3_000_000)).toBe(true); // el servidor pide JPEG si no puede leerla
+    expect(isAcceptedChatPhoto('image/png', MAX_CHAT_PHOTO_BYTES + 1)).toBe(false);
+    expect(isAcceptedChatPhoto('application/pdf', 1000)).toBe(false); // documentos: después del pago (N8)
+    expect(isAcceptedChatPhoto('image/jpeg', 0)).toBe(false);
+  });
+
+  it('el original va a photo-uploads con una ruta que decide el servidor', () => {
+    const path = chatUploadPath(conv, photo);
+    expect(path).toBe(`chat/${conv}/${photo}`);
+    expect(chatPhotoIdFromUpload(conv, path)).toBe(photo);
+    expect(chatPhotoIdFromUpload('33333333-3333-4333-8333-333333333333', path)).toBeNull(); // otra conversación
+    expect(chatPhotoIdFromUpload(conv, `chat/${conv}/../x`)).toBeNull();
+    expect(chatPhotoIdFromUpload(conv, `${conv}/${photo}`)).toBeNull(); // ruta de una publicación
+  });
+
+  it('las versiones procesadas viven en chat-files, por conversación', () => {
+    expect(chatPhotoPath(conv, photo, 400)).toBe(`${conv}/${photo}-400.webp`);
+    expect(chatPhotoPath(conv, photo, 1600)).toBe(`${conv}/${photo}-1600.webp`);
   });
 });
 

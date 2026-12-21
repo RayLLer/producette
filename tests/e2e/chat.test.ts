@@ -1,10 +1,12 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { Client } from 'pg';
+import sharp from 'sharp';
+import { createClient } from '@supabase/supabase-js';
 import { authFile, hasSeed, scrollsSideways, seedEmail } from './support';
 
-// Chat (N6 part 2a), end to end: cliente2 contacts fundador1 from a listing, the messages reach
-// the other side without reloading (Realtime), contact data goes out masked, the counter warns at
-// 18 and pauses at 20, and soporte1 reviews the conversation in "Mensajes bloqueados". This pair
+// Chat (N6 parts 2a and 2b), end to end: cliente2 contacts fundador1 from a listing, the messages
+// reach the other side without reloading (Realtime), contact data goes out masked, photos arrive
+// without EXIF and only the two people can open them, the counter warns at 18 and pauses at 20, and soporte1 reviews the conversation in "Mensajes bloqueados". This pair
 // (cliente2 ↔ fundador1) is used only here, so other specs never touch its conversation. The
 // listing is built in the database; fundador1 is verified by hosts.setup.ts. Everything is
 // removed at the end (audit_log is insert-only: its rows stay, like in the other panel specs).
@@ -42,6 +44,14 @@ async function openAs(browser: Browser, user: 'cliente2' | 'fundador1'): Promise
   return page;
 }
 
+/** A camera photo with GPS in its EXIF, made on the fly (no binary files in the repo). */
+function gpsPhoto(r: number): Promise<Buffer> {
+  return sharp({ create: { width: 1200, height: 900, channels: 3, background: { r, g: 120, b: 80 } } })
+    .withExif({ IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '25/1 46/1 3054/100' } })
+    .jpeg()
+    .toBuffer();
+}
+
 async function send(page: Page, text: string) {
   const box = page.getByRole('textbox', { name: 'Mensaje' });
   await box.fill(text);
@@ -74,7 +84,13 @@ test.afterAll(async () => {
   if (!listingId) return;
   const c = await pg();
   const conv = await c.query('select id from public.conversations where client_user_id = $1 and host_user_id = $2', [clientId, hostId]);
+  const files = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
+    auth: { persistSession: false },
+  }).storage.from('chat-files');
   for (const { id } of conv.rows) {
+    await c.query('delete from public.message_photos where conversation_id = $1', [id]);
+    const { data } = await files.list(id, { limit: 1000 });
+    if (data?.length) await files.remove(data.map((o) => `${id}/${o.name}`));
     await c.query('delete from public.message_blocks where conversation_id = $1', [id]);
     await c.query('delete from public.messages where conversation_id = $1', [id]);
     await c.query('delete from public.booking_requests where conversation_id = $1', [id]);
@@ -132,6 +148,65 @@ test.describe('chat antes del contrato', () => {
     }
     const [block] = await sql('select original_body, kinds from public.message_blocks where conversation_id = $1', [conversationId]);
     expect(block).toEqual({ original_body: 'Sí. Te lo dejo en $1,500. Llámame al 305 555 1234', kinds: ['phone'] });
+  });
+
+  test('las fotos llegan sin recargar, sin EXIF, y solo las abren los dos', async ({ browser }) => {
+    test.setTimeout(180_000); // two browsers, upload to Storage + sharp
+    const client = await openAs(browser, 'cliente2');
+    const host = await openAs(browser, 'fundador1');
+    let src = '';
+    try {
+      await client.getByLabel('Agregar fotos').setInputFiles([
+        { name: 'fachada.jpg', mimeType: 'image/jpeg', buffer: await gpsPhoto(200) },
+        { name: 'patio.jpg', mimeType: 'image/jpeg', buffer: await gpsPhoto(40) },
+      ]);
+      await expect(client.getByRole('img', { name: 'Foto 2 de 2' })).toBeVisible();
+      await expect(client.getByText('Las fotos no se revisan como el texto', { exact: false })).toBeVisible();
+      await client.getByRole('button', { name: 'Quitar la foto 2' }).click();
+      await expect(client.getByRole('img', { name: 'Foto 1 de 1' })).toBeVisible();
+      await send(client, 'Así se ve la fachada');
+
+      // The host sees it live, loaded through the route that checks the session.
+      await expect(host.getByText('Así se ve la fachada')).toBeVisible({ timeout: 15_000 });
+      const thumb = host.getByRole('img', { name: 'Foto 1 de 1' });
+      await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth), { timeout: 15_000 }).toBe(400);
+      src = (await thumb.getAttribute('src'))!;
+      expect(src).toMatch(/^\/api\/chat-photos\/[0-9a-f-]{36}\?w=400$/);
+      await expect(host.getByRole('link', { name: 'Abrir en tamaño completo' })).toHaveAttribute('href', src.replace('w=400', 'w=1600'));
+      const full = await host.request.get(src.replace('w=400', 'w=1600'));
+      expect(full.status()).toBe(200);
+      const meta = await sharp(Buffer.from(await full.body())).metadata();
+      expect(meta).toMatchObject({ format: 'webp', width: 1200 });
+      expect(meta.exif).toBeUndefined(); // no GPS reaches the other person
+      await expect(host.getByText('Antes del contrato: 3 de 20 mensajes entre los dos.')).toBeVisible();
+
+      // A message with only a photo.
+      await host.getByLabel('Agregar fotos').setInputFiles([{ name: 'acceso.jpg', mimeType: 'image/jpeg', buffer: await gpsPhoto(120) }]);
+      await host.getByRole('button', { name: 'Enviar', exact: true }).click();
+      await expect(client.getByRole('img', { name: 'Foto 1 de 1' })).toHaveCount(2, { timeout: 60_000 });
+    } finally {
+      await client.context().close();
+      await host.context().close();
+    }
+
+    // Anyone else: someone signed in gets the same 404 as a missing photo; no session, 401.
+    const stranger = await browser.newContext({ storageState: authFile('cliente1') });
+    const anonymous = await browser.newContext();
+    try {
+      expect((await stranger.request.get(src, { maxRedirects: 0 })).status()).toBe(404);
+      expect((await anonymous.request.get(src, { maxRedirects: 0 })).status()).toBe(401);
+    } finally {
+      await stranger.close();
+      await anonymous.close();
+    }
+  });
+
+  test.describe('cliente2 en su bandeja', () => {
+    test.use({ storageState: authFile('cliente2') });
+    test('un mensaje solo con foto se muestra como "Foto"', async ({ page }) => {
+      await page.goto('/es/account/messages');
+      await expect(page.getByRole('link').filter({ hasText: 'Host F.' })).toContainText('Foto');
+    });
   });
 
   test('aviso en el mensaje 18 y pausa en el 20, para los dos', async ({ browser }) => {

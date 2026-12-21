@@ -22,6 +22,40 @@ export const BLOCKS_ALERT_THRESHOLD = 3;
  */
 export const CHAT_EMAIL_DELAY_MINUTES = 10;
 
+/** Photos per message before the contract (decision of 2026-12-15); the text is then optional. */
+export const MAX_CHAT_PHOTOS = 5;
+/** Per photo, as the browser uploads it (the chat-files bucket holds the processed WebP). */
+export const MAX_CHAT_PHOTO_BYTES = 10 * 1024 * 1024;
+/** Same phone formats as listing photos; the server reads the real type with sharp. */
+export const CHAT_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'] as const;
+/** Thumbnail in the thread and the full photo. */
+export const CHAT_PHOTO_WIDTHS = [400, 1600] as const;
+export type ChatPhotoWidth = (typeof CHAT_PHOTO_WIDTHS)[number];
+/** A processed photo never attached to a message (the person left without sending) is deleted after this. */
+export const UNSENT_CHAT_PHOTO_HOURS = 24;
+
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+
+export function isAcceptedChatPhoto(contentType: string, size: number): boolean {
+  return (CHAT_PHOTO_TYPES as readonly string[]).includes(contentType) && size > 0 && size <= MAX_CHAT_PHOTO_BYTES;
+}
+
+/** Where the original goes in photo-uploads (deleted after processing). */
+export function chatUploadPath(conversationId: string, photoId: string): string {
+  return `chat/${conversationId}/${photoId}`;
+}
+
+/** The photo id when the path is exactly the one the server issued for this conversation. */
+export function chatPhotoIdFromUpload(conversationId: string, path: string): string | null {
+  const match = new RegExp(`^chat/${conversationId}/(${UUID})$`, 'i').exec(path);
+  return match ? match[1]!.toLowerCase() : null;
+}
+
+/** A processed version in the private bucket chat-files. */
+export function chatPhotoPath(conversationId: string, photoId: string, width: ChatPhotoWidth): string {
+  return `${conversationId}/${photoId}-${width}.webp`;
+}
+
 export const CONTACT_KINDS = ['phone', 'email', 'handle', 'app'] as const;
 export type ContactKind = (typeof CONTACT_KINDS)[number];
 
@@ -72,12 +106,13 @@ export function filterContactData(input: string): FilterResult {
   return { text, masked: kinds.length > 0, kinds };
 }
 
-export type MessageBodyError = 'empty' | 'tooLong';
+export type MessageBodyError = 'empty' | 'tooLong' | 'tooManyPhotos';
 
-/** The text of a message, measured without the spaces at its edges. */
-export function messageBodyError(body: string): MessageBodyError | null {
+/** The text of a message, measured without the spaces at its edges. With photos it may be empty. */
+export function messageBodyError(body: string, photoCount = 0): MessageBodyError | null {
+  if (photoCount > MAX_CHAT_PHOTOS) return 'tooManyPhotos';
   const trimmed = body.trim();
-  if (trimmed.length === 0) return 'empty';
+  if (trimmed.length === 0 && photoCount === 0) return 'empty';
   if (trimmed.length > MAX_MESSAGE_LENGTH) return 'tooLong';
   return null;
 }

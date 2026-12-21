@@ -1805,8 +1805,26 @@
       "notFound": "We couldn’t find this conversation.",
       "unavailable": "This account is no longer active: messages can’t be sent.",
       "invalid": "We couldn’t send the message. Please try again.",
-      "generic": "We couldn’t send the message. Please try again."
+      "generic": "We couldn’t send the message. Please try again.",
+      "tooManyPhotos": "You can send up to {photos} photos per message.",
+      "photosInvalid": "One of the photos is no longer available. Remove it and choose it again.",
+      "typeInvalid": "Only JPEG, PNG or WebP photos up to 10 MB.",
+      "uploadFailed": "We couldn't upload one of the photos. Please try again.",
+      "unsupported": "We couldn't read one of the photos. If it's an iPhone HEIC photo, share it as JPEG or set the camera to \"Most Compatible\".",
+      "tooLarge": "One of the photos has too many pixels. Use a smaller version.",
+      "tooSmall": "One of the photos is too small."
     },
-    "threadTitle": "Conversation messages"
+    "threadTitle": "Conversation messages",
+    "photoOnly": "{count, plural, one {Photo} other {# photos}}",
+    "photos": {
+      "add": "Add photos",
+      "remove": "Remove photo {index}",
+      "alt": "Photo {index} of {count}",
+      "open": "Open full size",
+      "selected": "Photos chosen: {count} of {max}",
+      "uploading": "Uploading photos ({done} of {total})…",
+      "rule": "Photos aren't checked like text: don't show phone numbers, emails, social media or other contact details. Doing so breaks the Terms and can lead to the account being suspended.",
+      "hint": "Up to {max} photos per message (JPEG, PNG or WebP up to 10 MB)."
+    }
   }
 }
