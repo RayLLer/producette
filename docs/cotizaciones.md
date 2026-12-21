@@ -77,7 +77,7 @@ El Host elige de 1 a 7 días (7 por defecto). `valid_until` es lo que llegue pri
 
 Si eso ya pasó al enviar, responde `tooSoon`. Los días se escalan con `DEADLINE_SCALE`; el corte de 24 h no ([plazos.md](plazos.md)).
 
-El proceso `expire-quotes` corre en `sweep` cada minuto. Pasa a `expired` las `sent` y `viewed` cuyo `valid_until` ya pasó, en lotes con `FOR UPDATE SKIP LOCKED` y con la condición de estado repetida en el `UPDATE`. Mientras tanto, la tarjeta ya muestra "Vencida" si el plazo pasó. En la 7a no hay aviso por vencimiento.
+El proceso `expire-quotes` corre en `sweep` cada minuto. Pasa a `expired` las `sent` y `viewed` cuyo `valid_until` ya pasó, en lotes con `FOR UPDATE SKIP LOCKED` y con la condición de estado repetida en el `UPDATE`. Mientras tanto, la tarjeta ya muestra "Vencida" si el plazo pasó. En la misma transacción avisa a las dos partes (ver Avisos).
 
 ## Varias a la vez
 
@@ -98,6 +98,8 @@ Una conversación puede tener varias cotizaciones activas, por ejemplo para dos 
 | --- | --- | --- | --- |
 | Cotización recibida (`quote-received`) | Cliente | Sí | Sí |
 | Cotización retirada por el Host (`quote-withdrawn`) | Cliente | Sí | No |
+| Cotización vencida sin respuesta (`quote-expired`) | Cliente | Sí | Sí |
+| La misma, contada al Host (`quote-expired-host`) | Host | Sí | Sí: puede enviar una nueva |
 
 El retiro automático, cuando una cotización nueva reemplaza a otra, no manda aviso aparte: el Cliente ya recibe el de la nueva.
 

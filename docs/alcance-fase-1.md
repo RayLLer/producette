@@ -472,3 +472,4 @@ Estas decisiones completan o precisan el alcance. Si algún texto anterior parec
 - **Cláusula adicional** (21 de diciembre): la escribe el Host al enviar la cotización, y el Cliente puede proponer otro texto en la contraoferta. Al contrato pasa la de la versión aceptada.
 - **Varias cotizaciones a la vez** (21 de diciembre): en una conversación puede haber varias activas, por ejemplo una locación y un servicio, o dos fechas posibles. Si el Host envía otra para la misma publicación con horario superpuesto, la anterior se retira sola.
 - **Validez de una cotización** (21 de diciembre): 7 días por defecto. El Host puede acortarla a entre 1 y 6 días. Nunca pasa de 24 h antes del inicio.
+- **Aviso de cotización vencida** (21 de diciembre): si una cotización vence sin respuesta, el Cliente y el Host reciben un aviso en la campana y por email.

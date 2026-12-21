@@ -313,10 +313,25 @@ describe('después de enviarla', () => {
       await tx.execute(sql`update public.quotes set valid_until = now() - interval '1 minute' where id = ${sent.id}`);
       const expired = await expireQuotes(new Date(), tx);
       const [quote] = await rows(tx, sql`select status, closed_at is not null as closed from public.quotes where id = ${sent.id}`);
-      return { expired, quote };
+      const notes = await rows(tx, sql`select n.user_id, n.kind, n.link, n.params->>'title' as title,
+          (select count(*)::int from public.email_outbox e where e.dedupe_key = 'notification/' || n.id) as emails
+        from public.notifications n where n.kind in ('quote-expired', 'quote-expired-host') and n.user_id in (${clientId}, ${hostId})
+          and n.created_at > now() - interval '1 minute'
+        order by n.kind`);
+      const again = await expireQuotes(new Date(), tx); // a second sweep finds nothing to do
+      const [repeat] = await rows(tx, sql`select count(*)::int as n from public.notifications
+        where kind in ('quote-expired', 'quote-expired-host') and user_id in (${clientId}, ${hostId}) and created_at > now() - interval '1 minute'`);
+      return { expired, quote, notes, again, repeat };
     });
     expect(result.expired).toBeGreaterThanOrEqual(1);
     expect(result.quote).toEqual({ status: 'expired', closed: true });
+    // Both sides, bell and email (decision of 2026-12-21).
+    expect(result.notes).toEqual([
+      { user_id: clientId, kind: 'quote-expired', link: `/account/messages/${conversationId}`, title: 'Sesión de fotos para catálogo', emails: 1 },
+      { user_id: hostId, kind: 'quote-expired-host', link: `/host/messages/${conversationId}`, title: 'Sesión de fotos para catálogo', emails: 1 },
+    ]);
+    expect(result.again).toBe(0);
+    expect(result.repeat).toEqual({ n: 2 });
   });
 });
 

@@ -515,6 +515,10 @@ export async function listQuoteCards(viewer: Viewer, side: Side, conversationId:
  * Sent or seen quotes, and counter-offers without an answer, past their date expire. One bounded
  * batch with FOR UPDATE SKIP LOCKED; the update repeats the condition, so one answered meanwhile
  * stays as it is. The card updates by Realtime (status trigger).
+ *
+ * Both sides get a notice with email, in the same transaction (decision of 2026-12-21): the
+ * Client learns the offer is gone, the Host that they can send a new one. Counter-offers (7b)
+ * will bring their own notices.
  */
 export async function expireQuotes(now = new Date(), conn: Conn = db): Promise<number> {
   return conn.transaction(async (tx) => {
@@ -531,7 +535,30 @@ export async function expireQuotes(now = new Date(), conn: Conn = db): Promise<n
       .update(quotes)
       .set({ status: 'expired', closedAt: at })
       .where(and(inArray(quotes.id, due.map((r) => r.id)), inArray(quotes.status, ['sent', 'viewed'])))
-      .returning({ id: quotes.id });
+      .returning({
+        kind: quotes.kind,
+        title: quotes.title,
+        conversationId: quotes.conversationId,
+        clientUserId: quotes.clientUserId,
+        hostUserId: quotes.hostUserId,
+      });
+    for (const q of expired) {
+      if (q.kind !== 'quote') continue;
+      await notify(tx, {
+        userId: q.clientUserId,
+        kind: 'quote-expired',
+        params: { title: q.title },
+        link: conversationPath('client', q.conversationId),
+        email: true,
+      });
+      await notify(tx, {
+        userId: q.hostUserId,
+        kind: 'quote-expired-host',
+        params: { title: q.title },
+        link: conversationPath('host', q.conversationId),
+        email: true,
+      });
+    }
     return expired.length;
   });
 }

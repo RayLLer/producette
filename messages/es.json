@@ -702,6 +702,14 @@
       "quote-withdrawn": {
         "title": "Retiraron una cotización",
         "body": "El Host retiró la cotización \"{title}\"."
+      },
+      "quote-expired": {
+        "title": "Venció una cotización",
+        "body": "La cotización \"{title}\" venció sin respuesta. Si todavía te interesa, pídele al Host una nueva en el chat."
+      },
+      "quote-expired-host": {
+        "title": "Tu cotización venció",
+        "body": "El Cliente no respondió a tiempo la cotización \"{title}\". Puedes enviarle una nueva desde el chat."
       }
     }
   },

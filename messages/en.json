@@ -702,6 +702,14 @@
       "quote-withdrawn": {
         "title": "A quote was withdrawn",
         "body": "The Host withdrew the quote \"{title}\"."
+      },
+      "quote-expired": {
+        "title": "A quote expired",
+        "body": "The quote \"{title}\" expired without an answer. If you're still interested, ask the Host for a new one in the chat."
+      },
+      "quote-expired-host": {
+        "title": "Your quote expired",
+        "body": "The Client didn't answer the quote \"{title}\" in time. You can send a new one from the chat."
       }
     }
   },
