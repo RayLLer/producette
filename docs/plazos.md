@@ -18,8 +18,8 @@ Consecuencia práctica: si cambia un plazo o el calendario de feriados, el cambi
 | Plazo | Duración | ¿Se escala con `DEADLINE_SCALE`? |
 | --- | --- | --- |
 | Solicitud sin respuesta del Host | 24 h | Sí |
-| Validez de una cotización enviada | 7 días, y nunca después de 24 h antes del inicio de la reserva | Los 7 días sí; el corte de 24 h antes del inicio no |
-| Contraoferta sin respuesta | 24 h | Sí |
+| Validez de una cotización enviada | La elige el Host, de 1 a 7 días (7 por defecto), y nunca después de 24 h antes del inicio de la reserva (`docs/cotizaciones.md`) | Los días sí; el corte de 24 h antes del inicio no |
+| Contraoferta sin respuesta | 24 h, y nunca después de 24 h antes del inicio | Las 24 h sí; el corte no |
 | Contrato sin firmar o sin pagar | 24 h | Sí |
 | Ventana de liberación desde "Trabajo completado" | 48 h | Sí |
 | Respuesta a "No se presentó" | 48 h | Sí |
@@ -118,6 +118,8 @@ Cada proceso es un `Job` (`lib/server/jobs/types.ts`) registrado en `SWEEP_JOBS`
 El primer proceso, `close-abandoned-job-runs`, cierra las ejecuciones que quedaron "en curso" más de 15 minutos. `tests/rls/jobs.rls.test.ts` demuestra contra dev que dos ejecuciones simultáneas no procesan la misma fila.
 
 `expire-booking-requests` (N6) vence las solicitudes abiertas sin respuesta a su `response_due_at` y las abiertas cuya fecha ya llegó (`docs/solicitudes.md`).
+
+`expire-quotes` (N7) vence las cotizaciones enviadas o vistas cuyo `valid_until` ya pasó (`docs/cotizaciones.md`).
 
 ### Registro: `job_runs`
 

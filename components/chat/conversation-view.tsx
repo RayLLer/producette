@@ -5,6 +5,7 @@ import { Link } from '@/i18n/navigation';
 import type { Viewer } from '@/lib/server/auth';
 import { getConversation, type ChatSide } from '@/lib/server/chat';
 import { listConversationRequests } from '@/lib/server/booking-requests';
+import { listQuoteCards } from '@/lib/server/quotes';
 import { RequestItem } from '@/components/requests/request-item';
 import { IdentityBadge } from '@/components/site/identity-badge';
 import { ChatThread } from './chat-thread';
@@ -16,7 +17,11 @@ import { ChatThread } from './chat-thread';
 export async function ConversationView({ viewer, id, side, locale }: { viewer: Viewer; id: string; side: ChatSide; locale: 'es' | 'en' }) {
   const conversation = await getConversation(viewer, id, side);
   if (!conversation) notFound();
-  const [t, requests] = await Promise.all([getTranslations('Chat'), listConversationRequests(viewer, side, id, locale)]);
+  const [t, requests, quoteCards] = await Promise.all([
+    getTranslations('Chat'),
+    listConversationRequests(viewer, side, id, locale),
+    listQuoteCards(viewer, side, id),
+  ]);
   const name = conversation.other.name ?? t('unnamed');
   const base = side === 'client' ? '/account' : '/host';
 
@@ -51,12 +56,19 @@ export async function ConversationView({ viewer, id, side, locale }: { viewer: V
           <div className="grid gap-3 border-t p-3">
             {requests.map((r) => (
               <RequestItem key={r.id} request={r} side={side} titleHref={`/listings/${r.listingId}`}>
-                <Link
-                  href={side === 'host' ? `/host/requests/${r.id}` : '/account/requests'}
-                  className="justify-self-start text-sm font-medium underline underline-offset-4"
-                >
-                  {t('seeRequests')}
-                </Link>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  {side === 'host' && r.canClose && (
+                    <Link href={`/host/quotes/new?request=${r.id}`} className="text-sm font-medium underline underline-offset-4">
+                      {t('quoteRequest')}
+                    </Link>
+                  )}
+                  <Link
+                    href={side === 'host' ? `/host/requests/${r.id}` : '/account/requests'}
+                    className="text-sm font-medium underline underline-offset-4"
+                  >
+                    {t('seeRequests')}
+                  </Link>
+                </div>
               </RequestItem>
             ))}
           </div>
@@ -70,6 +82,7 @@ export async function ConversationView({ viewer, id, side, locale }: { viewer: V
         initialMessages={conversation.messages}
         initialCount={conversation.messageCount}
         available={conversation.other.available}
+        quoteCards={quoteCards}
       />
     </div>
   );

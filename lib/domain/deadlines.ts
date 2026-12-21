@@ -49,15 +49,31 @@ export function deadlineFrom(kind: ScaledDeadline, from: Date, scale: number): D
   return new Date(from.getTime() + Math.round(DEADLINE_HOURS[kind] * scale * HOUR_MS));
 }
 
+/** Days a Host can choose for a quote's validity (decision of 2026-12-21): 1 to 7, 7 by default. */
+export const QUOTE_VALIDITY_DAYS = { min: 1, max: 7, default: 7 } as const;
+
 /**
- * Expiry of a sent quote: 7 days (scaled) after sending, but never later than 24 h before
- * the booking starts (real hours: it depends on the event date). If the cut-off is already
- * in the past the result is in the past too; the caller must not send such a quote.
+ * Expiry of a sent quote: the days the Host chose (7 by default; scaled) after sending, but never
+ * later than 24 h before the booking starts (real hours: it depends on the event date). If the
+ * cut-off is already in the past the result is in the past too; the caller must not send such a
+ * quote.
  */
-export function quoteValidUntil(sentAt: Date, bookingStart: Date, scale: number): Date {
-  const byValidity = deadlineFrom('quoteValidity', sentAt, scale).getTime();
-  const cutoff = bookingStart.getTime() - QUOTE_CUTOFF_HOURS_BEFORE_START * HOUR_MS;
-  return new Date(Math.min(byValidity, cutoff));
+export function quoteValidUntil(sentAt: Date, bookingStart: Date, scale: number, days: number = QUOTE_VALIDITY_DAYS.default): Date {
+  if (!Number.isInteger(days) || days < QUOTE_VALIDITY_DAYS.min || days > QUOTE_VALIDITY_DAYS.max) {
+    throw new Error(`Invalid quote validity ${days}: must be ${QUOTE_VALIDITY_DAYS.min}–${QUOTE_VALIDITY_DAYS.max} days`);
+  }
+  assertScale(scale);
+  const byValidity = sentAt.getTime() + Math.round((days / QUOTE_VALIDITY_DAYS.max) * DEADLINE_HOURS.quoteValidity * scale * HOUR_MS);
+  return new Date(Math.min(byValidity, cutoffBefore(bookingStart)));
+}
+
+/** The Host must answer a counter-offer in 24 h (scaled), never later than 24 h before the start. */
+export function counterOfferDueAt(sentAt: Date, bookingStart: Date, scale: number): Date {
+  return new Date(Math.min(deadlineFrom('counterOfferResponse', sentAt, scale).getTime(), cutoffBefore(bookingStart)));
+}
+
+function cutoffBefore(bookingStart: Date): number {
+  return bookingStart.getTime() - QUOTE_CUTOFF_HOURS_BEFORE_START * HOUR_MS;
 }
 
 /**

@@ -694,6 +694,22 @@
       "chat-message": {
         "title": "{name, select, none {New message} other {New message from {name}}}",
         "body": "Open Messages to reply."
+      },
+      "quote-received": {
+        "title": "{name, select, none {New quote} other {New quote from {name}}}",
+        "body": "\"{title}\". Review it in the chat before it expires."
+      },
+      "quote-withdrawn": {
+        "title": "A quote was withdrawn",
+        "body": "The Host withdrew the quote \"{title}\"."
+      },
+      "quote-expired": {
+        "title": "A quote expired",
+        "body": "The quote \"{title}\" expired without an answer. If you're still interested, ask the Host for a new one in the chat."
+      },
+      "quote-expired-host": {
+        "title": "Your quote expired",
+        "body": "The Client didn't answer the quote \"{title}\" in time. You can send a new one from the chat."
       }
     }
   },
@@ -1752,7 +1768,8 @@
         "noBio": "They haven't written an introduction yet."
       }
     },
-    "openChat": "Open the chat"
+    "openChat": "Open the chat",
+    "quote": "Send quote"
   },
   "Chat": {
     "client": {
@@ -1776,7 +1793,7 @@
     "seeRequests": "See in Requests",
     "protection": {
       "title": "Keep everything on Producette",
-      "body": "Off the platform you lose Pago Protegido, the contract and our help if something goes wrong. Before the contract, phone numbers, emails and social handles are hidden."
+      "body": "Off the platform you lose Protected Payment, the contract and our help if something goes wrong. Before the contract, phone numbers, emails and social handles are hidden."
     },
     "emptyThread": "No messages yet. Write the first one.",
     "masked": "Producette hid contact details in this message.",
@@ -1825,6 +1842,127 @@
       "uploading": "Uploading photos ({done} of {total})…",
       "rule": "Photos aren't checked like text: don't show phone numbers, emails, social media or other contact details. Doing so breaks the Terms and can lead to the account being suspended.",
       "hint": "Up to {max} photos per message (JPEG, PNG or WebP up to 10 MB)."
+    },
+    "quoteCard": "Quote",
+    "quoteLoading": "Loading the quote…",
+    "sendQuote": "Send quote",
+    "quoteRequest": "Send quote"
+  },
+  "Quotes": {
+    "form": {
+      "metaTitle": "New quote",
+      "back": "Back to the conversation",
+      "title": "Quote for {name}",
+      "titleUnnamed": "New quote",
+      "intro": "Once sent, a quote can't be edited: if something changes, send a new one. It appears as a card in the chat, and the Client can accept it, make a counter-offer or reject it.",
+      "readiness": {
+        "notVerified": {
+          "title": "Verify your identity to send quotes",
+          "body": "Sending a quote is an action with money: verify your identity first, just once.",
+          "action": "Verify my identity"
+        },
+        "payoutsNotReady": {
+          "title": "Your payout account is not enabled yet",
+          "body": "To send a quote, Stripe has to be able to transfer the payment to you. Complete the details it asks for in Payouts.",
+          "action": "Go to Payouts"
+        }
+      },
+      "noListings": "You have no published listings with an hourly price. Publish one to send quotes.",
+      "when": "Date and time",
+      "hoursCount": "{count, plural, one {# hour} other {# hours}}",
+      "fromRequest": "Request: {people, plural, one {# person} other {# people}} · {type}",
+      "listing": "Listing",
+      "date": "Date",
+      "start": "Start",
+      "hours": "Hours",
+      "whenHint": "Between 48 hours and 3 months from today, within the listing's hours. The hours are checked when you send.",
+      "lines": "Price",
+      "linesHint": "It comes from your listing's prices. You can change quantities and prices, remove lines, or add extras and discounts.",
+      "removeLine": "Remove line {index}",
+      "remove": "Remove",
+      "description": "Description",
+      "descriptionOptional": "Description (optional)",
+      "quantity": "Quantity",
+      "unit": "Price (USD)",
+      "lineIncomplete": "Enter quantity and price",
+      "useDayRate": "Use day rate ({price})",
+      "addOvertime": "Add overtime hour",
+      "addExtra": "Add extra",
+      "addDiscount": "Add discount",
+      "details": "Details",
+      "quoteTitle": "Title",
+      "clause": "Additional clause (optional)",
+      "clauseHint": "Something you agreed on in the chat and want in the contract. The Client can propose different wording in a counter-offer.",
+      "validity": "Valid for",
+      "validityDays": "{count, plural, one {# day} other {# days}}",
+      "validityHint": "Never later than 24 hours before the start.",
+      "totals": "Summary",
+      "clientSees": "The Client sees {total}: the price plus {percent}% Protected Payment.",
+      "totalsPending": "Complete the lines to see the total.",
+      "noEdit": "It can't be edited after sending. If you send another one for the same listing and hours, this one is withdrawn automatically.",
+      "sending": "Sending…",
+      "send": "Send quote"
+    },
+    "lineKinds": {
+      "hours": "Hours",
+      "day": "Full day",
+      "overtime": "Overtime hour",
+      "cleaning": "Cleaning",
+      "extra": "Extra",
+      "discount": "Discount"
+    },
+    "amounts": {
+      "price": "Price",
+      "commission": "Producette commission ({percent}%)",
+      "net": "You receive",
+      "protection": "Protected Payment (5%)",
+      "clientTotal": "Total you pay"
+    },
+    "card": {
+      "quote": "Formal quote",
+      "counter": "Counter-offer",
+      "clientPays": "The Client pays {total}, including the 5% Protected Payment.",
+      "clause": "Additional clause",
+      "validUntil": "Expires {date}",
+      "withdraw": "Withdraw",
+      "withdrawConfirm": "Withdraw this quote? The Client will no longer be able to accept it.",
+      "withdrawYes": "Yes, withdraw",
+      "withdrawNo": "Cancel",
+      "withdrawing": "Withdrawing…"
+    },
+    "status": {
+      "draft": "Draft",
+      "sent": "Sent",
+      "viewed": "Viewed",
+      "countered": "Counter-offer",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn",
+      "expired": "Expired",
+      "converted": "Converted"
+    },
+    "errors": {
+      "generic": "We couldn't complete that. Please try again.",
+      "invalid": "Check the details of the quote.",
+      "notFound": "We couldn't find this quote or conversation.",
+      "notVerified": "Verify your identity before sending a quote.",
+      "payoutsNotReady": "Your payout account is not enabled in Stripe yet.",
+      "unavailable": "This account is no longer active.",
+      "listingUnavailable": "That listing is not published.",
+      "requestClosed": "This request is no longer open.",
+      "notFree": "Those hours aren't free on the listing.",
+      "title": "Enter a title of up to 120 characters.",
+      "noLines": "Add at least one line.",
+      "tooManyLines": "At most 20 lines.",
+      "line": "Check the lines: whole quantity, price above 0, and a description for extras and discounts.",
+      "belowMinimum": "The total must be at least {min}.",
+      "aboveMaximum": "The total is too high.",
+      "clause": "The clause is too long.",
+      "tooSoon": "The start is too close: the quote would expire before it could be accepted.",
+      "tooFar": "The start must be within the next 3 months.",
+      "step": "Choose a start on the hour or half hour.",
+      "duration": "Choose between 1 and 24 hours.",
+      "notActive": "This quote is no longer active."
     }
   }
 }

@@ -48,6 +48,14 @@ export default async function HostRequestPage({ params }: Props) {
             >
               {tr('openChat')}
             </Link>
+            {request.canClose && (
+              <Link
+                href={`/host/quotes/new?request=${request.id}`}
+                className="inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-medium hover:bg-secondary/40"
+              >
+                {tr('quote')}
+              </Link>
+            )}
             {request.canClose && <CloseRequestButton id={request.id} kind="decline" action={decline} />}
           </div>
         </RequestItem>

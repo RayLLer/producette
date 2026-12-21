@@ -1,5 +1,6 @@
-import { cleanUnsentChatPhotosJob } from '@/lib/server/chat-photos';
 import 'server-only';
+import { cleanUnsentChatPhotosJob } from '@/lib/server/chat-photos';
+import { expireQuotesJob } from '@/lib/server/quotes';
 import { eq, sql } from 'drizzle-orm';
 import { db } from '@/lib/server/db';
 import { jobRuns } from '@/lib/server/db/generated/schema';
@@ -12,7 +13,7 @@ import type { Job } from './types';
 
 /** Run every minute by /api/internal/sweep. Expiry jobs (requests, quotes, contracts,
  *  release windows, disputes…) are added here as their tables arrive. */
-export const SWEEP_JOBS: readonly Job[] = [closeAbandonedRunsJob, expireBookingRequestsJob, sendEmailOutboxJob];
+export const SWEEP_JOBS: readonly Job[] = [closeAbandonedRunsJob, expireBookingRequestsJob, expireQuotesJob, sendEmailOutboxJob];
 
 /** Run at 08:00 UTC by /api/internal/nightly: housekeeping that can wait a day, and the
  *  ranking of listings (lib/server/ranking.ts). */

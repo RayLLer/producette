@@ -43,6 +43,14 @@ export const NOTIFICATION_KINDS = [
   'booking-request-missed',
   /** N6 2a: a new message in the chat; only the first of an unread burst (web + email). */
   'chat-message',
+  /** N7: the Host sent a quote to the Client (web + email: it has an expiry date). */
+  'quote-received',
+  /** N7: the Host withdrew a quote before the Client answered (web only, to the Client). */
+  'quote-withdrawn',
+  /** N7: a quote expired without an answer, told to the Client (web + email; decision of 2026-12-21). */
+  'quote-expired',
+  /** N7: the same expiry, told to the Host (web + email: they can send a new one). */
+  'quote-expired-host',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
