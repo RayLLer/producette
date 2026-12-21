@@ -1,10 +1,11 @@
 # Chat antes del contrato
 
-Conversación entre un Cliente y un Host (N6, parte 2a: texto). Alcance: líneas 93-106; decisiones del 15 de diciembre de 2026 en la sección 5. Las fotos antes del contrato llegan en la parte 2b; el chat libre con archivos, después del pago (N8).
+Conversación entre un Cliente y un Host (N6, parte 2a: texto; parte 2b: fotos). Alcance: líneas 93-106; decisiones del 15 de diciembre de 2026 en la sección 5. El chat libre con archivos, después del pago, llega en N8.
 
 - Reglas puras: `lib/domain/chat.ts` (con sus tests)
 - Servidor: `lib/server/chat.ts`; acciones en `app/[locale]/(app)/chat-actions.ts`
-- Tablas: `messages` y `message_blocks`, más el contador y las marcas de lectura de `conversations` (migración `20261215191528_chat.sql`)
+- Tablas: `messages` y `message_blocks`, más el contador y las marcas de lectura de `conversations` (migración `20261215191528_chat.sql`); `messages.photo_ids` y `message_photos` (migración `20261215214337_chat_photos.sql`)
+- Fotos: `lib/server/chat-photos.ts`, procesadas con `processChatPhoto` de `lib/server/image-processing.ts`; se ven por `app/api/chat-photos/[id]/route.ts`
 
 ## Conversación
 
@@ -47,9 +48,29 @@ Al abrir la conversación (o recibir un mensaje con ella abierta) se marca leíd
 
 Un mensaje del Host dentro del plazo guarda `responded_at` en todas las solicitudes abiertas de la conversación que esperaban respuesta ([solicitudes.md](solicitudes.md)). Un mensaje del Cliente no.
 
+## Fotos
+
+Decisiones del 15 de diciembre: hasta 5 fotos por mensaje, de hasta 10 MB cada una; un mensaje con fotos cuenta como **un** mensaje del límite de 20, y con el chat en pausa tampoco se suben fotos.
+
+1. El navegador pide una URL firmada de subida (`createChatPhotoUploadAction`). El servidor comprueba que es una de las dos personas, que el chat no está en pausa y el tipo y tamaño, y fija la ruta `photo-uploads/chat/<conversación>/<uuid>`.
+2. El navegador sube el original con `uploadToSignedUrl`.
+3. `processChatPhotoAction` descarga el original, lo procesa con sharp (orientación aplicada, sin EXIF ni GPS, WebP de 400 y 1600 px de ancho, sin agrandar) y guarda las variantes en el bucket privado `chat-files` como `<conversación>/<foto>-<ancho>.webp`. Crea la fila de `message_photos` sin mensaje y borra el original pase lo que pase. Una foto por llamada.
+4. `sendChatMessage` recibe los ids. Dentro de la transacción del envío, el servidor bloquea las fotos (`FOR UPDATE`) y comprueba que son de quien envía, de esta conversación y que no están en otro mensaje. Luego las une al mensaje. Si alguna no cumple, responde `photosInvalid`.
+
+Si el envío falla después de subir, el navegador guarda los ids ya procesados y al reintentar no vuelve a subir esas fotos.
+
+- **Qué se filtra:** el texto que acompaña a las fotos pasa por el mismo filtro. Las fotos no se pueden filtrar. Por eso el chat muestra, al elegir fotos, que mostrar datos de contacto en una foto incumple los Términos y puede llevar a la suspensión.
+- **Pendiente:** los Términos todavía son un texto provisional. Esta regla debe quedar en la versión final.
+- **Cómo se ven:** cada `<img>` apunta a `/api/chat-photos/<id>?w=400|1600`. La ruta comprueba la sesión: sin sesión responde 401. Comprueba también que quien pide es una de las dos personas y que la foto ya está en un mensaje, o que es suya y aún no la envió. Si todo cumple, redirige a una URL firmada de 2 minutos, con `Cache-Control: private, no-store`. Una foto ajena y una inexistente responden el mismo 404.
+- **Proxy:** el proxy deja pasar `/api/*` sin el idioma en la URL.
+- **HEIC:** el sharp instalado no lee HEIC. Una foto HEIC se rechaza con un mensaje que pide compartirla como JPEG o activar "Más compatible" en la cámara. Safari en iPhone suele convertirlas a JPEG al subirlas.
+- **Conservación:** las fotos enviadas se guardan mientras exista la conversación. Si se borra una cuenta, se anonimiza y las fotos quedan como evidencia para disputas.
+- **Limpieza nocturna:** `clean-unsent-chat-photos` (en `nightly`) borra las fotos procesadas que nunca se enviaron después de 24 horas, en lotes con `FOR UPDATE SKIP LOCKED`. Los originales sin procesar los borra `clean-photo-uploads`.
+- En la bandeja, un mensaje solo con fotos se muestra como "Foto" o "N fotos".
+
 ## Tiempo real
 
-- Un trigger (`private.broadcast_message`, `security definer`) emite cada mensaje guardado con `realtime.send` en el canal privado `conversation:<id>`, con el contador ya actualizado.
+- Un trigger (`private.broadcast_message`, `security definer`) emite cada mensaje guardado con `realtime.send` en el canal privado `conversation:<id>`, con el contador ya actualizado y los ids de sus fotos (`photoIds`).
 - Una política sobre `realtime.messages` deja recibir ese canal solo a las dos personas de la conversación. No hay política de insert: el navegador no emite.
 - El navegador se une con `private: true` después de `realtime.setAuth()`. Al reconectarse recarga la página desde el servidor, porque Realtime no repite lo que pasó mientras estuvo desconectado.
 - **[Persona]** En el panel de Realtime de cada proyecto (dev, staging y producción), desactivar el acceso a canales públicos para que solo funcionen los privados.
@@ -66,11 +87,11 @@ Decisión del 15 de diciembre: `/admin/messages` lista las conversaciones con m�
 ## Pantallas
 
 - **Mensajes** en Modo Cliente (`/account/messages`, pestaña de Mi cuenta y menú) y en Modo Host (`/host/messages`, menú): una fila por conversación, la más reciente primero, con el último mensaje y cuántos hay sin leer.
-- **Conversación** (`/account/messages/<id>` y `/host/messages/<id>`): con quién es, el aviso verde de Pago Protegido, las solicitudes de la pareja, los mensajes (la lista se desplaza dentro de su caja) y el campo para escribir con el botón coral "Enviar". Ctrl + Enter también envía. Los mensajes se muestran en su idioma original.
+- **Conversación** (`/account/messages/<id>` y `/host/messages/<id>`): con quién es, el aviso verde de Pago Protegido, las solicitudes de la pareja, los mensajes (la lista se desplaza dentro de su caja) y el campo para escribir con "Agregar fotos" (botón con borde, con vista previa y "×" para quitar cada foto) y el botón coral "Enviar". Ctrl + Enter también envía. Los mensajes se muestran en su idioma original.
 - Desde Solicitudes (Cliente y Host) cada solicitud tiene "Abrir el chat".
 
 ## Seguridad
 
-- El navegador no escribe `messages` ni `conversations`: solo tienen `grant select` para `authenticated`, y RLS deja leer a las dos personas de la conversación. `message_blocks` no tiene grants para el navegador.
+- El navegador no escribe `messages` ni `conversations`: solo tienen `grant select` para `authenticated`, y RLS deja leer a las dos personas de la conversación. `message_blocks` y `message_photos` no tienen grants para el navegador. `chat-files` no tiene políticas de Storage: solo el servidor lee y firma.
 - Enviar es una Server Action: autenticación (email verificado y onboarding), validación con Zod y autorización sobre la conversación bloqueada dentro de la transacción.
-- `tests/rls/chat.rls.test.ts` lo prueba contra dev, incluido el canal privado: la pareja lo recibe y otra persona recibe "Unauthorized". `tests/e2e/chat.test.ts` prueba que un mensaje llega al otro navegador sin recargar.
+- `tests/rls/chat.rls.test.ts` lo prueba contra dev, incluido el canal privado: la pareja lo recibe y otra persona recibe "Unauthorized". `tests/rls/chat-photos.rls.test.ts` prueba el recorrido de las fotos con Storage: sin EXIF, el original borrado, quién las ve, el envío y la limpieza. `tests/e2e/chat.test.ts` prueba que un mensaje y una foto llegan al otro navegador sin recargar. También prueba que otra persona recibe 404.

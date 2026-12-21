@@ -33,8 +33,9 @@ export async function proxy(request: NextRequest) {
     return noindex(carrySupabase(supabaseResponse, NextResponse.redirect(url, 308)));
   }
 
-  // Rutas sin idioma: panel admin y auth del servidor.
-  if (pathname.startsWith('/admin') || pathname.startsWith('/auth/')) {
+  // Rutas sin idioma: panel admin, auth del servidor y las rutas /api que pasan por aquí (las que
+  // necesitan la sesión, como las fotos del chat; webhooks e internas no pasan por el proxy).
+  if (pathname.startsWith('/admin') || pathname.startsWith('/auth/') || pathname.startsWith('/api/')) {
     if (pathname.startsWith('/admin') && !claims) {
       const url = request.nextUrl.clone();
       url.pathname = '/es/login'; // the panel is in Spanish

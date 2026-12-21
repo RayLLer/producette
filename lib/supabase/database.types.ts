@@ -1252,6 +1252,59 @@ export type Database = {
           },
         ]
       }
+      message_photos: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          height: number
+          id: string
+          message_id: string | null
+          uploader_user_id: string
+          width: number
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          height: number
+          id: string
+          message_id?: string | null
+          uploader_user_id: string
+          width: number
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          height?: number
+          id?: string
+          message_id?: string | null
+          uploader_user_id?: string
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_photos_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_photos_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_photos_uploader_user_id_fkey"
+            columns: ["uploader_user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           body: string
@@ -1259,6 +1312,7 @@ export type Database = {
           created_at: string
           id: string
           masked: boolean
+          photo_ids: string[]
           sender_user_id: string
         }
         ComputedFields: never
@@ -1268,6 +1322,7 @@ export type Database = {
           created_at?: string
           id?: string
           masked?: boolean
+          photo_ids?: string[]
           sender_user_id: string
         }
         Update: {
@@ -1276,6 +1331,7 @@ export type Database = {
           created_at?: string
           id?: string
           masked?: boolean
+          photo_ids?: string[]
           sender_user_id?: string
         }
         Relationships: [

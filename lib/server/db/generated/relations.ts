@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { usersInAuth, accounts, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, identityVerifications, notifications, listings, listingTypes, listingZones, listingRevisions, listingPhotos, listingLocations, listingWeeklyHours, listingReports, listingCalendarBlocks, listingRankings, conversations, messages, bookingRequests, productionTypes, messageBlocks, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
+import { usersInAuth, accounts, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, identityVerifications, notifications, listings, listingTypes, listingZones, listingRevisions, listingPhotos, listingLocations, listingWeeklyHours, listingReports, listingCalendarBlocks, listingRankings, conversations, messages, bookingRequests, productionTypes, messageBlocks, messagePhotos, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
 
 export const accountsRelations = relations(accounts, ({one, many}) => ({
 	usersInAuth: one(usersInAuth, {
@@ -49,6 +49,7 @@ export const accountsRelations = relations(accounts, ({one, many}) => ({
 	messageBlocks_senderUserId: many(messageBlocks, {
 		relationName: "messageBlocks_senderUserId_accounts_id"
 	}),
+	messagePhotos: many(messagePhotos),
 }));
 
 export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
@@ -226,6 +227,7 @@ export const messagesRelations = relations(messages, ({one, many}) => ({
 		references: [accounts.id]
 	}),
 	messageBlocks: many(messageBlocks),
+	messagePhotos: many(messagePhotos),
 }));
 
 export const conversationsRelations = relations(conversations, ({one, many}) => ({
@@ -242,6 +244,7 @@ export const conversationsRelations = relations(conversations, ({one, many}) => 
 		relationName: "conversations_hostUserId_accounts_id"
 	}),
 	messageBlocks: many(messageBlocks),
+	messagePhotos: many(messagePhotos),
 }));
 
 export const bookingRequestsRelations = relations(bookingRequests, ({one}) => ({
@@ -291,6 +294,21 @@ export const messageBlocksRelations = relations(messageBlocks, ({one}) => ({
 		fields: [messageBlocks.senderUserId],
 		references: [accounts.id],
 		relationName: "messageBlocks_senderUserId_accounts_id"
+	}),
+}));
+
+export const messagePhotosRelations = relations(messagePhotos, ({one}) => ({
+	conversation: one(conversations, {
+		fields: [messagePhotos.conversationId],
+		references: [conversations.id]
+	}),
+	message: one(messages, {
+		fields: [messagePhotos.messageId],
+		references: [messages.id]
+	}),
+	account: one(accounts, {
+		fields: [messagePhotos.uploaderUserId],
+		references: [accounts.id]
 	}),
 }));
 

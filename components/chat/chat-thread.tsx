@@ -6,9 +6,14 @@ import { useRouter } from '@/i18n/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { MAX_MESSAGE_LENGTH, MESSAGE_LIMIT, chatLimit } from '@/lib/domain/chat';
+import { CHAT_PHOTO_TYPES, MAX_CHAT_PHOTOS, MAX_MESSAGE_LENGTH, MESSAGE_LIMIT, chatLimit, isAcceptedChatPhoto } from '@/lib/domain/chat';
 import type { ChatMessage, ChatSide } from '@/lib/server/chat';
-import { markChatRead, sendChatMessage } from '@/app/[locale]/(app)/chat-actions';
+import {
+  createChatPhotoUploadAction,
+  markChatRead,
+  processChatPhotoAction,
+  sendChatMessage,
+} from '@/app/[locale]/(app)/chat-actions';
 
 /** What the broadcast trigger of the chat migration sends with each saved message. */
 interface Broadcast extends ChatMessage {
@@ -17,8 +22,27 @@ interface Broadcast extends ChatMessage {
 
 function isBroadcast(value: unknown): value is Broadcast {
   const v = value as Partial<Broadcast> | null;
-  return Boolean(v && typeof v.id === 'string' && typeof v.body === 'string' && typeof v.senderUserId === 'string' && typeof v.messageCount === 'number');
+  return Boolean(
+    v &&
+      typeof v.id === 'string' &&
+      typeof v.body === 'string' &&
+      typeof v.senderUserId === 'string' &&
+      typeof v.messageCount === 'number' &&
+      Array.isArray(v.photoIds) &&
+      v.photoIds.every((p) => typeof p === 'string'),
+  );
 }
+
+/** A photo chosen in the composer; id is set once the server processed it (kept for a retry). */
+interface Draft {
+  key: string;
+  file: File;
+  preview: string;
+  id?: string;
+}
+
+/** A photo is always loaded through the route that checks the session (docs/chat.md). */
+const photoSrc = (id: string, width: 400 | 1600) => `/api/chat-photos/${id}?w=${width}`;
 
 function merge(list: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
   const byId = new Map(list.map((m) => [m.id, m]));
@@ -58,6 +82,9 @@ export function ChatThread({
   const messages = useMemo(() => merge(initialMessages, arrived), [initialMessages, arrived]);
   const count = Math.max(initialCount, liveCount);
   const [body, setBody] = useState('');
+  const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [maskedNotice, setMaskedNotice] = useState(false);
   const [live, setLive] = useState(false);
@@ -113,22 +140,92 @@ export function ChatThread({
   const limit = chatLimit(count);
   const canWrite = available && limit.state !== 'paused';
 
+  // Free the previews' object URLs when the thread goes away.
+  const draftsRef = useRef(drafts);
+  useEffect(() => {
+    draftsRef.current = drafts;
+  }, [drafts]);
+  useEffect(() => () => draftsRef.current.forEach((d) => URL.revokeObjectURL(d.preview)), []);
+
+  function addPhotos(files: FileList) {
+    setError(null);
+    const chosen = Array.from(files);
+    if (fileInput.current) fileInput.current.value = '';
+    if (drafts.length + chosen.length > MAX_CHAT_PHOTOS) return setError('tooManyPhotos');
+    if (chosen.some((f) => !isAcceptedChatPhoto(f.type, f.size))) return setError('typeInvalid');
+    setDrafts((current) => [
+      ...current,
+      ...chosen.map((file) => ({ key: crypto.randomUUID(), file, preview: URL.createObjectURL(file) })),
+    ]);
+  }
+
+  function removePhoto(key: string) {
+    setDrafts((current) => {
+      const gone = current.find((d) => d.key === key);
+      if (gone) URL.revokeObjectURL(gone.preview);
+      return current.filter((d) => d.key !== key);
+    });
+  }
+
+  /** Uploads and processes each photo not yet processed, one at a time; returns their ids. */
+  async function uploadDrafts(list: Draft[]): Promise<{ ok: true; ids: string[] } | { ok: false; error: string }> {
+    const supabase = createClient();
+    const ids: string[] = [];
+    let done = list.filter((d) => d.id).length;
+    setProgress({ done, total: list.length });
+    for (const d of list) {
+      if (d.id) {
+        ids.push(d.id);
+        continue;
+      }
+      const ticket = await createChatPhotoUploadAction({ conversationId, contentType: d.file.type, size: d.file.size });
+      if (!ticket.ok) return ticket;
+      const { error: uploadError } = await supabase.storage
+        .from('photo-uploads')
+        .uploadToSignedUrl(ticket.path, ticket.token, d.file, { contentType: d.file.type });
+      if (uploadError) return { ok: false, error: 'uploadFailed' };
+      const processed = await processChatPhotoAction({ conversationId, path: ticket.path });
+      if (!processed.ok) return processed;
+      ids.push(processed.id);
+      // Remember it: if sending fails, a retry doesn't upload this photo again.
+      setDrafts((current) => current.map((x) => (x.key === d.key ? { ...x, id: processed.id } : x)));
+      setProgress({ done: ++done, total: list.length });
+    }
+    return { ok: true, ids };
+  }
+
   function send() {
     const text = body;
-    if (!text.trim() || pending) return;
+    const photos = drafts;
+    if ((!text.trim() && photos.length === 0) || pending) return;
     setError(null);
     startTransition(async () => {
-      const result = await sendChatMessage({ conversationId, body: text });
-      if (!result.ok) {
-        setError(result.error);
-        if (result.error === 'paused') setLiveCount((current) => Math.max(current, MESSAGE_LIMIT));
-        return;
+      try {
+        let photoIds: string[] = [];
+        if (photos.length > 0) {
+          const uploaded = await uploadDrafts(photos);
+          if (!uploaded.ok) return failed(uploaded.error);
+          photoIds = uploaded.ids;
+        }
+        const result = await sendChatMessage({ conversationId, body: text, photoIds });
+        if (!result.ok) return failed(result.error);
+        setArrived((current) => merge(current, [result.message]));
+        setLiveCount((current) => Math.max(current, result.messageCount));
+        setMaskedNotice(result.message.masked);
+        setBody('');
+        photos.forEach((d) => URL.revokeObjectURL(d.preview));
+        setDrafts([]);
+      } catch {
+        failed('generic');
+      } finally {
+        setProgress(null);
       }
-      setArrived((current) => merge(current, [result.message]));
-      setLiveCount((current) => Math.max(current, result.messageCount));
-      setMaskedNotice(result.message.masked);
-      setBody('');
     });
+  }
+
+  function failed(code: string) {
+    setError(code);
+    if (code === 'paused') setLiveCount((current) => Math.max(current, MESSAGE_LIMIT));
   }
 
   return (
@@ -153,8 +250,32 @@ export function ChatThread({
                   mine ? 'bg-secondary text-secondary-foreground' : 'bg-muted',
                 )}
               >
+                {m.photoIds.length > 0 && (
+                  <ul className={cn('grid gap-1.5', m.photoIds.length > 1 && 'grid-cols-2')}>
+                    {m.photoIds.map((photoId, i) => (
+                      <li key={photoId}>
+                        <a
+                          href={photoSrc(photoId, 1600)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block overflow-hidden rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {/* Private photo behind a short signed URL: next/image can't optimize it. */}
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={photoSrc(photoId, 400)}
+                            alt={t('photos.alt', { index: i + 1, count: m.photoIds.length })}
+                            loading="lazy"
+                            className="aspect-square w-full max-w-60 bg-background/40 object-cover"
+                          />
+                          <span className="sr-only">{t('photos.open')}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {/* In its original language (CLAUDE.md: no translation). */}
-                <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
                 {m.masked && <p className={cn('text-xs', mine ? 'text-secondary-foreground/80' : 'text-muted-foreground')}>{t('masked')}</p>}
                 <time dateTime={m.createdAt} className={cn('text-xs', mine ? 'text-secondary-foreground/80' : 'text-muted-foreground')}>
                   {format.dateTime(new Date(m.createdAt), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
@@ -193,6 +314,33 @@ export function ChatThread({
           <label htmlFor={`${id}-body`} className="sr-only">
             {t('label')}
           </label>
+          {drafts.length > 0 && (
+            <div className="grid gap-2">
+              <ul aria-label={t('photos.selected', { count: drafts.length, max: MAX_CHAT_PHOTOS })} className="flex flex-wrap gap-2">
+                {drafts.map((d, i) => (
+                  <li key={d.key} className="relative">
+                    {/* A local preview (object URL) of a file not uploaded yet. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={d.preview}
+                      alt={t('photos.alt', { index: i + 1, count: drafts.length })}
+                      className="size-20 rounded-lg border bg-muted object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(d.key)}
+                      disabled={pending}
+                      aria-label={t('photos.remove', { index: i + 1 })}
+                      className="absolute -right-2 -top-2 grid size-7 place-items-center rounded-full border bg-background text-sm shadow-sm hover:bg-secondary disabled:opacity-60"
+                    >
+                      <span aria-hidden>×</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs font-medium">{t('photos.rule')}</p>
+            </div>
+          )}
           <div className="flex flex-col gap-2 tablet:flex-row tablet:items-end">
             <textarea
               id={`${id}-body`}
@@ -210,12 +358,31 @@ export function ChatThread({
               aria-describedby={`${id}-hint`}
               className="min-h-11 flex-1 resize-y rounded-2xl border bg-background px-4 py-2.5 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tablet:text-sm"
             />
-            <Button type="submit" disabled={pending || !body.trim()} className="h-11 px-6">
-              {pending ? t('sending') : t('send')}
-            </Button>
+            <div className="flex gap-2">
+              <label
+                className={cn(
+                  'inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-md border bg-card px-4 text-sm font-medium hover:bg-secondary tablet:flex-none',
+                  'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60',
+                )}
+              >
+                {t('photos.add')}
+                <input
+                  ref={fileInput}
+                  type="file"
+                  multiple
+                  accept={CHAT_PHOTO_TYPES.join(',')}
+                  disabled={pending || drafts.length >= MAX_CHAT_PHOTOS}
+                  className="sr-only"
+                  onChange={(e) => e.target.files?.length && addPhotos(e.target.files)}
+                />
+              </label>
+              <Button type="submit" disabled={pending || (!body.trim() && drafts.length === 0)} className="h-11 flex-1 px-6 tablet:flex-none">
+                {progress ? t('photos.uploading', progress) : pending ? t('sending') : t('send')}
+              </Button>
+            </div>
           </div>
           <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-            {t('originalLanguage')} {t('shortcut')}
+            {t('originalLanguage')} {t('shortcut')} {t('photos.hint', { max: MAX_CHAT_PHOTOS })}
           </p>
           {maskedNotice && (
             <p role="status" className="text-sm">
@@ -224,7 +391,7 @@ export function ChatThread({
           )}
           {error && (
             <p role="alert" className="text-sm text-destructive">
-              {t(`errors.${error}` as 'errors.generic', { max: MAX_MESSAGE_LENGTH })}
+              {t(`errors.${error}` as 'errors.generic', { max: MAX_MESSAGE_LENGTH, photos: MAX_CHAT_PHOTOS })}
             </p>
           )}
         </form>

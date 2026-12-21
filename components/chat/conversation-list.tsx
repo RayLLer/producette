@@ -27,7 +27,9 @@ export async function ConversationList({ viewer, side }: { viewer: Viewer; side:
       ) : (
         <ul className="divide-y rounded-lg border bg-card">
           {conversations.map((c) => {
-            const preview = c.lastBody === null ? t('noMessages') : c.lastFromMe ? t('you', { body: c.lastBody }) : c.lastBody;
+            // A message with only photos has an empty body: show how many photos it has.
+            const last = c.lastBody === null ? null : c.lastBody || t('photoOnly', { count: c.lastPhotos });
+            const preview = last === null ? t('noMessages') : c.lastFromMe ? t('you', { body: last }) : last;
             return (
               <li key={c.id}>
                 <Link href={`${base}/messages/${c.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/40">

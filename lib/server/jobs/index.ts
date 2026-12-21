@@ -1,3 +1,4 @@
+import { cleanUnsentChatPhotosJob } from '@/lib/server/chat-photos';
 import 'server-only';
 import { eq, sql } from 'drizzle-orm';
 import { db } from '@/lib/server/db';
@@ -15,7 +16,7 @@ export const SWEEP_JOBS: readonly Job[] = [closeAbandonedRunsJob, expireBookingR
 
 /** Run at 08:00 UTC by /api/internal/nightly: housekeeping that can wait a day, and the
  *  ranking of listings (lib/server/ranking.ts). */
-export const NIGHTLY_JOBS: readonly Job[] = [cleanPhotoUploadsJob, rankListingsJob];
+export const NIGHTLY_JOBS: readonly Job[] = [cleanPhotoUploadsJob, cleanUnsentChatPhotosJob, rankListingsJob];
 
 export interface JobResult {
   job: string;

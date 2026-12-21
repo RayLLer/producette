@@ -1805,8 +1805,26 @@
       "notFound": "No encontramos esta conversación.",
       "unavailable": "Esta cuenta ya no está activa: no se pueden enviar mensajes.",
       "invalid": "No pudimos enviar el mensaje. Inténtalo de nuevo.",
-      "generic": "No pudimos enviar el mensaje. Inténtalo de nuevo."
+      "generic": "No pudimos enviar el mensaje. Inténtalo de nuevo.",
+      "tooManyPhotos": "Puedes enviar hasta {photos} fotos por mensaje.",
+      "photosInvalid": "Alguna de las fotos ya no está disponible. Quítala y vuelve a elegirla.",
+      "typeInvalid": "Solo fotos JPEG, PNG o WebP de hasta 10 MB.",
+      "uploadFailed": "No pudimos subir una de las fotos. Inténtalo de nuevo.",
+      "unsupported": "No pudimos leer una de las fotos. Si es una foto HEIC del iPhone, compártela como JPEG o cambia la cámara a \"Más compatible\".",
+      "tooLarge": "Una de las fotos tiene demasiados píxeles. Usa una versión más pequeña.",
+      "tooSmall": "Una de las fotos es demasiado pequeña."
     },
-    "threadTitle": "Mensajes de la conversación"
+    "threadTitle": "Mensajes de la conversación",
+    "photoOnly": "{count, plural, one {Foto} other {# fotos}}",
+    "photos": {
+      "add": "Agregar fotos",
+      "remove": "Quitar la foto {index}",
+      "alt": "Foto {index} de {count}",
+      "open": "Abrir en tamaño completo",
+      "selected": "Fotos elegidas: {count} de {max}",
+      "uploading": "Subiendo fotos ({done} de {total})…",
+      "rule": "Las fotos no se revisan como el texto: no muestres teléfonos, emails, redes ni otros datos de contacto. Hacerlo incumple los Términos y puede llevar a la suspensión de la cuenta.",
+      "hint": "Hasta {max} fotos por mensaje (JPEG, PNG o WebP de hasta 10 MB)."
+    }
   }
 }

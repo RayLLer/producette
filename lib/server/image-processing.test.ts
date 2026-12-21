@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
-import { ImageRejected, processListingPhoto } from './image-processing';
+import { ImageRejected, processChatPhoto, processListingPhoto } from './image-processing';
 
 // A camera photo with GPS and camera data in its EXIF, made with sharp itself (no binary fixture
 // in the repo). Orientation 6 = taken with the phone rotated: the stored pixels are landscape.
@@ -69,5 +69,32 @@ describe('processListingPhoto: privacidad y tamaños', () => {
   it('rechaza lo que no es una imagen y las fotos diminutas', async () => {
     await expect(processListingPhoto(Buffer.from('%PDF-1.7 not an image'))).rejects.toBeInstanceOf(ImageRejected);
     await expect(processListingPhoto(await cameraPhoto({ width: 200, height: 150 }))).rejects.toMatchObject({ code: 'tooSmall' });
+  });
+});
+
+describe('processChatPhoto: fotos del chat (N6 2b)', () => {
+  it('quita EXIF y GPS, y deja una miniatura y la foto completa', async () => {
+    const out = await processChatPhoto(await cameraPhoto({ width: 2400, height: 1800 }));
+    expect(out.variants.map((v) => v.width)).toEqual([400, 1600]);
+    expect(out).toMatchObject({ width: 1600, height: 1200 });
+    for (const v of out.variants) {
+      const meta = await sharp(v.buffer).metadata();
+      expect(meta.format).toBe('webp');
+      expect(meta.exif).toBeUndefined();
+      expect(meta.icc).toBeUndefined();
+      expect(meta.xmp).toBeUndefined();
+      expect(v.buffer.toString('latin1')).not.toContain('TestPhone');
+    }
+  });
+
+  it('acepta fotos chicas (una captura) sin agrandarlas, derechas', async () => {
+    const small = await processChatPhoto(await cameraPhoto({ width: 300, height: 200 }));
+    expect((await sharp(small.variants[1]!.buffer).metadata()).width).toBe(300);
+    const portrait = await processChatPhoto(await cameraPhoto({ width: 1600, height: 1200, orientation: 6 }));
+    expect(portrait.height).toBeGreaterThan(portrait.width);
+  });
+
+  it('rechaza lo que no es una imagen', async () => {
+    await expect(processChatPhoto(Buffer.from('%PDF-1.7 not an image'))).rejects.toMatchObject({ code: 'unsupported' });
   });
 });
