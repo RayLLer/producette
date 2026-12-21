@@ -421,7 +421,7 @@ Este paso pone staging y producción en internet y sube el costo a $45 al mes. H
 ### Cuentas y configuración \[Persona\]
 
 - [ ] **Vercel Pro** con un usuario y Vercel CLI autenticado con `vercel login`. Importa el repositorio, crea el entorno personalizado staging y asigna `staging.producette.com` y `producette.com` (registros DNS).
-- [ ] **Supabase**: una organización Pro con `producette-prod` en East US, con la misma configuración del Paso 0. En producción, URL del sitio `https://producette.com`, confirmación de email, Resend como SMTP y el proveedor Google con un cliente OAuth propio de producción. En staging, URL del sitio `https://staging.producette.com` y solo esa redirección.
+- [ ] **Supabase**: una organización Pro con `producette-prod` en East US, con la misma configuración del Paso 0. En producción, URL del sitio `https://producette.com`, confirmación de email, Resend como SMTP y el proveedor Google con un cliente OAuth propio de producción. En staging, URL del sitio `https://staging.producette.com` y solo esa redirección. En el panel de Realtime de producción, desactivar el acceso a canales públicos: el chat solo usa canales privados. En dev y staging ya está desactivado desde el 21 de diciembre de 2026.
 - [ ] **Vault**: `app_url` y `cron_secret` en staging y en producción, como dice el Paso 6.
 - [ ] **Stripe**: los tres destinos de webhook de la sandbox staging (Paso 5), la revisión del 1099-K y el modo live con sus propios tres destinos hacia producette.com.
 - [ ] **Variables de Vercel**: Claude Code carga las de staging; tú cargas las de producción como sensibles, incluida una clave de Resend y un token de Mapbox solo para producción.

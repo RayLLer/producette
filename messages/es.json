@@ -694,6 +694,14 @@
       "chat-message": {
         "title": "{name, select, none {Nuevo mensaje} other {Nuevo mensaje de {name}}}",
         "body": "Ábrelo en Mensajes para responder."
+      },
+      "quote-received": {
+        "title": "{name, select, none {Nueva cotización} other {Nueva cotización de {name}}}",
+        "body": "\"{title}\". Revísala en el chat antes de que venza."
+      },
+      "quote-withdrawn": {
+        "title": "Retiraron una cotización",
+        "body": "El Host retiró la cotización \"{title}\"."
       }
     }
   },
@@ -1752,7 +1760,8 @@
         "noBio": "Todavía no escribió su presentación."
       }
     },
-    "openChat": "Abrir el chat"
+    "openChat": "Abrir el chat",
+    "quote": "Cotizar"
   },
   "Chat": {
     "client": {
@@ -1825,6 +1834,127 @@
       "uploading": "Subiendo fotos ({done} de {total})…",
       "rule": "Las fotos no se revisan como el texto: no muestres teléfonos, emails, redes ni otros datos de contacto. Hacerlo incumple los Términos y puede llevar a la suspensión de la cuenta.",
       "hint": "Hasta {max} fotos por mensaje (JPEG, PNG o WebP de hasta 10 MB)."
+    },
+    "quoteCard": "Cotización",
+    "quoteLoading": "Cargando la cotización…",
+    "sendQuote": "Enviar cotización",
+    "quoteRequest": "Cotizar"
+  },
+  "Quotes": {
+    "form": {
+      "metaTitle": "Nueva cotización",
+      "back": "Volver a la conversación",
+      "title": "Cotizar a {name}",
+      "titleUnnamed": "Nueva cotización",
+      "intro": "Una vez enviada, la cotización no se edita: si algo cambia, envía una nueva. Aparece como tarjeta en el chat y el Cliente la puede aceptar, contraofertar o rechazar.",
+      "readiness": {
+        "notVerified": {
+          "title": "Verifica tu identidad para cotizar",
+          "body": "Enviar una cotización es una acción con dinero: antes, verifica tu identidad una sola vez.",
+          "action": "Verificar mi identidad"
+        },
+        "payoutsNotReady": {
+          "title": "Tu cuenta de cobro todavía no está habilitada",
+          "body": "Para enviar una cotización, Stripe tiene que poder transferirte el pago. Completa los datos que te pide en Cobros.",
+          "action": "Ir a Cobros"
+        }
+      },
+      "noListings": "No tienes publicaciones publicadas con precio por hora. Publica una para poder cotizar.",
+      "when": "Fecha y horario",
+      "hoursCount": "{count, plural, one {# hora} other {# horas}}",
+      "fromRequest": "Solicitud: {people, plural, one {# persona} other {# personas}} · {type}",
+      "listing": "Publicación",
+      "date": "Fecha",
+      "start": "Inicio",
+      "hours": "Horas",
+      "whenHint": "Entre 48 horas y 3 meses desde hoy, dentro del horario de la publicación. Las horas se comprueban al enviar.",
+      "lines": "Precio",
+      "linesHint": "Sale del precio de tu publicación. Puedes cambiar cantidades y precios, quitar líneas o agregar extras y descuentos.",
+      "removeLine": "Quitar la línea {index}",
+      "remove": "Quitar",
+      "description": "Descripción",
+      "descriptionOptional": "Descripción (opcional)",
+      "quantity": "Cantidad",
+      "unit": "Precio (USD)",
+      "lineIncomplete": "Completa cantidad y precio",
+      "useDayRate": "Usar precio por día ({price})",
+      "addOvertime": "Agregar hora extra",
+      "addExtra": "Agregar extra",
+      "addDiscount": "Agregar descuento",
+      "details": "Detalles",
+      "quoteTitle": "Título",
+      "clause": "Cláusula adicional (opcional)",
+      "clauseHint": "Algo que acordaron en el chat y quieren en el contrato. El Cliente puede proponer otro texto en una contraoferta.",
+      "validity": "Vigencia",
+      "validityDays": "{count, plural, one {# día} other {# días}}",
+      "validityHint": "Nunca después de 24 horas antes del inicio.",
+      "totals": "Resumen",
+      "clientSees": "El Cliente ve {total}: el precio más {percent}% de Pago Protegido.",
+      "totalsPending": "Completa las líneas para ver el total.",
+      "noEdit": "Después de enviarla no se puede editar. Si envías otra para la misma publicación y horario, esta se retira sola.",
+      "sending": "Enviando…",
+      "send": "Enviar cotización"
+    },
+    "lineKinds": {
+      "hours": "Horas",
+      "day": "Día completo",
+      "overtime": "Hora extra",
+      "cleaning": "Limpieza",
+      "extra": "Extra",
+      "discount": "Descuento"
+    },
+    "amounts": {
+      "price": "Precio",
+      "commission": "Comisión de Producette ({percent}%)",
+      "net": "Recibes",
+      "protection": "Pago Protegido (5%)",
+      "clientTotal": "Total que pagas"
+    },
+    "card": {
+      "quote": "Cotización formal",
+      "counter": "Contraoferta",
+      "clientPays": "El Cliente paga {total}, con el 5% de Pago Protegido.",
+      "clause": "Cláusula adicional",
+      "validUntil": "Vence el {date}",
+      "withdraw": "Retirar",
+      "withdrawConfirm": "¿Retirar esta cotización? El Cliente ya no podrá aceptarla.",
+      "withdrawYes": "Sí, retirar",
+      "withdrawNo": "Cancelar",
+      "withdrawing": "Retirando…"
+    },
+    "status": {
+      "draft": "Borrador",
+      "sent": "Enviada",
+      "viewed": "Vista",
+      "countered": "Contraoferta",
+      "accepted": "Aceptada",
+      "rejected": "Rechazada",
+      "withdrawn": "Retirada",
+      "expired": "Vencida",
+      "converted": "Convertida"
+    },
+    "errors": {
+      "generic": "No pudimos completar la acción. Inténtalo de nuevo.",
+      "invalid": "Revisa los datos de la cotización.",
+      "notFound": "No encontramos esta cotización o conversación.",
+      "notVerified": "Verifica tu identidad antes de enviar una cotización.",
+      "payoutsNotReady": "Tu cuenta de cobro todavía no está habilitada en Stripe.",
+      "unavailable": "Esta cuenta ya no está activa.",
+      "listingUnavailable": "Esa publicación no está publicada.",
+      "requestClosed": "Esta solicitud ya no está abierta.",
+      "notFree": "Ese horario no está libre en la publicación.",
+      "title": "Escribe un título de hasta 120 caracteres.",
+      "noLines": "Agrega al menos una línea.",
+      "tooManyLines": "Como máximo 20 líneas.",
+      "line": "Revisa las líneas: cantidad entera, precio mayor que 0 y descripción en extras y descuentos.",
+      "belowMinimum": "El total debe ser de al menos {min}.",
+      "aboveMaximum": "El total es demasiado alto.",
+      "clause": "La cláusula es demasiado larga.",
+      "tooSoon": "El inicio está demasiado cerca: la cotización vencería antes de poder aceptarse.",
+      "tooFar": "El inicio debe estar dentro de los próximos 3 meses.",
+      "step": "Elige un inicio en punto o y media.",
+      "duration": "Elige entre 1 y 24 horas.",
+      "notActive": "Esta cotización ya no está activa."
     }
   }
 }

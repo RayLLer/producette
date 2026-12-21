@@ -4,6 +4,7 @@ import {
   DEADLINE_HOURS,
   deadlineFrom,
   disputeDecisionDueAt,
+  counterOfferDueAt,
   quoteValidUntil,
 } from './deadlines';
 
@@ -52,6 +53,36 @@ describe('quoteValidUntil', () => {
     const start = new Date('2026-12-04T15:00:00Z');
     const until = quoteValidUntil(t0, start, 0.0035);
     expect(until.getTime() - t0.getTime()).toBe(Math.round(7 * 24 * 0.0035 * HOUR));
+  });
+
+  // Decisión del 21 de diciembre: el Host puede acortar la validez a 1–6 días.
+  it('el Host puede elegir de 1 a 7 días', () => {
+    const start = new Date('2027-01-15T15:00:00Z');
+    expect(quoteValidUntil(t0, start, 1, 1).getTime()).toBe(t0.getTime() + 24 * HOUR);
+    expect(quoteValidUntil(t0, start, 1, 3).getTime()).toBe(t0.getTime() + 3 * 24 * HOUR);
+    expect(quoteValidUntil(t0, start, 0.5, 2).getTime()).toBe(t0.getTime() + 24 * HOUR); // también escala
+  });
+
+  it('con días elegidos sigue el corte de 24 h antes del inicio', () => {
+    const start = new Date('2026-12-03T03:00:00Z');
+    expect(quoteValidUntil(t0, start, 1, 2)).toEqual(new Date('2026-12-02T03:00:00Z'));
+  });
+
+  it('rechaza días fuera de 1–7 o no enteros', () => {
+    const start = new Date('2027-01-15T15:00:00Z');
+    for (const days of [0, 8, 2.5, -1]) expect(() => quoteValidUntil(t0, start, 1, days)).toThrow();
+  });
+});
+
+describe('counterOfferDueAt', () => {
+  it('24 h para responder una contraoferta', () => {
+    const start = new Date('2027-01-15T15:00:00Z');
+    expect(counterOfferDueAt(t0, start, 1).getTime()).toBe(t0.getTime() + 24 * HOUR);
+  });
+
+  it('nunca después de 24 h antes del inicio', () => {
+    const start = new Date('2026-12-02T20:00:00Z');
+    expect(counterOfferDueAt(t0, start, 1)).toEqual(new Date('2026-12-01T20:00:00Z'));
   });
 });
 

@@ -6,6 +6,7 @@ import { logAudit, type PanelViewer, type Viewer } from '@/lib/server/auth';
 import { notify } from '@/lib/server/notifications';
 import { markRequestsResponded } from '@/lib/server/booking-requests';
 import { attachPhotos, lockUnsentPhotos } from '@/lib/server/chat-photos';
+import { markQuotesViewed } from '@/lib/server/quotes';
 import { initialsFor, publicHostName } from '@/lib/domain/account-display';
 import {
   BLOCKS_ALERT_THRESHOLD,
@@ -82,6 +83,8 @@ export interface ChatMessage {
   masked: boolean;
   /** Photos of the message, in order (N6 2b); seen through /api/chat-photos/<id>. */
   photoIds: string[];
+  /** A quote card (N7): the message has no text; the card comes from listQuoteCards. */
+  quoteId: string | null;
   createdAt: string;
 }
 
@@ -183,6 +186,7 @@ export async function sendMessage(
         body: message.body,
         masked: message.masked,
         photoIds: message.photoIds,
+        quoteId: null,
         createdAt: new Date(message.createdAt).toISOString(),
       },
     };
@@ -203,6 +207,8 @@ export async function markConversationRead(viewer: Viewer, conversationId: strin
       .where(and(eq(conversations.id, conversationId), eq(mine, viewer.id)))
       .returning({ id: conversations.id });
     if (updated.length === 0) return false;
+    // The Client opened the conversation: the sent quotes become "Vista" for the Host (N7).
+    if (side === 'client') await markQuotesViewed(tx, conversationId, viewer.id);
     const path = conversationPath(side, conversationId);
     // Only rows no sweep is sending right now (no live lease): those go out as they are.
     await tx
@@ -241,6 +247,8 @@ export interface ConversationSummary {
   lastBody: string | null;
   /** Photos of the last message (the preview says "Foto" when it has no text). */
   lastPhotos: number;
+  /** The last message is a quote card (the preview says "Cotización"). */
+  lastIsQuote: boolean;
   lastFromMe: boolean;
   lastActivityAt: Date;
   unread: number;
@@ -264,6 +272,10 @@ export async function listConversations(viewer: Viewer, side: ChatSide): Promise
         select cardinality(m.photo_ids) from public.messages m
         where m.conversation_id = "conversations"."id" order by m.created_at desc limit 1
       ), 0)`,
+      lastIsQuote: sql<boolean>`coalesce((
+        select m.quote_id is not null from public.messages m
+        where m.conversation_id = "conversations"."id" order by m.created_at desc limit 1
+      ), false)`,
       lastSender: sql<string | null>`(
         select m.sender_user_id from public.messages m
         where m.conversation_id = "conversations"."id" order by m.created_at desc limit 1
@@ -286,6 +298,7 @@ export async function listConversations(viewer: Viewer, side: ChatSide): Promise
     otherInitials: initialsFor(r.otherName),
     lastBody: r.lastBody,
     lastPhotos: r.lastPhotos,
+    lastIsQuote: r.lastIsQuote,
     lastFromMe: r.lastSender === viewer.id,
     lastActivityAt: new Date(r.lastActivityAt),
     unread: r.unread,
@@ -355,6 +368,7 @@ export async function getConversation(viewer: Viewer, id: string, side: ChatSide
       body: m.body,
       masked: m.masked,
       photoIds: m.photoIds,
+      quoteId: m.quoteId,
       createdAt: new Date(m.createdAt).toISOString(),
     })),
     messageCount: c.messageCount,

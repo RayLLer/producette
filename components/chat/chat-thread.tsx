@@ -8,6 +8,9 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { CHAT_PHOTO_TYPES, MAX_CHAT_PHOTOS, MAX_MESSAGE_LENGTH, MESSAGE_LIMIT, chatLimit, isAcceptedChatPhoto } from '@/lib/domain/chat';
 import type { ChatMessage, ChatSide } from '@/lib/server/chat';
+import type { QuoteCard } from '@/lib/server/quotes';
+import { Link } from '@/i18n/navigation';
+import { QuoteCardView } from '@/components/quotes/quote-card';
 import {
   createChatPhotoUploadAction,
   markChatRead,
@@ -29,7 +32,8 @@ function isBroadcast(value: unknown): value is Broadcast {
       typeof v.senderUserId === 'string' &&
       typeof v.messageCount === 'number' &&
       Array.isArray(v.photoIds) &&
-      v.photoIds.every((p) => typeof p === 'string'),
+      v.photoIds.every((p) => typeof p === 'string') &&
+      (v.quoteId === null || typeof v.quoteId === 'string'),
   );
 }
 
@@ -63,6 +67,7 @@ export function ChatThread({
   initialMessages,
   initialCount,
   available,
+  quoteCards,
 }: {
   conversationId: string;
   viewerId: string;
@@ -70,6 +75,8 @@ export function ChatThread({
   initialMessages: ChatMessage[];
   initialCount: number;
   available: boolean;
+  /** Quote cards of this conversation as the viewer's side sees them (N7). */
+  quoteCards: Record<string, QuoteCard>;
 }) {
   const t = useTranslations('Chat');
   const format = useFormatter();
@@ -105,7 +112,6 @@ export function ChatThread({
     const supabase = createClient();
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let cancelled = false;
-    let subscribedBefore = false;
     void (async () => {
       await supabase.realtime.setAuth(); // the session token authorizes the private channel
       if (cancelled) return;
@@ -115,14 +121,21 @@ export function ChatThread({
           if (!isBroadcast(payload)) return;
           const { messageCount, ...message } = payload;
           setArrived((current) => merge(current, [message]));
-          setLiveCount((current) => Math.max(current, messageCount));
+          // A quote card resets the counter to 0: the newest count wins, not the largest.
+          setLiveCount((current) => (message.quoteId ? messageCount : Math.max(current, messageCount)));
           if (message.senderUserId !== viewerId) markRead();
+          // The card itself comes from the server, with each side's amounts.
+          if (message.quoteId) router.refresh();
         })
+        // A quote changed status (seen, withdrawn, expired…): read the cards again.
+        .on('broadcast', { event: 'quote' }, () => router.refresh())
         .subscribe((status) => {
           setLive(status === 'SUBSCRIBED');
-          if (status !== 'SUBSCRIBED') return;
-          if (subscribedBefore) router.refresh(); // reconnected: catch up from the server
-          subscribedBefore = true;
+          // Listening (first time or after a reconnect): catch up from the server with whatever
+          // happened since the page was rendered. Without it, a message or a quote status sent
+          // in that gap (e.g. the Client sees the quote while the Host's page is still loading
+          // after sending it) would only show on the next reload.
+          if (status === 'SUBSCRIBED') router.refresh();
         });
     })();
     return () => {
@@ -242,6 +255,14 @@ export function ChatThread({
         {messages.length === 0 && <li className="self-center text-center text-sm text-muted-foreground">{t('emptyThread')}</li>}
         {messages.map((m) => {
           const mine = m.senderUserId === viewerId;
+          if (m.quoteId) {
+            const card = quoteCards[m.quoteId];
+            return (
+              <li key={m.id} className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
+                {card ? <QuoteCardView card={card} side={side} /> : <p className="text-sm text-muted-foreground">{t('quoteLoading')}</p>}
+              </li>
+            );
+          }
           return (
             <li key={m.id} className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
               <div
@@ -285,6 +306,16 @@ export function ChatThread({
           );
         })}
       </ol>
+
+      {side === 'host' && available && (
+        // Always visible (alcance 414): a quote also reopens a paused chat.
+        <Link
+          href={`/host/quotes/new?conversation=${conversationId}`}
+          className="inline-flex min-h-11 w-full items-center justify-center rounded-md border bg-card px-4 text-sm font-medium hover:bg-secondary/40 tablet:w-fit"
+        >
+          {t('sendQuote')}
+        </Link>
+      )}
 
       {!available ? (
         <p role="status" className="rounded-lg border bg-card p-4 text-sm">

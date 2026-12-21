@@ -724,34 +724,6 @@ export const productionTypes = pgTable("production_types", {
 	check("production_types_sort_order_check", sql`(sort_order >= 0) AND (sort_order <= 9999)`),
 ]);
 
-export const messages = pgTable("messages", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	conversationId: uuid("conversation_id").notNull(),
-	senderUserId: uuid("sender_user_id").notNull(),
-	body: text().notNull(),
-	masked: boolean().default(false).notNull(),
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	photoIds: uuid("photo_ids").array().default(sql`'{}'`).notNull(),
-}, (table) => [
-	index("messages_conversation_id_idx").using("btree", table.conversationId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops")),
-	index("messages_sender_user_id_idx").using("btree", table.senderUserId.asc().nullsLast().op("uuid_ops")),
-	foreignKey({
-			columns: [table.conversationId],
-			foreignColumns: [conversations.id],
-			name: "messages_conversation_id_fkey"
-		}).onDelete("restrict"),
-	foreignKey({
-			columns: [table.senderUserId],
-			foreignColumns: [accounts.id],
-			name: "messages_sender_user_id_fkey"
-		}).onDelete("restrict"),
-	pgPolicy("messages: las dos personas de la conversación los leen", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(EXISTS ( SELECT 1
-   FROM conversations c
-  WHERE ((c.id = messages.conversation_id) AND ((c.client_user_id = ( SELECT auth.uid() AS uid)) OR (c.host_user_id = ( SELECT auth.uid() AS uid))))))` }),
-	check("messages_body_check", sql`(length(TRIM(BOTH FROM body)) <= 4000) AND ((length(TRIM(BOTH FROM body)) >= 1) OR (cardinality(photo_ids) >= 1))`),
-	check("messages_photo_ids_check", sql`cardinality(photo_ids) <= 5`),
-]);
-
 export const bookingRequests = pgTable("booking_requests", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	conversationId: uuid("conversation_id").notNull(),
@@ -809,6 +781,41 @@ export const bookingRequests = pgTable("booking_requests", {
 	check("booking_requests_range_check", sql`(ends_at > starts_at) AND ((ends_at - starts_at) <= '24:00:00'::interval)`),
 	check("booking_requests_status_check", sql`status = ANY (ARRAY['open'::text, 'declined'::text, 'withdrawn'::text, 'expired'::text, 'quoted'::text])`),
 	check("booking_requests_two_people_check", sql`client_user_id <> host_user_id`),
+]);
+
+export const messages = pgTable("messages", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	conversationId: uuid("conversation_id").notNull(),
+	senderUserId: uuid("sender_user_id").notNull(),
+	body: text().notNull(),
+	masked: boolean().default(false).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	photoIds: uuid("photo_ids").array().default(sql`'{}'`).notNull(),
+	quoteId: uuid("quote_id"),
+}, (table) => [
+	index("messages_conversation_id_idx").using("btree", table.conversationId.asc().nullsLast().op("uuid_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops")),
+	index("messages_quote_id_idx").using("btree", table.quoteId.asc().nullsLast().op("uuid_ops")),
+	index("messages_sender_user_id_idx").using("btree", table.senderUserId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.conversationId],
+			foreignColumns: [conversations.id],
+			name: "messages_conversation_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.quoteId],
+			foreignColumns: [quotes.id],
+			name: "messages_quote_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.senderUserId],
+			foreignColumns: [accounts.id],
+			name: "messages_sender_user_id_fkey"
+		}).onDelete("restrict"),
+	pgPolicy("messages: las dos personas de la conversación los leen", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(EXISTS ( SELECT 1
+   FROM conversations c
+  WHERE ((c.id = messages.conversation_id) AND ((c.client_user_id = ( SELECT auth.uid() AS uid)) OR (c.host_user_id = ( SELECT auth.uid() AS uid))))))` }),
+	check("messages_body_check", sql`(length(TRIM(BOTH FROM body)) <= 4000) AND ((length(TRIM(BOTH FROM body)) >= 1) OR (cardinality(photo_ids) >= 1) OR (quote_id IS NOT NULL))`),
+	check("messages_photo_ids_check", sql`cardinality(photo_ids) <= 5`),
 ]);
 
 export const conversations = pgTable("conversations", {
@@ -908,6 +915,132 @@ export const messagePhotos = pgTable("message_photos", {
 		}).onDelete("restrict"),
 	check("message_photos_height_check", sql`(height >= 1) AND (height <= 20000)`),
 	check("message_photos_width_check", sql`(width >= 1) AND (width <= 1600)`),
+]);
+
+export const quotes = pgTable("quotes", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	conversationId: uuid("conversation_id").notNull(),
+	listingId: uuid("listing_id").notNull(),
+	requestId: uuid("request_id"),
+	previousQuoteId: uuid("previous_quote_id"),
+	kind: text().default('quote').notNull(),
+	version: integer().default(1).notNull(),
+	clientUserId: uuid("client_user_id").notNull(),
+	hostUserId: uuid("host_user_id").notNull(),
+	status: text().default('draft').notNull(),
+	title: text().notNull(),
+	startsAt: timestamp("starts_at", { withTimezone: true, mode: 'string' }).notNull(),
+	endsAt: timestamp("ends_at", { withTimezone: true, mode: 'string' }).notNull(),
+	people: integer(),
+	productionTypeKey: text("production_type_key"),
+	clause: text(),
+	note: text(),
+	priceCents: integer("price_cents").notNull(),
+	clientFeeCents: integer("client_fee_cents").notNull(),
+	clientTotalCents: integer("client_total_cents").notNull(),
+	platformFeeCents: integer("platform_fee_cents").notNull(),
+	hostNetCents: integer("host_net_cents").notNull(),
+	appliedClientBps: integer("applied_client_bps").notNull(),
+	appliedPlatformBps: integer("applied_platform_bps").notNull(),
+	validityDays: integer("validity_days"),
+	validUntil: timestamp("valid_until", { withTimezone: true, mode: 'string' }),
+	sentAt: timestamp("sent_at", { withTimezone: true, mode: 'string' }),
+	viewedAt: timestamp("viewed_at", { withTimezone: true, mode: 'string' }),
+	respondedAt: timestamp("responded_at", { withTimezone: true, mode: 'string' }),
+	closedAt: timestamp("closed_at", { withTimezone: true, mode: 'string' }),
+	clientFavoriteAt: timestamp("client_favorite_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("quotes_active_valid_until_idx").using("btree", table.validUntil.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = ANY (ARRAY['sent'::text, 'viewed'::text]))`),
+	index("quotes_client_user_id_idx").using("btree", table.clientUserId.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsFirst().op("uuid_ops")),
+	index("quotes_conversation_id_idx").using("btree", table.conversationId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.asc().nullsLast().op("uuid_ops")),
+	index("quotes_host_user_id_idx").using("btree", table.hostUserId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.desc().nullsFirst().op("uuid_ops")),
+	index("quotes_listing_id_idx").using("btree", table.listingId.asc().nullsLast().op("uuid_ops")),
+	uniqueIndex("quotes_one_counter_idx").using("btree", table.previousQuoteId.asc().nullsLast().op("uuid_ops")).where(sql`(kind = 'counter'::text)`),
+	index("quotes_production_type_key_idx").using("btree", table.productionTypeKey.asc().nullsLast().op("text_ops")),
+	index("quotes_request_id_idx").using("btree", table.requestId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.clientUserId],
+			foreignColumns: [accounts.id],
+			name: "quotes_client_user_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.conversationId],
+			foreignColumns: [conversations.id],
+			name: "quotes_conversation_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.hostUserId],
+			foreignColumns: [accounts.id],
+			name: "quotes_host_user_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.listingId],
+			foreignColumns: [listings.id],
+			name: "quotes_listing_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.previousQuoteId],
+			foreignColumns: [table.id],
+			name: "quotes_previous_quote_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.productionTypeKey],
+			foreignColumns: [productionTypes.key],
+			name: "quotes_production_type_key_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.requestId],
+			foreignColumns: [bookingRequests.id],
+			name: "quotes_request_id_fkey"
+		}).onDelete("restrict"),
+	pgPolicy("quotes: el Cliente lee las enviadas", { as: "permissive", for: "select", to: ["authenticated"], using: sql`((client_user_id = ( SELECT auth.uid() AS uid)) AND (status <> 'draft'::text))` }),
+	pgPolicy("quotes: el Host lee las suyas", { as: "permissive", for: "select", to: ["authenticated"] }),
+	check("quotes_applied_client_bps_check", sql`(applied_client_bps >= 0) AND (applied_client_bps <= 10000)`),
+	check("quotes_applied_platform_bps_check", sql`(applied_platform_bps >= 0) AND (applied_platform_bps <= 10000)`),
+	check("quotes_check", sql`ends_at > starts_at`),
+	check("quotes_check1", sql`client_total_cents = (price_cents + client_fee_cents)`),
+	check("quotes_check2", sql`host_net_cents = (price_cents - platform_fee_cents)`),
+	check("quotes_check3", sql`client_user_id <> host_user_id`),
+	check("quotes_check4", sql`(kind = 'quote'::text) OR ((previous_quote_id IS NOT NULL) AND (validity_days IS NULL))`),
+	check("quotes_check5", sql`(status = 'draft'::text) = (sent_at IS NULL)`),
+	check("quotes_check6", sql`(status = 'draft'::text) OR (valid_until IS NOT NULL)`),
+	check("quotes_clause_check", sql`length(clause) <= 2000`),
+	check("quotes_client_fee_cents_check", sql`client_fee_cents >= 0`),
+	check("quotes_kind_check", sql`kind = ANY (ARRAY['quote'::text, 'counter'::text])`),
+	check("quotes_note_check", sql`length(note) <= 500`),
+	check("quotes_people_check", sql`people >= 1`),
+	check("quotes_platform_fee_cents_check", sql`platform_fee_cents >= 0`),
+	check("quotes_price_cents_check", sql`(price_cents >= 100) AND (price_cents <= 99999999)`),
+	check("quotes_status_check", sql`status = ANY (ARRAY['draft'::text, 'sent'::text, 'viewed'::text, 'countered'::text, 'accepted'::text, 'rejected'::text, 'withdrawn'::text, 'expired'::text, 'converted'::text])`),
+	check("quotes_title_check", sql`(length(TRIM(BOTH FROM title)) >= 1) AND (length(TRIM(BOTH FROM title)) <= 120)`),
+	check("quotes_validity_days_check", sql`(validity_days >= 1) AND (validity_days <= 7)`),
+	check("quotes_version_check", sql`version >= 1`),
+]);
+
+export const quoteLines = pgTable("quote_lines", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	quoteId: uuid("quote_id").notNull(),
+	position: smallint().notNull(),
+	kind: text().notNull(),
+	description: text().default('').notNull(),
+	quantity: integer().notNull(),
+	unitCents: integer("unit_cents").notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.quoteId],
+			foreignColumns: [quotes.id],
+			name: "quote_lines_quote_id_fkey"
+		}).onDelete("restrict"),
+	unique("quote_lines_quote_id_position_key").on(table.quoteId, table.position),
+	pgPolicy("quote_lines: las dos partes leen las de sus cotizaciones", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(EXISTS ( SELECT 1
+   FROM quotes q
+  WHERE ((q.id = quote_lines.quote_id) AND ((q.host_user_id = ( SELECT auth.uid() AS uid)) OR ((q.client_user_id = ( SELECT auth.uid() AS uid)) AND (q.status <> 'draft'::text))))))` }),
+	check("quote_lines_description_check", sql`length(description) <= 120`),
+	check("quote_lines_kind_check", sql`kind = ANY (ARRAY['hours'::text, 'day'::text, 'overtime'::text, 'cleaning'::text, 'extra'::text, 'discount'::text])`),
+	check("quote_lines_position_check", sql`("position" >= 0) AND ("position" <= 19)`),
+	check("quote_lines_quantity_check", sql`(quantity >= 1) AND (quantity <= 999)`),
+	check("quote_lines_unit_cents_check", sql`(unit_cents >= 1) AND (unit_cents <= 99999999)`),
 ]);
 
 export const listingServiceZones = pgTable("listing_service_zones", {

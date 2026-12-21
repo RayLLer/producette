@@ -72,8 +72,9 @@ Si el envío falla después de subir, el navegador guarda los ids ya procesados 
 
 - Un trigger (`private.broadcast_message`, `security definer`) emite cada mensaje guardado con `realtime.send` en el canal privado `conversation:<id>`, con el contador ya actualizado y los ids de sus fotos (`photoIds`).
 - Una política sobre `realtime.messages` deja recibir ese canal solo a las dos personas de la conversación. No hay política de insert: el navegador no emite.
-- El navegador se une con `private: true` después de `realtime.setAuth()`. Al reconectarse recarga la página desde el servidor, porque Realtime no repite lo que pasó mientras estuvo desconectado.
-- **[Persona]** En el panel de Realtime de cada proyecto (dev, staging y producción), desactivar el acceso a canales públicos para que solo funcionen los privados.
+- El navegador se une con `private: true` después de `realtime.setAuth()`. Cada vez que queda escuchando (la primera vez y al reconectarse) recarga la página desde el servidor, porque Realtime no repite lo que pasó antes de escuchar: entre que el servidor armó la página y la suscripción, o mientras estuvo desconectado.
+- Las cotizaciones (N7) llegan como mensajes con `quoteId`, y sus cambios de estado como el evento `quote` en el mismo canal ([cotizaciones.md](cotizaciones.md)).
+- Los canales públicos de Realtime están desactivados en dev y staging (hecho por la persona el 21 de diciembre de 2026), así que solo funcionan los privados. **[Persona]** Repetirlo en producción al crearla (Paso 9; está en la lista de `docs/plan-entornos.md`).
 
 ## Panel: Mensajes bloqueados
 

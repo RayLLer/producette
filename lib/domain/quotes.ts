@@ -1,0 +1,208 @@
+/**
+ * Quotes (N7; alcance 32-35 and 108-126; decisions of 2026-12-21 in section 5; docs/cotizaciones.md).
+ *
+ * - A quote is a card in the conversation of the Client–Host pair and a row in "Mis cotizaciones":
+ *   the same record. Once sent it never changes; a counter-offer is a new version linked to it.
+ * - The Host builds the price from lines pre-filled from the listing's catalog and can edit them.
+ *   The total (before the Client's 5%) is at least $1. Rates and amounts are frozen on the quote
+ *   (lib/domain/fees.ts), so a later change of fee_settings never touches it.
+ * - The Client accepts, rejects or counter-offers (only another total, with a note and optionally
+ *   another extra clause). The Host accepts or declines the counter-offer; declining ends that
+ *   round. One counter-offer per quote.
+ * - Deadlines come from lib/domain/deadlines.ts (quoteValidUntil, counterOfferDueAt).
+ */
+import { validateRequest, type RequestError } from './booking-requests';
+
+const HOUR_MS = 3_600_000;
+
+export const QUOTE_STATUSES = ['draft', 'sent', 'viewed', 'countered', 'accepted', 'rejected', 'withdrawn', 'expired', 'converted'] as const;
+export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
+
+/** quote: written by the Host. counter: the Client's counter-offer, a new version of a quote. */
+export const QUOTE_KINDS = ['quote', 'counter'] as const;
+export type QuoteKind = (typeof QUOTE_KINDS)[number];
+
+export type QuoteEvent = 'send' | 'view' | 'counter' | 'accept' | 'reject' | 'withdraw' | 'expire' | 'convert';
+export type QuoteActor = 'client' | 'host' | 'system';
+
+/** Minimum total before the Client's 5% (decision of 2026-12-21). */
+export const MIN_QUOTE_CENTS = 100;
+/** Stripe's largest USD charge ($999,999.99); a technical cap, not a business rule. */
+export const MAX_QUOTE_CENTS = 99_999_999;
+export const MAX_QUOTE_LINES = 20;
+export const MAX_LINE_QUANTITY = 999;
+export const QUOTE_TITLE_MAX = 120;
+export const LINE_DESCRIPTION_MAX = 120;
+export const QUOTE_CLAUSE_MAX = 2000;
+export const COUNTER_NOTE_MAX = 500;
+/** A quote answering a request can start this close (the request already gave 48 h of notice). */
+export const QUOTE_FROM_REQUEST_MIN_NOTICE_HOURS = 24;
+
+type Rule = { from: readonly QuoteStatus[]; to: QuoteStatus; actor: QuoteActor };
+
+/**
+ * Who may move a quote from which states. Anything else is refused. The Host withdraws their own
+ * quote; sending a new one over the same listing and hours withdraws the overlapping ones, counter-
+ * offers included (quotesToWithdraw).
+ */
+const RULES: Record<QuoteKind, Partial<Record<QuoteEvent, Rule>>> = {
+  quote: {
+    send: { from: ['draft'], to: 'sent', actor: 'host' },
+    view: { from: ['sent'], to: 'viewed', actor: 'client' },
+    counter: { from: ['sent', 'viewed'], to: 'countered', actor: 'client' },
+    accept: { from: ['sent', 'viewed'], to: 'accepted', actor: 'client' },
+    reject: { from: ['sent', 'viewed'], to: 'rejected', actor: 'client' },
+    withdraw: { from: ['sent', 'viewed'], to: 'withdrawn', actor: 'host' },
+    expire: { from: ['sent', 'viewed'], to: 'expired', actor: 'system' },
+    convert: { from: ['accepted'], to: 'converted', actor: 'system' },
+  },
+  counter: {
+    view: { from: ['sent'], to: 'viewed', actor: 'host' },
+    accept: { from: ['sent', 'viewed'], to: 'accepted', actor: 'host' },
+    reject: { from: ['sent', 'viewed'], to: 'rejected', actor: 'host' },
+    withdraw: { from: ['sent', 'viewed'], to: 'withdrawn', actor: 'host' },
+    expire: { from: ['sent', 'viewed'], to: 'expired', actor: 'system' },
+    convert: { from: ['accepted'], to: 'converted', actor: 'system' },
+  },
+};
+
+/** The status after `event`, or null if that actor can't do it from the current status. */
+export function transition(q: { kind: QuoteKind; status: QuoteStatus }, event: QuoteEvent, actor: QuoteActor): QuoteStatus | null {
+  const rule = RULES[q.kind][event];
+  if (!rule || rule.actor !== actor || !rule.from.includes(q.status)) return null;
+  return rule.to;
+}
+
+/** Waiting for an answer: it can still be accepted, rejected, countered or withdrawn. */
+export function isActive(status: QuoteStatus): boolean {
+  return status === 'sent' || status === 'viewed';
+}
+
+// ── Lines and amounts ────────────────────────────────────────────────────────
+
+/**
+ * hours, day, overtime and cleaning come from the listing's catalog; their description is
+ * optional (the card shows the kind's name in the reader's language). extra and discount need
+ * one. A discount subtracts.
+ */
+export const LINE_KINDS = ['hours', 'day', 'overtime', 'cleaning', 'extra', 'discount'] as const;
+export type LineKind = (typeof LINE_KINDS)[number];
+
+export interface QuoteLine {
+  kind: LineKind;
+  /** Written by the Host, shown in its original language. */
+  description: string;
+  quantity: number;
+  unitCents: number;
+}
+
+export function lineAmount(line: QuoteLine): number {
+  const amount = line.quantity * line.unitCents;
+  return line.kind === 'discount' ? -amount : amount;
+}
+
+export function linesTotal(lines: readonly QuoteLine[]): number {
+  return lines.reduce((sum, l) => sum + lineAmount(l), 0);
+}
+
+interface CatalogPrices {
+  hourlyPriceCents: number;
+  dailyPriceCents: number | null;
+  overtimeHourlyCents: number | null;
+  cleaningFeeCents: number | null;
+}
+
+/** Pre-filled lines: the hours at the hourly rate, plus the cleaning fee if the listing has one. */
+export function catalogLines(listing: CatalogPrices, hours: number): QuoteLine[] {
+  const lines: QuoteLine[] = [{ kind: 'hours', description: '', quantity: hours, unitCents: listing.hourlyPriceCents }];
+  if (listing.cleaningFeeCents) lines.push({ kind: 'cleaning', description: '', quantity: 1, unitCents: listing.cleaningFeeCents });
+  return lines;
+}
+
+/** The day rate, for the Host to use instead of the hours. Null if the listing has none. */
+export function dayLine(listing: CatalogPrices): QuoteLine | null {
+  return listing.dailyPriceCents ? { kind: 'day', description: '', quantity: 1, unitCents: listing.dailyPriceCents } : null;
+}
+
+/** One overtime hour at the listing's rate, for the Host to add. Null if the listing has none. */
+export function overtimeLine(listing: CatalogPrices): QuoteLine | null {
+  return listing.overtimeHourlyCents ? { kind: 'overtime', description: '', quantity: 1, unitCents: listing.overtimeHourlyCents } : null;
+}
+
+export type QuoteError = 'title' | 'noLines' | 'tooManyLines' | 'line' | 'belowMinimum' | 'aboveMaximum' | 'clause';
+
+function lineError(l: QuoteLine): boolean {
+  const description = l.description.trim();
+  if (description.length > LINE_DESCRIPTION_MAX) return true;
+  if ((l.kind === 'extra' || l.kind === 'discount') && !description) return true;
+  if (!Number.isInteger(l.quantity) || l.quantity < 1 || l.quantity > MAX_LINE_QUANTITY) return true;
+  return !Number.isInteger(l.unitCents) || l.unitCents < 1 || l.unitCents > MAX_QUOTE_CENTS;
+}
+
+/** What the Host wrote: title, lines and the optional extra clause. */
+export function quoteError(q: { title: string; lines: readonly QuoteLine[]; clause: string }): QuoteError | null {
+  const title = q.title.trim();
+  if (!title || title.length > QUOTE_TITLE_MAX) return 'title';
+  if (q.lines.length === 0) return 'noLines';
+  if (q.lines.length > MAX_QUOTE_LINES) return 'tooManyLines';
+  if (q.lines.some(lineError)) return 'line';
+  const total = linesTotal(q.lines);
+  if (total < MIN_QUOTE_CENTS) return 'belowMinimum';
+  if (total > MAX_QUOTE_CENTS) return 'aboveMaximum';
+  if (q.clause.trim().length > QUOTE_CLAUSE_MAX) return 'clause';
+  return null;
+}
+
+export type QuoteTimeError = Exclude<RequestError, 'people'>;
+
+/**
+ * Date and hours of a quote. From the chat, the rules of a request (48 h to 3 months ahead, half-
+ * hour steps, 1–24 whole hours). Answering a request, its hours already had 48 h of notice and the
+ * Host had 24 h to answer: it only has to start more than 24 h from now, so the quote's validity
+ * (capped 24 h before the start) isn't already over. The Host isn't bound by the listing's minimum
+ * hours: that rule is for the Client's requests.
+ */
+export function quoteTimeError(input: { start: Date; hours: number; now: Date; fromRequest: boolean }): QuoteTimeError | null {
+  const { start, hours, now, fromRequest } = input;
+  if (!fromRequest) {
+    return validateRequest({ start, hours, now, people: 1, minHours: null, capacity: null }) as QuoteTimeError | null;
+  }
+  if (!Number.isInteger(hours) || hours < 1 || hours > 24) return 'duration';
+  if (start.getTime() <= now.getTime() + QUOTE_FROM_REQUEST_MIN_NOTICE_HOURS * HOUR_MS) return 'tooSoon';
+  return null;
+}
+
+// ── Several quotes at once ──────────────────────────────────────────────────
+
+interface Slot {
+  listingId: string;
+  start: Date;
+  end: Date;
+}
+
+/** Ranges are [start, end): one ending when the other starts doesn't overlap. */
+function overlaps(a: Slot, b: Slot): boolean {
+  return a.listingId === b.listingId && a.start.getTime() < b.end.getTime() && b.start.getTime() < a.end.getTime();
+}
+
+/**
+ * Active quotes (and counter-offers) that a new quote replaces: same listing, overlapping hours
+ * (decision of 2026-12-21). Others stay active: a location and a service, or two date options.
+ */
+export function quotesToWithdraw(next: Slot, active: readonly (Slot & { id: string })[]): string[] {
+  return active.filter((q) => overlaps(next, q)).map((q) => q.id);
+}
+
+// ── Counter-offer ────────────────────────────────────────────────────────────
+
+export type CounterError = 'belowMinimum' | 'aboveMaximum' | 'samePrice' | 'note' | 'clause';
+
+/** The Client proposes only another total, with a note and optionally another extra clause. */
+export function counterError(c: { priceCents: number; originalPriceCents: number; note: string; clause: string }): CounterError | null {
+  if (!Number.isInteger(c.priceCents) || c.priceCents < MIN_QUOTE_CENTS) return 'belowMinimum';
+  if (c.priceCents > MAX_QUOTE_CENTS) return 'aboveMaximum';
+  if (c.priceCents === c.originalPriceCents) return 'samePrice';
+  if (c.note.trim().length > COUNTER_NOTE_MAX) return 'note';
+  if (c.clause.trim().length > QUOTE_CLAUSE_MAX) return 'clause';
+  return null;
+}

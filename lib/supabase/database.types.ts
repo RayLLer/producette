@@ -1313,6 +1313,7 @@ export type Database = {
           id: string
           masked: boolean
           photo_ids: string[]
+          quote_id: string | null
           sender_user_id: string
         }
         ComputedFields: never
@@ -1323,6 +1324,7 @@ export type Database = {
           id?: string
           masked?: boolean
           photo_ids?: string[]
+          quote_id?: string | null
           sender_user_id: string
         }
         Update: {
@@ -1332,6 +1334,7 @@ export type Database = {
           id?: string
           masked?: boolean
           photo_ids?: string[]
+          quote_id?: string | null
           sender_user_id?: string
         }
         Relationships: [
@@ -1340,6 +1343,13 @@ export type Database = {
             columns: ["conversation_id"]
             isOneToOne: false
             referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
             referencedColumns: ["id"]
           },
           {
@@ -1498,6 +1508,201 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quote_lines: {
+        Row: {
+          description: string
+          id: string
+          kind: string
+          position: number
+          quantity: number
+          quote_id: string
+          unit_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          description?: string
+          id?: string
+          kind: string
+          position: number
+          quantity: number
+          quote_id: string
+          unit_cents: number
+        }
+        Update: {
+          description?: string
+          id?: string
+          kind?: string
+          position?: number
+          quantity?: number
+          quote_id?: string
+          unit_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_lines_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotes: {
+        Row: {
+          applied_client_bps: number
+          applied_platform_bps: number
+          clause: string | null
+          client_favorite_at: string | null
+          client_fee_cents: number
+          client_total_cents: number
+          client_user_id: string
+          closed_at: string | null
+          conversation_id: string
+          created_at: string
+          ends_at: string
+          host_net_cents: number
+          host_user_id: string
+          id: string
+          kind: string
+          listing_id: string
+          note: string | null
+          people: number | null
+          platform_fee_cents: number
+          previous_quote_id: string | null
+          price_cents: number
+          production_type_key: string | null
+          request_id: string | null
+          responded_at: string | null
+          sent_at: string | null
+          starts_at: string
+          status: string
+          title: string
+          valid_until: string | null
+          validity_days: number | null
+          version: number
+          viewed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          applied_client_bps: number
+          applied_platform_bps: number
+          clause?: string | null
+          client_favorite_at?: string | null
+          client_fee_cents: number
+          client_total_cents: number
+          client_user_id: string
+          closed_at?: string | null
+          conversation_id: string
+          created_at?: string
+          ends_at: string
+          host_net_cents: number
+          host_user_id: string
+          id?: string
+          kind?: string
+          listing_id: string
+          note?: string | null
+          people?: number | null
+          platform_fee_cents: number
+          previous_quote_id?: string | null
+          price_cents: number
+          production_type_key?: string | null
+          request_id?: string | null
+          responded_at?: string | null
+          sent_at?: string | null
+          starts_at: string
+          status?: string
+          title: string
+          valid_until?: string | null
+          validity_days?: number | null
+          version?: number
+          viewed_at?: string | null
+        }
+        Update: {
+          applied_client_bps?: number
+          applied_platform_bps?: number
+          clause?: string | null
+          client_favorite_at?: string | null
+          client_fee_cents?: number
+          client_total_cents?: number
+          client_user_id?: string
+          closed_at?: string | null
+          conversation_id?: string
+          created_at?: string
+          ends_at?: string
+          host_net_cents?: number
+          host_user_id?: string
+          id?: string
+          kind?: string
+          listing_id?: string
+          note?: string | null
+          people?: number | null
+          platform_fee_cents?: number
+          previous_quote_id?: string | null
+          price_cents?: number
+          production_type_key?: string | null
+          request_id?: string | null
+          responded_at?: string | null
+          sent_at?: string | null
+          starts_at?: string
+          status?: string
+          title?: string
+          valid_until?: string | null
+          validity_days?: number | null
+          version?: number
+          viewed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotes_client_user_id_fkey"
+            columns: ["client_user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_host_user_id_fkey"
+            columns: ["host_user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_previous_quote_id_fkey"
+            columns: ["previous_quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotes_production_type_key_fkey"
+            columns: ["production_type_key"]
+            isOneToOne: false
+            referencedRelation: "production_types"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "quotes_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "booking_requests"
             referencedColumns: ["id"]
           },
         ]
