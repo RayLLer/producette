@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  feesAtRates,
   calculateFees,
   settleLowerAgreedPrice,
   DEFAULT_FEE_SETTINGS,
@@ -207,5 +208,38 @@ describe("settleLowerAgreedPrice", () => {
     expect(() => settleLowerAgreedPrice({ quote, agreedPriceInCents: 340_001 })).toThrow();
     expect(() => settleLowerAgreedPrice({ quote, agreedPriceInCents: 100.5 })).toThrow();
     expect(() => settleLowerAgreedPrice({ quote, agreedPriceInCents: -1 })).toThrow();
+  });
+});
+
+describe('feesAtRates (contraoferta: las tasas congeladas de la cotización original)', () => {
+  it('aplica las tasas guardadas, no las vigentes', () => {
+    expect(feesAtRates(50000, { clientBps: 500, platformBps: 1000 })).toEqual({
+      priceInCents: 50000,
+      clientFeeInCents: 2500,
+      clientTotalInCents: 52500,
+      platformFeeInCents: 5000,
+      hostNetInCents: 45000,
+      appliedClientBps: 500,
+      appliedPlatformBps: 1000,
+    });
+  });
+
+  it('redondea al centavo, mitad hacia arriba, igual que calculateFees', () => {
+    // 5% de $123.45 = $6.1725 → $6.17; 3% = $3.7035 → $3.70. 5% de $0.10 = $0.005 → $0.01.
+    expect(feesAtRates(12345, { clientBps: 500, platformBps: 300 })).toMatchObject({ clientFeeInCents: 617, platformFeeInCents: 370 });
+    expect(feesAtRates(10, { clientBps: 500, platformBps: 1000 })).toMatchObject({ clientFeeInCents: 1, platformFeeInCents: 1 });
+  });
+
+  it('da lo mismo que calculateFees con esas tasas', () => {
+    const settings = { providerBps: 800, clientBps: 500, founderBps: 800, referralBps: 300 };
+    for (const price of [100, 9999, 67500, 99_999_999]) {
+      const fresh = calculateFees({ priceInCents: price, settings, hostIsFounder: false, clientReferredByThisHost: false });
+      expect(feesAtRates(price, { clientBps: fresh.appliedClientBps, platformBps: fresh.appliedPlatformBps })).toEqual(fresh);
+    }
+  });
+
+  it('rechaza montos que no son centavos enteros y tasas fuera de 0–100%', () => {
+    expect(() => feesAtRates(100.5, { clientBps: 500, platformBps: 1000 })).toThrow();
+    expect(() => feesAtRates(100, { clientBps: 500, platformBps: 10001 })).toThrow();
   });
 });

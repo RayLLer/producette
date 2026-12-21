@@ -6,7 +6,7 @@ import { logAudit, type PanelViewer, type Viewer } from '@/lib/server/auth';
 import { notify } from '@/lib/server/notifications';
 import { markRequestsResponded } from '@/lib/server/booking-requests';
 import { attachPhotos, lockUnsentPhotos } from '@/lib/server/chat-photos';
-import { markQuotesViewed } from '@/lib/server/quotes';
+import { markCountersViewed, markQuotesViewed } from '@/lib/server/quotes';
 import { initialsFor, publicHostName } from '@/lib/domain/account-display';
 import {
   BLOCKS_ALERT_THRESHOLD,
@@ -209,6 +209,8 @@ export async function markConversationRead(viewer: Viewer, conversationId: strin
     if (updated.length === 0) return false;
     // The Client opened the conversation: the sent quotes become "Vista" for the Host (N7).
     if (side === 'client') await markQuotesViewed(tx, conversationId, viewer.id);
+    // The Host opened it: the Client's counter-offers become "Vista" for the Client (N7 7b).
+    else await markCountersViewed(tx, conversationId, viewer.id);
     const path = conversationPath(side, conversationId);
     // Only rows no sweep is sending right now (no live lease): those go out as they are.
     await tx

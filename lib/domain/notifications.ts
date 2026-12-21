@@ -51,6 +51,20 @@ export const NOTIFICATION_KINDS = [
   'quote-expired',
   /** N7: the same expiry, told to the Host (web + email: they can send a new one). */
   'quote-expired-host',
+  /** N7 7b: the Client accepted the Host's quote (web + email: the contract follows). */
+  'quote-accepted',
+  /** N7 7b: the Client rejected the quote, with the optional reason (web + email). */
+  'quote-rejected',
+  /** N7 7b: the Client sent a counter-offer (web + email: the Host has 24 h to answer). */
+  'quote-countered',
+  /** N7 7b: the Host accepted the Client's counter-offer (web + email: the contract follows). */
+  'counter-accepted',
+  /** N7 7b: the Host declined the counter-offer; that round ends (web + email). */
+  'counter-declined',
+  /** N7 7b: the Host didn't answer the counter-offer in time, told to the Client (web + email). */
+  'counter-expired',
+  /** N7 7b: the same expiry, told to the Host (web + email; decision of 2026-12-21). */
+  'counter-expired-host',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

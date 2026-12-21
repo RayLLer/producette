@@ -950,6 +950,8 @@ export const quotes = pgTable("quotes", {
 	closedAt: timestamp("closed_at", { withTimezone: true, mode: 'string' }),
 	clientFavoriteAt: timestamp("client_favorite_at", { withTimezone: true, mode: 'string' }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	rejectReason: text("reject_reason"),
+	rejectNote: text("reject_note"),
 }, (table) => [
 	index("quotes_active_valid_until_idx").using("btree", table.validUntil.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = ANY (ARRAY['sent'::text, 'viewed'::text]))`),
 	index("quotes_client_user_id_idx").using("btree", table.clientUserId.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsFirst().op("uuid_ops")),
@@ -1012,6 +1014,9 @@ export const quotes = pgTable("quotes", {
 	check("quotes_people_check", sql`people >= 1`),
 	check("quotes_platform_fee_cents_check", sql`platform_fee_cents >= 0`),
 	check("quotes_price_cents_check", sql`(price_cents >= 100) AND (price_cents <= 99999999)`),
+	check("quotes_reject_note_check", sql`length(reject_note) <= 500`),
+	check("quotes_reject_only_when_rejected", sql`((reject_reason IS NULL) AND (reject_note IS NULL)) OR (status = 'rejected'::text)`),
+	check("quotes_reject_reason_check", sql`reject_reason = ANY (ARRAY['price'::text, 'dates'::text, 'foundOther'::text, 'other'::text])`),
 	check("quotes_status_check", sql`status = ANY (ARRAY['draft'::text, 'sent'::text, 'viewed'::text, 'countered'::text, 'accepted'::text, 'rejected'::text, 'withdrawn'::text, 'expired'::text, 'converted'::text])`),
 	check("quotes_title_check", sql`(length(TRIM(BOTH FROM title)) >= 1) AND (length(TRIM(BOTH FROM title)) <= 120)`),
 	check("quotes_validity_days_check", sql`(validity_days >= 1) AND (validity_days <= 7)`),

@@ -473,3 +473,7 @@ Estas decisiones completan o precisan el alcance. Si algún texto anterior parec
 - **Varias cotizaciones a la vez** (21 de diciembre): en una conversación puede haber varias activas, por ejemplo una locación y un servicio, o dos fechas posibles. Si el Host envía otra para la misma publicación con horario superpuesto, la anterior se retira sola.
 - **Validez de una cotización** (21 de diciembre): 7 días por defecto. El Host puede acortarla a entre 1 y 6 días. Nunca pasa de 24 h antes del inicio.
 - **Aviso de cotización vencida** (21 de diciembre): si una cotización vence sin respuesta, el Cliente y el Host reciben un aviso en la campana y por email.
+- **Precio de una contraoferta** (21 de diciembre): el Cliente escribe el precio antes del 5% y ve el total al momento. Puede subirlo o bajarlo; solo tiene que ser distinto al cotizado.
+- **Al aceptar una cotización** (21 de diciembre): las otras cotizaciones activas de la conversación para la misma publicación con horario superpuesto se retiran solas. Las demás siguen activas.
+- **Motivo del rechazo** (21 de diciembre): opcional, de una lista corta (el precio, las fechas o el horario, encontró otra opción, otro motivo), con una nota opcional. Lo ven las dos partes.
+- **Avisos de las respuestas** (21 de diciembre): aceptar, rechazar y contraofertar avisan al Host; aceptar o declinar la contraoferta avisa al Cliente. Todos en la campana y por email. Si la contraoferta vence sin respuesta del Host, avisa a los dos, como una cotización vencida.

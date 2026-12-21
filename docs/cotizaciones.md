@@ -2,15 +2,15 @@
 
 La cotización formal del Host al Cliente (N7). Decisiones del 21 de diciembre de 2026 en la sección 5 del alcance.
 
-- **Parte 7a** (esta): enviar desde una solicitud o desde el chat, la tarjeta en el chat, retirar, "Vista" y el vencimiento.
+- **Parte 7a**: enviar desde una solicitud o desde el chat, la tarjeta en el chat, retirar, "Vista" y el vencimiento.
 - **Parte 7b**: aceptar, rechazar y contraofertar, y la respuesta del Host a la contraoferta.
 - **Parte 7c**: "Mis cotizaciones", favoritas y la cotización automática de la Reserva Inmediata.
 
 Dónde está cada pieza:
 
 - Reglas puras: `lib/domain/quotes.ts`, con sus tests (estados, líneas, montos, horario, cotizaciones en paralelo, contraoferta). Plazos en `lib/domain/deadlines.ts` (`quoteValidUntil`, `counterOfferDueAt`).
-- Servidor: `lib/server/quotes.ts`. Acciones en `app/[locale]/(app)/host/quotes/actions.ts`.
-- Tablas: `quotes` y `quote_lines`, y `messages.quote_id` (migración `20261221152155_quotes.sql`).
+- Servidor: `lib/server/quotes.ts`. Acciones: enviar y retirar en `app/[locale]/(app)/host/quotes/actions.ts`; responder en `app/[locale]/(app)/quote-actions.ts`.
+- Tablas: `quotes` y `quote_lines`, y `messages.quote_id` (migración `20261221152155_quotes.sql`); el motivo del rechazo (migración `20261221193016_quote_responses.sql`).
 - Pantallas: `/host/quotes/new` (`components/quotes/quote-form.tsx`) y la tarjeta del chat (`components/quotes/quote-card.tsx`).
 
 ## Antes de cotizar
@@ -79,9 +79,29 @@ Si eso ya pasó al enviar, responde `tooSoon`. Los días se escalan con `DEADLIN
 
 El proceso `expire-quotes` corre en `sweep` cada minuto. Pasa a `expired` las `sent` y `viewed` cuyo `valid_until` ya pasó, en lotes con `FOR UPDATE SKIP LOCKED` y con la condición de estado repetida en el `UPDATE`. Mientras tanto, la tarjeta ya muestra "Vencida" si el plazo pasó. En la misma transacción avisa a las dos partes (ver Avisos).
 
+## Respuestas (7b)
+
+Mientras la cotización está Enviada o Vista y no pasó su fecha, el Cliente responde desde la tarjeta. Cada respuesta bloquea la conversación y luego la cotización, en una sola transacción.
+
+| Respuesta | Qué pasa |
+| --- | --- |
+| **Aceptar** | Se comprueba de nuevo que las dos cuentas siguen activas, que la publicación sigue publicada y que el horario sigue libre (`notFree`, `listingUnavailable`). La cotización queda Aceptada y se retiran las otras activas de la conversación para la misma publicación con horario superpuesto. El contrato (N8) sale de la cotización aceptada. |
+| **Rechazar** | Motivo opcional (`price`, `dates`, `foundOther`, `other`) y nota opcional de hasta 500 caracteres. Se guardan en `reject_reason` y `reject_note`, y las dos partes los ven en la tarjeta. |
+| **Contraofertar** | El Cliente escribe otro precio antes del 5% (más alto o más bajo, pero distinto), una nota opcional y, si quiere, otro texto para la cláusula adicional. Es una fila nueva con `kind = 'counter'`, `previous_quote_id` y `version` + 1, con la misma publicación, horario y título. Se cobra a las tasas congeladas de la cotización (`feesAtRates` de `lib/domain/fees.ts`), no a las vigentes. La cotización queda en Contraoferta. |
+
+**La contraoferta:**
+
+- Aparece como tarjeta nueva en el chat, enviada por el Cliente, con "Responde a la cotización #…, de $…". No cuenta para el límite de 20 mensajes.
+- El Host tiene 24 h para responder, nunca después de 24 h antes del inicio (`counterOfferDueAt`). Se guarda en `valid_until`.
+- Queda Vista cuando el Host abre la conversación.
+- **Aceptar contraoferta:** hace las mismas comprobaciones que aceptar una cotización y queda Aceptada al precio del Cliente.
+- **Declinar:** termina la ronda. La contraoferta queda Rechazada, la cotización sigue cerrada y el Host puede enviar una nueva.
+- Hay una sola contraoferta por cotización (índice único `quotes_one_counter_idx`).
+- Si vence sin respuesta, `expire-quotes` la pasa a Vencida y avisa a los dos.
+
 ## Varias a la vez
 
-Una conversación puede tener varias cotizaciones activas, por ejemplo para dos publicaciones o dos fechas. Una cotización nueva para la misma publicación con horario superpuesto retira sola las anteriores activas (`quotesToWithdraw`), en la misma transacción.
+Una conversación puede tener varias cotizaciones activas, por ejemplo para dos publicaciones o dos fechas. Enviar una cotización nueva o aceptar una (o una contraoferta) retira solas las otras activas de la misma publicación con horario superpuesto (`quotesToWithdraw`), en la misma transacción.
 
 ## En el chat
 
@@ -89,6 +109,7 @@ Una conversación puede tener varias cotizaciones activas, por ejemplo para dos 
 - La tarjeta la arma el servidor para cada lado. El Cliente ve el precio, el Pago Protegido y el total. El Host ve además la comisión, lo que recibe y cuánto paga el Cliente. Con la tarjeta del Cliente nunca viajan la comisión ni el neto del Host.
 - **Contador:** enviar una cotización pone el contador de mensajes en 0. Eso reabre un chat en pausa ([chat.md](chat.md)).
 - **Retirar:** el Host puede retirar la cotización mientras está activa, con confirmación.
+- **Botones:** el Cliente ve Aceptar, Contraofertar y Rechazar en una cotización abierta. El Host ve Retirar en su cotización, y Aceptar contraoferta o Declinar en una contraoferta. Contraofertar y Rechazar abren su formulario dentro de la tarjeta. Ninguno es coral: el botón coral de la pantalla es "Enviar" del chat.
 - **Cambios de estado:** el trigger `quotes_broadcast_status` emite el evento `quote` (`{id, status}`) en el canal `conversation:<id>`. Las dos páginas abiertas recargan las tarjetas desde el servidor.
 - **Bandeja:** si el último mensaje es una cotización, la bandeja muestra "Cotización".
 
@@ -100,13 +121,20 @@ Una conversación puede tener varias cotizaciones activas, por ejemplo para dos 
 | Cotización retirada por el Host (`quote-withdrawn`) | Cliente | Sí | No |
 | Cotización vencida sin respuesta (`quote-expired`) | Cliente | Sí | Sí |
 | La misma, contada al Host (`quote-expired-host`) | Host | Sí | Sí: puede enviar una nueva |
+| Cotización aceptada (`quote-accepted`) | Host | Sí | Sí |
+| Cotización rechazada, con el motivo si lo hay (`quote-rejected`) | Host | Sí | Sí |
+| Contraoferta recibida (`quote-countered`) | Host | Sí | Sí: 24 h para responder |
+| Contraoferta aceptada (`counter-accepted`) | Cliente | Sí | Sí |
+| Contraoferta declinada (`counter-declined`) | Cliente | Sí | Sí |
+| Contraoferta vencida sin respuesta (`counter-expired`) | Cliente | Sí | Sí |
+| La misma, contada al Host (`counter-expired-host`) | Host | Sí | Sí |
 
 El retiro automático, cuando una cotización nueva reemplaza a otra, no manda aviso aparte: el Cliente ya recibe el de la nueva.
 
 ## Seguridad
 
-- **Escrituras:** el navegador no escribe `quotes` ni `quote_lines`; no tienen grants de escritura. Enviar y retirar son Server Actions: sesión con onboarding, Zod, y autorización sobre la conversación y la cotización bloqueadas dentro de la transacción.
+- **Escrituras:** el navegador no escribe `quotes` ni `quote_lines`; no tienen grants de escritura. Enviar, retirar y responder son Server Actions: sesión con onboarding, Zod, y autorización sobre la conversación y la cotización bloqueadas dentro de la transacción.
 - **Lecturas:** RLS deja leer al Host sus cotizaciones y al Cliente las que no son borrador. El grant de `quotes` es por columna: `authenticated` no puede leer `platform_fee_cents`, `host_net_cents` ni `applied_platform_bps`. Las tarjetas del Host salen del servidor.
 - **Pruebas:**
-  - `tests/rls/quotes.rls.test.ts` prueba contra dev el envío, los errores, "Vista", el retiro, el vencimiento, qué columnas lee cada quien y el evento de Realtime.
-  - `tests/e2e/quotes.test.ts` prueba el recorrido en dos navegadores.
+  - `tests/rls/quotes.rls.test.ts` prueba contra dev el envío, los errores, "Vista", el retiro, el vencimiento, las respuestas de las dos partes con sus avisos, qué columnas lee cada quien y el evento de Realtime.
+  - `tests/e2e/quotes.test.ts` prueba los recorridos en dos navegadores: enviar y retirar; contraofertar y aceptar la contraoferta; rechazar con motivo y aceptar. También abre los formularios de la tarjeta en un teléfono.

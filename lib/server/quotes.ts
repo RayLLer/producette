@@ -22,27 +22,33 @@ import { markRequestsResponded } from '@/lib/server/booking-requests';
 import { JOB_BATCH_SIZE, type Job } from '@/lib/server/jobs/types';
 import { canBook, openWindows } from '@/lib/domain/availability';
 import { canCloseRequest, type RequestStatus } from '@/lib/domain/booking-requests';
-import { quoteValidUntil } from '@/lib/domain/deadlines';
-import { calculateFees, DEFAULT_FEE_SETTINGS, type FeeSettings } from '@/lib/domain/fees';
+import { counterOfferDueAt, quoteValidUntil } from '@/lib/domain/deadlines';
+import { calculateFees, DEFAULT_FEE_SETTINGS, feesAtRates, type FeeSettings } from '@/lib/domain/fees';
 import { publicHostName } from '@/lib/domain/account-display';
 import { addDays, calendarDateIn } from '@/lib/domain/time-zone';
 import {
+  counterError,
   isActive,
   lineAmount,
   linesTotal,
   quoteError,
   quoteTimeError,
   quotesToWithdraw,
+  rejectError,
   transition,
+  type CounterError,
   type LineKind,
   type QuoteError,
+  type QuoteEvent,
+  type QuoteActor,
   type QuoteKind,
   type QuoteLine,
   type QuoteStatus,
   type QuoteTimeError,
+  type RejectReason,
 } from '@/lib/domain/quotes';
 
-// Quotes (N7 part 7a; rules in lib/domain/quotes.ts; docs/cotizaciones.md). Only the server writes
+// Quotes (N7 parts 7a and 7b; rules in lib/domain/quotes.ts; docs/cotizaciones.md). Only the server writes
 // quotes, quote_lines and their card in the chat, inside one transaction. The Host decides the
 // price of the Host's own offer (the lines); the server never trusts a total from the browser: it adds
 // the lines and computes the 5% and the commission with lib/domain/fees.ts and the rates in force,
@@ -58,6 +64,66 @@ const titleOf = (r: { primaryLocale: string; titleEs: string | null; titleEn: st
   (r.primaryLocale === 'en' ? r.titleEn : r.titleEs) ?? r.titleEs ?? r.titleEn ?? '';
 
 const conversationPath = (side: Side, id: string) => (side === 'client' ? `/account/messages/${id}` : `/host/messages/${id}`);
+
+type QuoteRow = typeof quotes.$inferSelect;
+interface Slot {
+  listingId: string;
+  start: Date;
+  end: Date;
+}
+
+const slotOf = (q: QuoteRow): Slot => ({ listingId: q.listingId, start: new Date(q.startsAt), end: new Date(q.endsAt) });
+
+/**
+ * Locks a quote for an answer. Always the conversation first and then the quote, the same order as
+ * sendQuote (conversation, then its active quotes), so two actions on one conversation never
+ * deadlock.
+ */
+async function lockQuote(tx: Tx, id: string): Promise<QuoteRow | null> {
+  const [peek] = await tx.select({ conversationId: quotes.conversationId }).from(quotes).where(eq(quotes.id, id));
+  if (!peek) return null;
+  await tx.select({ id: conversations.id }).from(conversations).where(eq(conversations.id, peek.conversationId)).for('update');
+  const [q] = await tx.select().from(quotes).where(eq(quotes.id, id)).for('update');
+  return q ?? null;
+}
+
+/**
+ * The status after `event`, only while the quote is still open: past its date it already
+ * expired, even if sweep hasn't marked it yet.
+ */
+function openTransition(q: QuoteRow, event: QuoteEvent, actor: QuoteActor, now: Date): QuoteStatus | null {
+  const next = transition({ kind: q.kind as QuoteKind, status: q.status as QuoteStatus }, event, actor);
+  if (!next || !q.validUntil || new Date(q.validUntil).getTime() <= now.getTime()) return null;
+  return next;
+}
+
+/** The listing's weekly hours are open and nothing else takes the slot. */
+async function isSlotFree(tx: Tx, slot: Slot): Promise<boolean> {
+  const weekly = await getWeeklyHours(slot.listingId, tx);
+  const busy = await busyIntervals(slot.listingId, slot.start, slot.end, tx);
+  return canBook({ start: slot.start, end: slot.end }, openWindows(weekly, addDays(calendarDateIn(slot.start), -1), 3), busy);
+}
+
+/**
+ * Active quotes and counter-offers of the conversation for the same listing with overlapping
+ * hours are withdrawn (decisions of 2026-12-21: when a new quote is sent and when one is
+ * accepted). Returns their ids.
+ */
+async function withdrawOverlapping(tx: Tx, conversationId: string, slot: Slot, now: Date, exceptId?: string): Promise<string[]> {
+  const active = await tx
+    .select({ id: quotes.id, listingId: quotes.listingId, startsAt: quotes.startsAt, endsAt: quotes.endsAt })
+    .from(quotes)
+    .where(and(eq(quotes.conversationId, conversationId), inArray(quotes.status, ['sent', 'viewed']), exceptId ? ne(quotes.id, exceptId) : undefined))
+    .for('update');
+  const ids = quotesToWithdraw(
+    slot,
+    active.map((q) => ({ id: q.id, listingId: q.listingId, start: new Date(q.startsAt), end: new Date(q.endsAt) })),
+  );
+  if (ids.length) {
+    await tx.update(quotes).set({ status: 'withdrawn', closedAt: now.toISOString() }).where(inArray(quotes.id, ids));
+  }
+  return ids;
+}
 
 // ── Readiness ────────────────────────────────────────────────────────────────
 
@@ -285,32 +351,14 @@ export async function sendQuote(
     const timeError = quoteTimeError({ start: slot.start, hours: slot.hours, now, fromRequest: Boolean(request) });
     if (timeError) return { ok: false as const, error: timeError };
     const range = { start: slot.start, end: new Date(slot.start.getTime() + slot.hours * HOUR_MS) };
-    const weekly = await getWeeklyHours(listing.id, tx);
-    const busy = await busyIntervals(listing.id, range.start, range.end, tx);
-    if (!canBook(range, openWindows(weekly, addDays(calendarDateIn(range.start), -1), 3), busy)) {
-      return { ok: false as const, error: 'notFree' as const };
-    }
+    if (!(await isSlotFree(tx, { listingId: listing.id, ...range }))) return { ok: false as const, error: 'notFree' as const };
     const validUntil = quoteValidUntil(now, range.start, deadlineScale, input.validityDays);
     if (validUntil.getTime() <= now.getTime()) return { ok: false as const, error: 'tooSoon' as const };
 
     const fees = calculateFees({ priceInCents: linesTotal(input.lines), ...(await feeInputs(tx, viewer.id, c.clientUserId)) });
 
     // Active quotes of this conversation for the same listing and overlapping hours are replaced.
-    const active = await tx
-      .select({ id: quotes.id, listingId: quotes.listingId, startsAt: quotes.startsAt, endsAt: quotes.endsAt })
-      .from(quotes)
-      .where(and(eq(quotes.conversationId, c.id), inArray(quotes.status, ['sent', 'viewed'])))
-      .for('update');
-    const replaced = quotesToWithdraw(
-      { listingId: listing.id, ...range },
-      active.map((q) => ({ id: q.id, listingId: q.listingId, start: new Date(q.startsAt), end: new Date(q.endsAt) })),
-    );
-    if (replaced.length) {
-      await tx
-        .update(quotes)
-        .set({ status: 'withdrawn', closedAt: now.toISOString() })
-        .where(inArray(quotes.id, replaced));
-    }
+    await withdrawOverlapping(tx, c.id, { listingId: listing.id, ...range }, now);
 
     const [quote] = await tx
       .insert(quotes)
@@ -388,11 +436,10 @@ export type WithdrawQuoteError = 'notFound' | 'notActive';
 /** The Host withdraws their quote while the Client hasn't answered. The card updates by Realtime. */
 export async function withdrawQuote(viewer: Viewer, id: string, conn: Conn = db, now = new Date()): Promise<{ ok: true } | { ok: false; error: WithdrawQuoteError }> {
   return conn.transaction(async (tx) => {
-    const [q] = await tx.select().from(quotes).where(eq(quotes.id, id)).for('update');
+    const q = await lockQuote(tx, id);
     if (!q || q.hostUserId !== viewer.id || q.kind !== 'quote') return { ok: false as const, error: 'notFound' as const };
-    const next = transition({ kind: 'quote', status: q.status as QuoteStatus }, 'withdraw', 'host');
-    // Past its date it already expired, even if sweep hasn't marked it yet.
-    if (!next || new Date(q.validUntil!).getTime() <= now.getTime()) return { ok: false as const, error: 'notActive' as const };
+    const next = openTransition(q, 'withdraw', 'host', now);
+    if (!next) return { ok: false as const, error: 'notActive' as const };
     await tx.update(quotes).set({ status: next, closedAt: now.toISOString() }).where(eq(quotes.id, q.id));
     await notify(tx, {
       userId: q.clientUserId,
@@ -426,6 +473,225 @@ export async function markQuotesViewed(tx: Tx, conversationId: string, clientId:
   return viewed.length;
 }
 
+/**
+ * The Host opened the conversation: the Client's counter-offers become "Vista". Called when the
+ * Host marks the conversation as read.
+ */
+export async function markCountersViewed(tx: Tx, conversationId: string, hostId: string, now = new Date()): Promise<number> {
+  const viewed = await tx
+    .update(quotes)
+    .set({ status: 'viewed', viewedAt: now.toISOString() })
+    .where(
+      and(
+        eq(quotes.conversationId, conversationId),
+        eq(quotes.hostUserId, hostId),
+        eq(quotes.kind, 'counter'),
+        eq(quotes.status, 'sent'),
+        sql`${quotes.validUntil} > ${now.toISOString()}::timestamptz`,
+      ),
+    )
+    .returning({ id: quotes.id });
+  return viewed.length;
+}
+
+// ── Answers (7b) ─────────────────────────────────────────────────────────────
+
+export type AnswerQuoteError = 'notFound' | 'notActive' | 'unavailable' | 'listingUnavailable' | 'notFree';
+
+type Answer<E extends string> = Promise<{ ok: true } | { ok: false; error: E }>;
+
+/**
+ * Before an acceptance (of a quote or of a counter-offer): both accounts still active, the listing
+ * still published and its hours still free. The calendar blocks the hours when the contract is
+ * generated (N8); until then nothing else does.
+ */
+async function acceptanceError(tx: Tx, q: QuoteRow): Promise<Exclude<AnswerQuoteError, 'notFound' | 'notActive'> | null> {
+  const people = await tx
+    .select({ anonymizedAt: accounts.anonymizedAt })
+    .from(accounts)
+    .where(inArray(accounts.id, [q.clientUserId, q.hostUserId]));
+  if (people.length !== 2 || people.some((p) => p.anonymizedAt)) return 'unavailable';
+  const [listing] = await tx.select({ status: listings.status }).from(listings).where(eq(listings.id, q.listingId)).for('share');
+  if (!listing || listing.status !== 'published') return 'listingUnavailable';
+  if (!(await isSlotFree(tx, slotOf(q)))) return 'notFree';
+  return null;
+}
+
+/**
+ * The Client accepts a quote. The other active quotes of the conversation for the same listing
+ * with overlapping hours are withdrawn (decision of 2026-12-21); the Host gets a notice with email.
+ * The contract (N8) starts from the accepted quote.
+ */
+export async function acceptQuote(viewer: Viewer, id: string, conn: Conn = db, now = new Date()): Answer<AnswerQuoteError> {
+  return conn.transaction(async (tx) => {
+    const q = await lockQuote(tx, id);
+    if (!q || q.clientUserId !== viewer.id || q.kind !== 'quote' || q.status === 'draft') return { ok: false as const, error: 'notFound' as const };
+    const next = openTransition(q, 'accept', 'client', now);
+    if (!next) return { ok: false as const, error: 'notActive' as const };
+    const blocked = await acceptanceError(tx, q);
+    if (blocked) return { ok: false as const, error: blocked };
+    await withdrawOverlapping(tx, q.conversationId, slotOf(q), now, q.id);
+    await tx.update(quotes).set({ status: next, respondedAt: now.toISOString() }).where(eq(quotes.id, q.id));
+    await notify(tx, {
+      userId: q.hostUserId,
+      kind: 'quote-accepted',
+      params: { title: q.title },
+      link: conversationPath('host', q.conversationId),
+      email: true,
+    });
+    return { ok: true as const };
+  });
+}
+
+export type RejectQuoteError = 'notFound' | 'notActive' | 'reason' | 'note';
+
+/** The Client rejects a quote, with an optional reason and note that both sides see. */
+export async function rejectQuote(
+  viewer: Viewer,
+  id: string,
+  input: { reason: RejectReason | null; note: string },
+  conn: Conn = db,
+  now = new Date(),
+): Answer<RejectQuoteError> {
+  const invalid = rejectError(input);
+  if (invalid) return { ok: false, error: invalid };
+  return conn.transaction(async (tx) => {
+    const q = await lockQuote(tx, id);
+    if (!q || q.clientUserId !== viewer.id || q.kind !== 'quote' || q.status === 'draft') return { ok: false as const, error: 'notFound' as const };
+    const next = openTransition(q, 'reject', 'client', now);
+    if (!next) return { ok: false as const, error: 'notActive' as const };
+    await tx
+      .update(quotes)
+      .set({
+        status: next,
+        respondedAt: now.toISOString(),
+        closedAt: now.toISOString(),
+        rejectReason: input.reason,
+        rejectNote: input.note.trim() || null,
+      })
+      .where(eq(quotes.id, q.id));
+    await notify(tx, {
+      userId: q.hostUserId,
+      kind: 'quote-rejected',
+      params: { title: q.title, reason: input.reason ?? 'none' },
+      link: conversationPath('host', q.conversationId),
+      email: true,
+    });
+    return { ok: true as const };
+  });
+}
+
+export type CounterQuoteError = 'notFound' | 'notActive' | 'tooSoon' | CounterError;
+
+/**
+ * The Client counter-offers: another price (before the 5%; higher or lower), a note and optionally
+ * other wording for the extra clause (decisions of 2026-12-21). It is a new version linked to the
+ * quote, with the same listing, hours and title, charged at the rates frozen on the quote. The
+ * quote becomes "Contraoferta"; the Host has 24 h to answer (never past 24 h before the start).
+ * It appears as a new card in the chat; it doesn't count toward the 20 messages.
+ */
+export async function counterQuote(
+  viewer: Viewer,
+  id: string,
+  input: { priceCents: number; note: string; clause: string },
+  conn: Conn = db,
+  now = new Date(),
+): Promise<{ ok: true; id: string } | { ok: false; error: CounterQuoteError }> {
+  return conn.transaction(async (tx) => {
+    const q = await lockQuote(tx, id);
+    if (!q || q.clientUserId !== viewer.id || q.kind !== 'quote' || q.status === 'draft') return { ok: false as const, error: 'notFound' as const };
+    const next = openTransition(q, 'counter', 'client', now);
+    if (!next) return { ok: false as const, error: 'notActive' as const };
+    const invalid = counterError({ priceCents: input.priceCents, originalPriceCents: q.priceCents, note: input.note, clause: input.clause });
+    if (invalid) return { ok: false as const, error: invalid };
+    const dueAt = counterOfferDueAt(now, new Date(q.startsAt), deadlineScale);
+    if (dueAt.getTime() <= now.getTime()) return { ok: false as const, error: 'tooSoon' as const };
+
+    const fees = feesAtRates(input.priceCents, { clientBps: q.appliedClientBps, platformBps: q.appliedPlatformBps });
+    const [counter] = await tx
+      .insert(quotes)
+      .values({
+        conversationId: q.conversationId,
+        listingId: q.listingId,
+        requestId: q.requestId,
+        previousQuoteId: q.id,
+        kind: 'counter',
+        version: q.version + 1,
+        clientUserId: q.clientUserId,
+        hostUserId: q.hostUserId,
+        status: 'sent',
+        title: q.title,
+        startsAt: q.startsAt,
+        endsAt: q.endsAt,
+        people: q.people,
+        productionTypeKey: q.productionTypeKey,
+        clause: input.clause.trim() || null,
+        note: input.note.trim() || null,
+        priceCents: fees.priceInCents,
+        clientFeeCents: fees.clientFeeInCents,
+        clientTotalCents: fees.clientTotalInCents,
+        platformFeeCents: fees.platformFeeInCents,
+        hostNetCents: fees.hostNetInCents,
+        appliedClientBps: fees.appliedClientBps,
+        appliedPlatformBps: fees.appliedPlatformBps,
+        validUntil: dueAt.toISOString(),
+        sentAt: now.toISOString(),
+      })
+      .returning({ id: quotes.id });
+    if (!counter) throw new Error('counter_not_created');
+    await tx.update(quotes).set({ status: next, respondedAt: now.toISOString() }).where(eq(quotes.id, q.id));
+    await tx
+      .update(conversations)
+      .set({ lastActivityAt: sql`now()`, clientLastReadAt: sql`now()` })
+      .where(eq(conversations.id, q.conversationId));
+    await tx.insert(messages).values({ conversationId: q.conversationId, senderUserId: viewer.id, body: '', quoteId: counter.id });
+    await notify(tx, {
+      userId: q.hostUserId,
+      kind: 'quote-countered',
+      params: { title: q.title },
+      link: conversationPath('host', q.conversationId),
+      email: true,
+    });
+    return { ok: true as const, id: counter.id };
+  });
+}
+
+/**
+ * The Host answers a counter-offer. Accepting leaves it "Aceptada" at the Client's price (and
+ * withdraws the overlapping active quotes, like any acceptance); declining ends that round: the
+ * quote stays closed and the Host may send a new one. The Client gets a notice with email.
+ */
+export async function answerCounter(
+  viewer: Viewer,
+  id: string,
+  answer: 'accept' | 'decline',
+  conn: Conn = db,
+  now = new Date(),
+): Answer<AnswerQuoteError> {
+  return conn.transaction(async (tx) => {
+    const q = await lockQuote(tx, id);
+    if (!q || q.hostUserId !== viewer.id || q.kind !== 'counter') return { ok: false as const, error: 'notFound' as const };
+    const next = openTransition(q, answer === 'accept' ? 'accept' : 'reject', 'host', now);
+    if (!next) return { ok: false as const, error: 'notActive' as const };
+    if (answer === 'accept') {
+      const blocked = await acceptanceError(tx, q);
+      if (blocked) return { ok: false as const, error: blocked };
+      await withdrawOverlapping(tx, q.conversationId, slotOf(q), now, q.id);
+      await tx.update(quotes).set({ status: next, respondedAt: now.toISOString() }).where(eq(quotes.id, q.id));
+    } else {
+      await tx.update(quotes).set({ status: next, respondedAt: now.toISOString(), closedAt: now.toISOString() }).where(eq(quotes.id, q.id));
+    }
+    await notify(tx, {
+      userId: q.clientUserId,
+      kind: answer === 'accept' ? 'counter-accepted' : 'counter-declined',
+      params: { title: q.title },
+      link: conversationPath('client', q.conversationId),
+      email: true,
+    });
+    return { ok: true as const };
+  });
+}
+
 // ── Cards ────────────────────────────────────────────────────────────────────
 
 export interface QuoteCardLine {
@@ -453,10 +719,19 @@ export interface QuoteCard {
   priceCents: number;
   clientFeeCents: number;
   clientTotalCents: number;
+  /** The Client's rate, frozen on the quote (the counter-offer form previews with it). */
+  clientBps: number;
   /** Only for the Host. */
   host: { platformFeeCents: number; hostNetCents: number; platformBps: number } | null;
+  /** A counter-offer: the quote it answers. */
+  previous: { id: string; priceCents: number } | null;
+  /** Why the Client rejected it, if they said. */
+  rejectReason: RejectReason | null;
+  rejectNote: string | null;
   /** The Host can still withdraw it. */
   canWithdraw: boolean;
+  /** The viewer can answer it now: the Client a quote (accept, reject, counter), the Host a counter-offer. */
+  canAnswer: boolean;
 }
 
 /** The cards of one conversation for the viewer's side (drafts only for the Host). */
@@ -475,12 +750,15 @@ export async function listQuoteCards(viewer: Viewer, side: Side, conversationId:
     .where(inArray(quoteLines.quoteId, rows.map((r) => r.q.id)))
     .orderBy(asc(quoteLines.quoteId), asc(quoteLines.position));
 
+  const byId = new Map(rows.map((r) => [r.q.id, r.q]));
   const cards: Record<string, QuoteCard> = {};
   for (const { q, ...listing } of rows) {
     const status = q.status as QuoteStatus;
     const validUntil = q.validUntil ? new Date(q.validUntil) : null;
     // Past its date but not yet marked by sweep: shown as expired already.
     const shownStatus = isActive(status) && validUntil && validUntil.getTime() <= now.getTime() ? 'expired' : status;
+    const open = shownStatus !== 'expired' && isActive(status);
+    const previous = q.previousQuoteId ? byId.get(q.previousQuoteId) : undefined;
     cards[q.id] = {
       id: q.id,
       kind: q.kind as QuoteKind,
@@ -502,8 +780,13 @@ export async function listQuoteCards(viewer: Viewer, side: Side, conversationId:
       priceCents: q.priceCents,
       clientFeeCents: q.clientFeeCents,
       clientTotalCents: q.clientTotalCents,
+      clientBps: q.appliedClientBps,
       host: side === 'host' ? { platformFeeCents: q.platformFeeCents, hostNetCents: q.hostNetCents, platformBps: q.appliedPlatformBps } : null,
-      canWithdraw: side === 'host' && q.kind === 'quote' && shownStatus !== 'expired' && transition({ kind: 'quote', status }, 'withdraw', 'host') !== null,
+      previous: previous ? { id: previous.id, priceCents: previous.priceCents } : null,
+      rejectReason: (q.rejectReason as RejectReason | null) ?? null,
+      rejectNote: q.rejectNote,
+      canWithdraw: side === 'host' && q.kind === 'quote' && open,
+      canAnswer: open && (side === 'client' ? q.kind === 'quote' : q.kind === 'counter'),
     };
   }
   return cards;
@@ -516,9 +799,9 @@ export async function listQuoteCards(viewer: Viewer, side: Side, conversationId:
  * batch with FOR UPDATE SKIP LOCKED; the update repeats the condition, so one answered meanwhile
  * stays as it is. The card updates by Realtime (status trigger).
  *
- * Both sides get a notice with email, in the same transaction (decision of 2026-12-21): the
- * Client learns the offer is gone, the Host that they can send a new one. Counter-offers (7b)
- * will bring their own notices.
+ * Both sides get a notice with email, in the same transaction (decisions of 2026-12-21): the
+ * Client learns the offer is gone, the Host that they can send a new one. A counter-offer the Host
+ * didn't answer in time gets its own notices, also to both.
  */
 export async function expireQuotes(now = new Date(), conn: Conn = db): Promise<number> {
   return conn.transaction(async (tx) => {
@@ -543,17 +826,17 @@ export async function expireQuotes(now = new Date(), conn: Conn = db): Promise<n
         hostUserId: quotes.hostUserId,
       });
     for (const q of expired) {
-      if (q.kind !== 'quote') continue;
+      const counter = q.kind === 'counter';
       await notify(tx, {
         userId: q.clientUserId,
-        kind: 'quote-expired',
+        kind: counter ? 'counter-expired' : 'quote-expired',
         params: { title: q.title },
         link: conversationPath('client', q.conversationId),
         email: true,
       });
       await notify(tx, {
         userId: q.hostUserId,
-        kind: 'quote-expired-host',
+        kind: counter ? 'counter-expired-host' : 'quote-expired-host',
         params: { title: q.title },
         link: conversationPath('host', q.conversationId),
         email: true,

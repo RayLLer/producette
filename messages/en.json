@@ -710,6 +710,34 @@
       "quote-expired-host": {
         "title": "Your quote expired",
         "body": "The Client didn't answer the quote \"{title}\" in time. You can send a new one from the chat."
+      },
+      "quote-accepted": {
+        "title": "Your quote was accepted",
+        "body": "The Client accepted \"{title}\". The next step is the contract."
+      },
+      "quote-rejected": {
+        "title": "Your quote was declined",
+        "body": "The Client declined \"{title}\".{reason, select, none {} price { Reason: the price.} dates { Reason: the dates or hours.} foundOther { Reason: found another option.} other { Reason: other.}}"
+      },
+      "quote-countered": {
+        "title": "You received a counter-offer",
+        "body": "The Client proposes another price for \"{title}\". Answer it in the chat before it expires."
+      },
+      "counter-accepted": {
+        "title": "Your counter-offer was accepted",
+        "body": "The Host accepted your price for \"{title}\". The next step is the contract."
+      },
+      "counter-declined": {
+        "title": "Your counter-offer was declined",
+        "body": "The Host declined your counter-offer for \"{title}\". They can send you a new quote."
+      },
+      "counter-expired": {
+        "title": "Your counter-offer expired",
+        "body": "The Host didn't answer your counter-offer for \"{title}\" in time. You can ask them for a new quote in the chat."
+      },
+      "counter-expired-host": {
+        "title": "A counter-offer expired",
+        "body": "You didn't answer the counter-offer for \"{title}\" in time. You can send a new quote from the chat."
       }
     }
   },
@@ -1928,7 +1956,38 @@
       "withdrawConfirm": "Withdraw this quote? The Client will no longer be able to accept it.",
       "withdrawYes": "Yes, withdraw",
       "withdrawNo": "Cancel",
-      "withdrawing": "Withdrawing…"
+      "withdrawing": "Withdrawing…",
+      "accept": "Accept",
+      "acceptConfirm": "Accept this quote? The next step is the contract: you sign it and pay {total} with Protected Payment.",
+      "acceptYes": "Yes, accept",
+      "accepting": "Accepting…",
+      "reject": "Decline",
+      "rejectReason": "Reason (optional)",
+      "reasonNone": "I'd rather not say",
+      "rejectNote": "Note for the Host (optional)",
+      "rejectYes": "Decline quote",
+      "rejecting": "Declining…",
+      "counterTitle": "Your counter-offer",
+      "counterHint": "Propose another price. There is one counter-offer per quote, and the Host has 24 hours to answer.",
+      "counterPrice": "Price you propose (USD)",
+      "counterTotal": "You would pay {total}: the price plus {percent}% for Protected Payment.",
+      "counterNote": "Note for the Host (optional)",
+      "counterClause": "Additional clause (optional)",
+      "counterClauseHint": "Keep it as it is or propose other wording.",
+      "counterSend": "Send counter-offer",
+      "counterSending": "Sending…",
+      "cancel": "Cancel",
+      "counterOf": "Answers quote #{folio}, for {price}.",
+      "counterDueHost": "Answer before {date}",
+      "counterDueClient": "The Host answers before {date}",
+      "acceptCounter": "Accept counter-offer",
+      "acceptCounterConfirm": "Accept {price}? The Client will pay {total} and you will receive {net}.",
+      "declineCounter": "Decline",
+      "declineCounterConfirm": "Decline the counter-offer? The quote is closed; you can send a new one from the chat.",
+      "declineYes": "Yes, decline",
+      "saving": "Saving…",
+      "rejectedBecause": "Reason: {reason}",
+      "counterAction": "Make a counter-offer"
     },
     "status": {
       "draft": "Draft",
@@ -1962,7 +2021,23 @@
       "tooFar": "The start must be within the next 3 months.",
       "step": "Choose a start on the hour or half hour.",
       "duration": "Choose between 1 and 24 hours.",
-      "notActive": "This quote is no longer active."
+      "notActive": "This quote is no longer active.",
+      "reason": "Choose a reason from the list.",
+      "note": "The note is too long.",
+      "samePrice": "Propose a price different from the quoted one.",
+      "alreadyCountered": "This quote already has a counter-offer."
+    },
+    "rejectReasons": {
+      "price": "The price",
+      "dates": "The dates or hours",
+      "foundOther": "I found another option",
+      "other": "Another reason"
+    },
+    "rejectReasonsShort": {
+      "price": "the price",
+      "dates": "the dates or hours",
+      "foundOther": "found another option",
+      "other": "another reason"
     }
   }
 }

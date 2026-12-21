@@ -6,9 +6,10 @@
  * - The Host builds the price from lines pre-filled from the listing's catalog and can edit them.
  *   The total (before the Client's 5%) is at least $1. Rates and amounts are frozen on the quote
  *   (lib/domain/fees.ts), so a later change of fee_settings never touches it.
- * - The Client accepts, rejects or counter-offers (only another total, with a note and optionally
- *   another extra clause). The Host accepts or declines the counter-offer; declining ends that
- *   round. One counter-offer per quote.
+ * - The Client accepts, rejects (optional reason) or counter-offers (only another price, higher or
+ *   lower, with a note and optionally another extra clause). The Host accepts or declines the
+ *   counter-offer; declining ends that round. One counter-offer per quote. Accepting withdraws the
+ *   other active quotes of the conversation for the same listing and overlapping hours.
  * - Deadlines come from lib/domain/deadlines.ts (quoteValidUntil, counterOfferDueAt).
  */
 import { validateRequest, type RequestError } from './booking-requests';
@@ -197,12 +198,31 @@ export function quotesToWithdraw(next: Slot, active: readonly (Slot & { id: stri
 
 export type CounterError = 'belowMinimum' | 'aboveMaximum' | 'samePrice' | 'note' | 'clause';
 
-/** The Client proposes only another total, with a note and optionally another extra clause. */
+/**
+ * The Client proposes only another price (before the 5%; higher or lower, it only has to change:
+ * decision of 2026-12-21), with a note and optionally another extra clause.
+ */
 export function counterError(c: { priceCents: number; originalPriceCents: number; note: string; clause: string }): CounterError | null {
   if (!Number.isInteger(c.priceCents) || c.priceCents < MIN_QUOTE_CENTS) return 'belowMinimum';
   if (c.priceCents > MAX_QUOTE_CENTS) return 'aboveMaximum';
   if (c.priceCents === c.originalPriceCents) return 'samePrice';
   if (c.note.trim().length > COUNTER_NOTE_MAX) return 'note';
   if (c.clause.trim().length > QUOTE_CLAUSE_MAX) return 'clause';
+  return null;
+}
+
+// ── Rejection ────────────────────────────────────────────────────────────────
+
+/**
+ * Why the Client rejects a quote: optional, from a short list, with an optional note (decision of
+ * 2026-12-21). Both sides see it on the card. Same keys as the check in the migration.
+ */
+export const REJECT_REASONS = ['price', 'dates', 'foundOther', 'other'] as const;
+export type RejectReason = (typeof REJECT_REASONS)[number];
+export const REJECT_NOTE_MAX = 500;
+
+export function rejectError(r: { reason: RejectReason | null; note: string }): 'reason' | 'note' | null {
+  if (r.reason !== null && !(REJECT_REASONS as readonly string[]).includes(r.reason)) return 'reason';
+  if (r.note.trim().length > REJECT_NOTE_MAX) return 'note';
   return null;
 }
