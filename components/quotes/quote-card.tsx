@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition, type ReactNode } from 'react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import { formatUsd } from '@/lib/format';
 import type { QuoteCard } from '@/lib/server/quotes';
@@ -196,6 +196,31 @@ export function QuoteCardView({ card, side }: { card: QuoteCard; side: 'client' 
             </span>
           )}
         </div>
+
+        {/* Its contract (N8): where it stands and the way to it. */}
+        {card.contract && (
+          <div className="grid gap-2 rounded-md bg-muted p-3">
+            <p className="font-medium">{t('contract.title')}</p>
+            <p>
+              {t(`contract.${side}.${card.contract.status}`, {
+                date: when(card.contract.status === 'awaiting_host' ? card.contract.hostSignDueAt : card.contract.expiresAt),
+              })}
+            </p>
+            {card.contract.ready ? (
+              <Link
+                href={`/contracts/${card.contract.id}`}
+                className={cn(
+                  'inline-flex items-center justify-self-start',
+                  side === 'host' && card.contract.status === 'awaiting_host' ? strong : button,
+                )}
+              >
+                {side === 'host' && card.contract.status === 'awaiting_host' ? t('contract.sign') : t('contract.open')}
+              </Link>
+            ) : (
+              card.contract.status !== 'expired' && <p className="text-xs text-muted-foreground">{t('contract.preparing')}</p>
+            )}
+          </div>
+        )}
 
         {card.status === 'rejected' && (card.rejectReason || card.rejectNote) && (
           <div className="grid gap-1 rounded-md bg-muted p-3">

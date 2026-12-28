@@ -129,6 +129,8 @@ export function ChatThread({
         })
         // A quote changed status (seen, withdrawn, expired…): read the cards again.
         .on('broadcast', { event: 'quote' }, () => router.refresh())
+        // Its contract changed (PDF ready, signed, expired…): the card shows it (N8).
+        .on('broadcast', { event: 'contract' }, () => router.refresh())
         .subscribe((status) => {
           setLive(status === 'SUBSCRIBED');
           // Listening (first time or after a reconnect): catch up from the server with whatever

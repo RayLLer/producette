@@ -1,4 +1,4 @@
-import { pgTable, pgSchema, uniqueIndex, index, check, uuid, varchar, timestamp, jsonb, boolean, text, smallint, foreignKey, unique, pgPolicy, bigint, integer, inet, doublePrecision, numeric, primaryKey } from "drizzle-orm/pg-core"
+import { pgTable, foreignKey, unique, pgPolicy, check, uuid, text, timestamp, inet, index, integer, pgSchema, uniqueIndex, varchar, jsonb, boolean, smallint, bigint, doublePrecision, numeric, primaryKey } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 export const auth = pgSchema("auth");
@@ -13,6 +13,161 @@ export const oauthResponseTypeInAuth = auth.enum("oauth_response_type", ['code']
 export const oneTimeTokenTypeInAuth = auth.enum("one_time_token_type", ['confirmation_token', 'reauthentication_token', 'recovery_token', 'email_change_token_new', 'email_change_token_current', 'phone_change_token'])
 
 export const refreshTokensIdSeqInAuth = auth.sequence("refresh_tokens_id_seq", {  startWith: "1", increment: "1", minValue: "1", maxValue: "9223372036854775807", cache: "1", cycle: false })
+
+export const instantBookConsents = pgTable("instant_book_consents", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	hostUserId: uuid("host_user_id").notNull(),
+	templateVersion: text("template_version").notNull(),
+	signedName: text("signed_name").notNull(),
+	acceptedAt: timestamp("accepted_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	ip: inet(),
+	userAgent: text("user_agent"),
+}, (table) => [
+	foreignKey({
+			columns: [table.hostUserId],
+			foreignColumns: [accounts.id],
+			name: "instant_book_consents_host_user_id_fkey"
+		}).onDelete("restrict"),
+	unique("instant_book_consents_host_user_id_template_version_key").on(table.hostUserId, table.templateVersion),
+	pgPolicy("instant_book_consents: el Host lee los suyos", { as: "permissive", for: "select", to: ["authenticated"], using: sql`(host_user_id = ( SELECT auth.uid() AS uid))` }),
+	check("instant_book_consents_signed_name_check", sql`(char_length(signed_name) >= 1) AND (char_length(signed_name) <= 120)`),
+	check("instant_book_consents_template_version_check", sql`(char_length(template_version) >= 1) AND (char_length(template_version) <= 64)`),
+	check("instant_book_consents_user_agent_check", sql`char_length(user_agent) <= 500`),
+]);
+
+export const contracts = pgTable("contracts", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	quoteId: uuid("quote_id").notNull(),
+	conversationId: uuid("conversation_id").notNull(),
+	listingId: uuid("listing_id").notNull(),
+	clientUserId: uuid("client_user_id").notNull(),
+	hostUserId: uuid("host_user_id").notNull(),
+	projectId: uuid("project_id"),
+	status: text().default('awaiting_host').notNull(),
+	startsAt: timestamp("starts_at", { withTimezone: true, mode: 'string' }).notNull(),
+	endsAt: timestamp("ends_at", { withTimezone: true, mode: 'string' }).notNull(),
+	bufferMinutes: integer("buffer_minutes").notNull(),
+	blockedUntil: timestamp("blocked_until", { withTimezone: true, mode: 'string' }).notNull(),
+	calendarBlockId: uuid("calendar_block_id"),
+	language: text().notNull(),
+	templateVersion: text("template_version").notNull(),
+	instantConsentId: uuid("instant_consent_id"),
+	storagePath: text("storage_path"),
+	sha256: text(),
+	pdfGeneratedAt: timestamp("pdf_generated_at", { withTimezone: true, mode: 'string' }),
+	hostSignDueAt: timestamp("host_sign_due_at", { withTimezone: true, mode: 'string' }).notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'string' }).notNull(),
+	hostSignedAt: timestamp("host_signed_at", { withTimezone: true, mode: 'string' }),
+	clientSignedAt: timestamp("client_signed_at", { withTimezone: true, mode: 'string' }),
+	paidAt: timestamp("paid_at", { withTimezone: true, mode: 'string' }),
+	expiredAt: timestamp("expired_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("contracts_client_user_id_idx").using("btree", table.clientUserId.asc().nullsLast().op("uuid_ops")),
+	index("contracts_conversation_id_idx").using("btree", table.conversationId.asc().nullsLast().op("uuid_ops")),
+	index("contracts_host_sign_due_idx").using("btree", table.hostSignDueAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = 'awaiting_host'::text)`),
+	index("contracts_host_user_id_idx").using("btree", table.hostUserId.asc().nullsLast().op("uuid_ops")),
+	index("contracts_listing_id_idx").using("btree", table.listingId.asc().nullsLast().op("uuid_ops")),
+	index("contracts_open_due_idx").using("btree", table.expiresAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = ANY (ARRAY['awaiting_host'::text, 'awaiting_client'::text, 'awaiting_payment'::text]))`),
+	index("contracts_pending_pdf_idx").using("btree", table.createdAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(sha256 IS NULL)`),
+	foreignKey({
+			columns: [table.calendarBlockId],
+			foreignColumns: [listingCalendarBlocks.id],
+			name: "contracts_calendar_block_id_fkey"
+		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.clientUserId],
+			foreignColumns: [accounts.id],
+			name: "contracts_client_user_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.conversationId],
+			foreignColumns: [conversations.id],
+			name: "contracts_conversation_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.hostUserId],
+			foreignColumns: [accounts.id],
+			name: "contracts_host_user_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.instantConsentId],
+			foreignColumns: [instantBookConsents.id],
+			name: "contracts_instant_consent_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.listingId],
+			foreignColumns: [listings.id],
+			name: "contracts_listing_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.quoteId],
+			foreignColumns: [quotes.id],
+			name: "contracts_quote_id_fkey"
+		}).onDelete("restrict"),
+	unique("contracts_quote_id_key").on(table.quoteId),
+	unique("contracts_calendar_block_id_key").on(table.calendarBlockId),
+	pgPolicy("contracts: las dos partes leen el suyo", { as: "permissive", for: "select", to: ["authenticated"], using: sql`((client_user_id = ( SELECT auth.uid() AS uid)) OR (host_user_id = ( SELECT auth.uid() AS uid)))` }),
+	check("contracts_buffer_minutes_check", sql`(buffer_minutes >= 0) AND (buffer_minutes <= 480)`),
+	check("contracts_check", sql`starts_at < ends_at`),
+	check("contracts_check1", sql`blocked_until >= ends_at`),
+	check("contracts_check2", sql`host_sign_due_at <= expires_at`),
+	check("contracts_check3", sql`((storage_path IS NULL) = (sha256 IS NULL)) AND ((sha256 IS NULL) = (pdf_generated_at IS NULL))`),
+	check("contracts_check4", sql`(status = 'paid'::text) = (paid_at IS NOT NULL)`),
+	check("contracts_check5", sql`(status = 'expired'::text) = (expired_at IS NOT NULL)`),
+	check("contracts_check6", sql`(status <> ALL (ARRAY['awaiting_client'::text, 'awaiting_payment'::text, 'paid'::text])) OR (host_signed_at IS NOT NULL)`),
+	check("contracts_check7", sql`(status <> ALL (ARRAY['awaiting_payment'::text, 'paid'::text])) OR (client_signed_at IS NOT NULL)`),
+	check("contracts_check8", sql`(host_signed_at IS NULL) OR (sha256 IS NOT NULL)`),
+	check("contracts_language_check", sql`language = ANY (ARRAY['es'::text, 'en'::text, 'bilingual'::text])`),
+	check("contracts_sha256_check", sql`sha256 ~ '^[0-9a-f]{64}$'::text`),
+	check("contracts_status_check", sql`status = ANY (ARRAY['awaiting_host'::text, 'awaiting_client'::text, 'awaiting_payment'::text, 'paid'::text, 'expired'::text])`),
+	check("contracts_template_version_check", sql`(char_length(template_version) >= 1) AND (char_length(template_version) <= 64)`),
+]);
+
+export const contractSignatures = pgTable("contract_signatures", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	contractId: uuid("contract_id").notNull(),
+	party: text().notNull(),
+	userId: uuid("user_id").notNull(),
+	method: text().notNull(),
+	signedName: text("signed_name").notNull(),
+	signedAt: timestamp("signed_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	ip: inet(),
+	userAgent: text("user_agent"),
+	identityVerificationId: uuid("identity_verification_id").notNull(),
+	pdfSha256: text("pdf_sha256").notNull(),
+	instantConsentId: uuid("instant_consent_id"),
+}, (table) => [
+	index("contract_signatures_user_id_idx").using("btree", table.userId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.contractId],
+			foreignColumns: [contracts.id],
+			name: "contract_signatures_contract_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.identityVerificationId],
+			foreignColumns: [identityVerifications.id],
+			name: "contract_signatures_identity_verification_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.instantConsentId],
+			foreignColumns: [instantBookConsents.id],
+			name: "contract_signatures_instant_consent_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [accounts.id],
+			name: "contract_signatures_user_id_fkey"
+		}).onDelete("restrict"),
+	unique("contract_signatures_contract_id_party_key").on(table.contractId, table.party),
+	check("contract_signatures_check", sql`(method = 'instant_consent'::text) = (instant_consent_id IS NOT NULL)`),
+	check("contract_signatures_check1", sql`(method = 'click'::text) OR (party = 'host'::text)`),
+	check("contract_signatures_method_check", sql`method = ANY (ARRAY['click'::text, 'instant_consent'::text])`),
+	check("contract_signatures_party_check", sql`party = ANY (ARRAY['host'::text, 'client'::text])`),
+	check("contract_signatures_pdf_sha256_check", sql`pdf_sha256 ~ '^[0-9a-f]{64}$'::text`),
+	check("contract_signatures_signed_name_check", sql`(char_length(signed_name) >= 1) AND (char_length(signed_name) <= 120)`),
+	check("contract_signatures_user_agent_check", sql`char_length(user_agent) <= 500`),
+]);
 
 export const usersInAuth = auth.table("users", {
 	instanceId: uuid("instance_id"),

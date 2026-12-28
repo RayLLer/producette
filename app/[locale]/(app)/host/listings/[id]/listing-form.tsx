@@ -1,8 +1,9 @@
 'use client';
 
-import { useActionState, useCallback, useState, type ReactNode } from 'react';
+import { useActionState, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useTranslations } from 'next-intl';
+import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -25,6 +26,7 @@ export function ListingForm({
   zones,
   saveSecondary = false,
   live = false,
+  instantConsent = false,
 }: {
   listing: MyListing;
   features: { key: string; group: 'amenity' | 'equipment'; name: string }[];
@@ -33,6 +35,8 @@ export function ListingForm({
   saveSecondary?: boolean;
   /** Published or paused: say what was saved at once and what waits for review. */
   live?: boolean;
+  /** The Host already accepted the current contract template for Reserva Inmediata (N8). */
+  instantConsent?: boolean;
 }) {
   const t = useTranslations('HostListings');
   const [state, action] = useActionState<ListingFormResult | null, FormData>(saveListing, null);
@@ -239,7 +243,7 @@ export function ListingForm({
       </Section>
 
       <Section title={t('form.sections.booking')}>
-        <Check name="instantBook" label={t('form.instantBook')} hint={t('form.instantBookHint')} checked={listing.instantBook} />
+        <InstantBookField initial={listing.instantBook} consented={instantConsent} error={err(errors.instantConsent)} />
         {isLocation && <Check name="hasFilmingPermits" label={t('form.hasFilmingPermits')} checked={listing.hasFilmingPermits} />}
         <Check name="requiresCoi" label={t('form.requiresCoi')} checked={listing.requiresCoi} />
       </Section>
@@ -305,6 +309,69 @@ function Check({ name, label, hint, checked }: { name: string; label: string; hi
         {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
       </span>
     </label>
+  );
+}
+
+/**
+ * Reserva Inmediata (N7 7c) and its advance signature (N8; decision of 2026-12-28): turning it on
+ * without having accepted the current contract template asks for the Host's full name and their
+ * "I accept"; the server records it with the IP and the browser.
+ */
+function InstantBookField({ initial, consented, error }: { initial: boolean; consented: boolean; error?: string }) {
+  const t = useTranslations('HostListings.form');
+  const [on, setOn] = useState(initial);
+  const box = useRef<HTMLInputElement>(null);
+  // React resets the form after each submit, also when the server answers with an error. The
+  // choice lives in state and is sent by the hidden input; the reset only touches the box itself,
+  // so it's set back right after.
+  useEffect(() => {
+    const form = box.current?.form;
+    if (!form) return;
+    const resync = () => requestAnimationFrame(() => {
+      if (box.current) box.current.checked = on;
+    });
+    form.addEventListener('reset', resync);
+    return () => form.removeEventListener('reset', resync);
+  }, [on]);
+  return (
+    <div className="grid gap-3">
+      {on && <input type="hidden" name="instantBook" value="on" />}
+      <label className="flex min-h-11 items-start gap-2 text-sm">
+        <input ref={box} type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} className="mt-0.5 size-4" />
+        <span>
+          <span className="font-medium">{t('instantBook')}</span>
+          <span className="block text-xs text-muted-foreground">{t('instantBookHint')}</span>
+        </span>
+      </label>
+      {on && !consented && (
+        <fieldset className="grid gap-3 rounded-md border border-dashed p-3 text-sm" aria-describedby={error ? 'instant-consent-error' : undefined}>
+          <legend className="px-1 font-medium">{t('instantConsent.title')}</legend>
+          <p>
+            {t.rich('instantConsent.text', {
+              link: (chunks) => (
+                <Link href="/legal/contract" target="_blank" rel="noopener" className="underline underline-offset-4">
+                  {chunks}
+                </Link>
+              ),
+            })}
+          </p>
+          <div className="grid gap-1.5">
+            <Label htmlFor="instantConsentName">{t('instantConsent.name')}</Label>
+            <Input id="instantConsentName" name="instantConsentName" autoComplete="name" maxLength={120} className="h-11" />
+            <p className="text-xs text-muted-foreground">{t('instantConsent.nameHint')}</p>
+          </div>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" name="instantConsentAgree" className="mt-0.5 size-4" />
+            <span>{t('instantConsent.agree')}</span>
+          </label>
+          {error && (
+            <p id="instant-consent-error" role="alert" className="text-destructive">
+              {error}
+            </p>
+          )}
+        </fieldset>
+      )}
+    </div>
   );
 }
 

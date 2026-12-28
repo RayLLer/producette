@@ -716,7 +716,7 @@
       },
       "quote-accepted": {
         "title": "Your quote was accepted",
-        "body": "The Client accepted \"{title}\". The next step is the contract."
+        "body": "The Client accepted \"{title}\". Review and sign the agreement within 12 hours; then the Client signs and pays."
       },
       "quote-rejected": {
         "title": "Your quote was declined",
@@ -728,7 +728,7 @@
       },
       "counter-accepted": {
         "title": "Your counter-offer was accepted",
-        "body": "The Host accepted your price for \"{title}\". The next step is the contract."
+        "body": "The Host accepted your price for \"{title}\". Once they sign the agreement, we’ll let you know so you can sign and pay."
       },
       "counter-declined": {
         "title": "Your counter-offer was declined",
@@ -744,7 +744,23 @@
       },
       "instant-booking": {
         "title": "{client, select, none {New Instant Booking} other {Instant Booking from {client}}}",
-        "body": "\"{title}\" was booked at your price, without negotiating. The next step is the contract."
+        "body": "\"{title}\" was booked at your price, with no negotiation. {signed, select, yes {Your signature was recorded with your Instant Booking consent: now the Client signs and pays.} other {Sign the agreement within the next 12 hours.}}"
+      },
+      "booking-request-slot-taken": {
+        "title": "That time was booked",
+        "body": "Another booking took the hours of your request for \"{title}\". Nothing was charged and you can ask for another date."
+      },
+      "contract-signed-host": {
+        "title": "Your turn to sign and pay",
+        "body": "The Host signed the agreement for \"{title}\". Sign it and pay with Protected Payment before it expires."
+      },
+      "contract-expired": {
+        "title": "The agreement expired",
+        "body": "{missing, select, host {The Host didn’t sign the agreement for \"{title}\" in time.} other {The agreement for \"{title}\" expired without your signature and payment.}} The time is free again and nothing was charged."
+      },
+      "contract-expired-host": {
+        "title": "The agreement expired",
+        "body": "{missing, select, host {You didn’t sign the agreement for \"{title}\" in time.} other {The Client didn’t sign and pay the agreement for \"{title}\" in time.}} The time is free again; you can send a new quote."
       }
     }
   },
@@ -1225,7 +1241,14 @@
         "payouts": "Set up your payouts",
         "hours": "Weekly hours"
       },
-      "labelInLanguage": "{label} in {language}"
+      "labelInLanguage": "{label} in {language}",
+      "instantConsent": {
+        "title": "Advance signature of the contract",
+        "text": "With Instant Booking you don't review each booking: you sign in advance every contract generated with the current <link>contract template</link>. If the template changes, we'll ask you to accept it again.",
+        "name": "Your full name",
+        "nameHint": "Type it as it appears on your ID.",
+        "agree": "I accept the template and sign Instant Booking contracts in advance."
+      }
     },
     "errors": {
       "titleRequired": "Enter the title in the main language.",
@@ -1246,7 +1269,10 @@
       "generic": "Could not save. Please try again.",
       "revisionInReview": "The title, description and location are in review: you can change them once the team answers. The rest of the changes were not saved; try again without touching those fields.",
       "hoursInvalid": "Check the hours: each range goes in 30-minute steps and cannot overlap another.",
-      "bufferInvalid": "Choose a time between bookings from the list."
+      "bufferInvalid": "Choose a time between bookings from the list.",
+      "instantConsentRequired": "To turn on Instant Booking, type your full name and accept the contract template.",
+      "instantConsentName": "Type your first and last name.",
+      "instantConsentTooLong": "The name is too long."
     },
     "map": {
       "label": "Map to mark the place",
@@ -2088,6 +2114,115 @@
       "openChat": "Open conversation",
       "favorite": "Favorite",
       "unfavorite": "Remove from favorites"
+    },
+    "contract": {
+      "title": "Contract",
+      "open": "View contract",
+      "sign": "Sign contract",
+      "preparing": "Preparing the contract…",
+      "host": {
+        "awaiting_host": "Your turn to sign, before {date}. If you don't sign, the contract expires and the hours are released.",
+        "awaiting_client": "You signed. The Client has until {date} to sign and pay.",
+        "awaiting_payment": "The Client signed and is paying.",
+        "paid": "Signed by both and paid with Protected Payment.",
+        "expired": "This contract expired before it was completed. The hours were released."
+      },
+      "client": {
+        "awaiting_host": "Waiting for the Host's signature, until {date}. We'll let you know when they sign.",
+        "awaiting_client": "The Host signed. Your turn to sign and pay, before {date}.",
+        "awaiting_payment": "You signed. We're confirming your payment.",
+        "paid": "Signed by both and paid with Protected Payment.",
+        "expired": "This contract expired before it was completed."
+      }
+    }
+  },
+  "Contracts": {
+    "metaTitle": "Contract",
+    "title": "Booking agreement",
+    "back": "Back to the conversation",
+    "booking": "Booking",
+    "listing": "Listing",
+    "when": "Date",
+    "host": "Host",
+    "client": "Client",
+    "unnamed": "No name",
+    "languageLabel": "Contract language",
+    "language": {
+      "es": "Spanish",
+      "en": "English",
+      "bilingual": "Bilingual (English prevails)"
+    },
+    "amounts": "Amounts",
+    "status": {
+      "awaiting_host": "Awaiting the Host's signature",
+      "awaiting_client": "Awaiting the Client",
+      "awaiting_payment": "Payment in progress",
+      "paid": "Signed and paid",
+      "expired": "Expired"
+    },
+    "turn": {
+      "host": {
+        "awaiting_host": "Your turn to sign, before {date}. If you don't sign, the contract expires and the hours are released.",
+        "awaiting_client": "You signed. The Client has until {date} to sign and pay.",
+        "awaiting_payment": "The Client signed and is paying.",
+        "paid": "Signed by both and paid with Protected Payment.",
+        "expired": "This contract expired before it was completed. The hours were released."
+      },
+      "client": {
+        "awaiting_host": "Waiting for the Host's signature, until {date}. We'll let you know when they sign.",
+        "awaiting_client": "The Host signed. Your turn to sign and pay, before {date}.",
+        "awaiting_payment": "You signed. We're confirming your payment.",
+        "paid": "Signed by both and paid with Protected Payment.",
+        "expired": "This contract expired before it was completed."
+      }
+    },
+    "pdf": {
+      "title": "Document",
+      "download": "Download PDF",
+      "hash": "SHA-256 fingerprint:",
+      "version": "Template {version}",
+      "preparing": "We're preparing the PDF. It shows up here in a few seconds.",
+      "none": "This contract expired before its PDF was ready."
+    },
+    "signatures": {
+      "title": "Signatures",
+      "host": "Host",
+      "client": "Client",
+      "signed": "Signed on {date}",
+      "signedInstant": "Signed in advance with Instant Booking · {date}",
+      "pending": "Pending"
+    },
+    "needsIdentity": "To sign, you need to verify your identity. Do it before your deadline.",
+    "verify": "Verify identity",
+    "sign": {
+      "title": "Sign and accept",
+      "hint": "Read the PDF before signing. Your signature records your name, the date and time, your IP, your identity check and the document's fingerprint.",
+      "name": "Your full name",
+      "nameHint": "Type it as it appears on your ID.",
+      "agree": "I read the contract and sign it electronically.",
+      "submit": "Sign and accept",
+      "signing": "Signing…"
+    },
+    "errors": {
+      "required": "Type your full name.",
+      "fullName": "Type your first and last name.",
+      "tooLong": "The name is too long.",
+      "agree": "Check the box to confirm you read the contract.",
+      "notFound": "This contract doesn't exist.",
+      "notYourTurn": "It isn't your turn to sign this contract.",
+      "notReady": "The PDF is still being prepared. Try again in a few seconds.",
+      "expired": "The time to sign has passed.",
+      "notVerified": "Verify your identity to be able to sign.",
+      "invalid": "Check the details and try again.",
+      "generic": "Couldn't sign. Please try again."
+    },
+    "template": {
+      "metaTitle": "Contract template",
+      "version": "Version {version}",
+      "intro": "This is the base text of every booking contract on Producette. Each contract adds the details of its booking: the parties, the listing, the date and time, the people, the production type, the price breakdown and the additional clause, if there is one.",
+      "bookingData": "Listing, type, area, date and time, people, production type and booking description.",
+      "extraClause": "If the quote has an additional clause, the contract includes it.",
+      "instantNote": "With Instant Booking, the Host accepts this template when turning it on, and their signature is recorded automatically on each Instant Booking contract, with the name they typed when accepting it."
     }
   }
 }

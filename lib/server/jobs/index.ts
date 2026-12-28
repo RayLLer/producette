@@ -9,11 +9,19 @@ import { sendEmailOutboxJob } from '@/lib/server/emails/outbox';
 import { cleanPhotoUploadsJob } from './clean-photo-uploads';
 import { rankListingsJob } from '@/lib/server/ranking';
 import { expireBookingRequestsJob } from '@/lib/server/booking-requests';
+import { contractPdfsJob, expireContractsJob } from '@/lib/server/contracts';
 import type { Job } from './types';
 
 /** Run every minute by /api/internal/sweep. Expiry jobs (requests, quotes, contracts,
  *  release windows, disputes…) are added here as their tables arrive. */
-export const SWEEP_JOBS: readonly Job[] = [closeAbandonedRunsJob, expireBookingRequestsJob, expireQuotesJob, sendEmailOutboxJob];
+export const SWEEP_JOBS: readonly Job[] = [
+  closeAbandonedRunsJob,
+  expireBookingRequestsJob,
+  expireQuotesJob,
+  expireContractsJob,
+  contractPdfsJob,
+  sendEmailOutboxJob,
+];
 
 /** Run at 08:00 UTC by /api/internal/nightly: housekeeping that can wait a day, and the
  *  ranking of listings (lib/server/ranking.ts). */

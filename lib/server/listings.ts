@@ -1,4 +1,5 @@
 import 'server-only';
+import { hasInstantConsent, recordInstantConsent } from '@/lib/server/contracts';
 import { webcrypto } from 'node:crypto';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { db } from '@/lib/server/db';
@@ -204,7 +205,10 @@ export type ListingWriteError =
   | 'featureInvalid'
   | 'locationInvalid'
   | RevisionError
-  | 'hoursInvalid';
+  | 'hoursInvalid'
+  | 'instantConsentRequired'
+  | 'instantConsentName'
+  | 'instantConsentTooLong';
 
 /** New draft: kind, type, primary language and title. The rest is filled in the edit form. */
 export async function createListingDraft(
@@ -242,6 +246,12 @@ export interface ListingDetailsInput {
   location: { address: string; lat: number; lng: number } | null;
   /** Weekly hours (N4): applied at once, also on a published listing. */
   weeklyHours: WeeklyRange[];
+  /**
+   * Reserva Inmediata's advance signature (N8; decision of 2026-12-28): the Host's typed name when
+   * they accept the contract template, with the request's IP and browser. Needed while instant
+   * book is on and the Host hasn't accepted the current template version.
+   */
+  instantConsent?: { name: string; ip: string | null; userAgent: string | null } | null;
 }
 
 /**
@@ -256,8 +266,9 @@ export async function saveListingDraft(
   id: string,
   draft: ListingDraft,
   details: ListingDetailsInput,
+  conn: typeof db | Tx = db, // tests pass an outer transaction to roll everything back
 ): Promise<{ ok: true; pendingReview?: boolean } | { ok: false; error: ListingWriteError }> {
-  return db.transaction(async (tx) => {
+  return conn.transaction(async (tx) => {
     const [row] = await tx.select().from(listings).where(eq(listings.id, id)).for('update');
     if (!row || row.hostUserId !== viewer.id) return { ok: false as const, error: 'notFound' as const };
     const live = editsLive(row.status as ListingStatus);
@@ -285,6 +296,17 @@ export async function saveListingDraft(
     }
     if (kind === 'location' && details.location && !isInMiamiArea(details.location)) {
       return { ok: false as const, error: 'locationInvalid' as const };
+    }
+
+    // Reserva Inmediata signs each contract in advance: on only with the current template accepted.
+    // Checked before any write (returning an error still commits the transaction).
+    if (draft.instantBook && !(await hasInstantConsent(viewer.id, tx))) {
+      if (!details.instantConsent) return { ok: false as const, error: 'instantConsentRequired' as const };
+      const consent = await recordInstantConsent(tx, viewer.id, details.instantConsent);
+      if (!consent.ok) {
+        const error = consent.error === 'required' ? 'instantConsentRequired' : consent.error === 'tooLong' ? 'instantConsentTooLong' : 'instantConsentName';
+        return { ok: false as const, error };
+      }
     }
 
     // Weekly hours and buffer apply at once, in any status (N4).

@@ -67,6 +67,14 @@ export const NOTIFICATION_KINDS = [
   'counter-expired-host',
   /** N7 7c: a Client booked with Reserva Inmediata; the quote is accepted (web + email: the contract follows). */
   'instant-booking',
+  /** N8 8a: a request expired because a contract took its hours (web + email). */
+  'booking-request-slot-taken',
+  /** N8 8a: the Host signed the contract; the Client's turn to sign and pay (web + email). */
+  'contract-signed-host',
+  /** N8 8a: the contract expired unsigned or unpaid; told to the Client (web + email). */
+  'contract-expired',
+  /** N8 8a: the same expiry, told to the Host (web + email). */
+  'contract-expired-host',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

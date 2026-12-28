@@ -48,3 +48,19 @@ export async function loginThroughForm(page: Page, user: SeedUser, next = ''): P
 export function scrollsSideways(page: Page): Promise<boolean> {
   return page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 }
+
+/**
+ * Removes the contracts (N8) of a test listing before its quotes: signatures, rows and their PDFs
+ * in the private bucket. `sql` runs one query on the owner connection. A PDF rendered after the
+ * response may still be on its way: wait a moment so it's removed too.
+ */
+export async function removeContracts(sql: (text: string, values?: unknown[]) => Promise<Record<string, unknown>[]>, listingId: string): Promise<void> {
+  const ids = (await sql('select id from public.contracts where listing_id = $1', [listingId])).map((r) => r.id as string);
+  if (ids.length === 0) return;
+  await new Promise((resolve) => setTimeout(resolve, 2_000));
+  const { createClient } = await import('@supabase/supabase-js');
+  const bucket = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } }).storage.from('contracts');
+  await sql('delete from public.contract_signatures where contract_id = any($1)', [ids]);
+  await sql('delete from public.contracts where id = any($1)', [ids]);
+  await bucket.remove(ids.map((id) => `${id}/v1.pdf`));
+}

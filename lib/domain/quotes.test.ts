@@ -64,9 +64,17 @@ describe('máquina de estados (alcance: Borrador … Convertida)', () => {
     expect(transition(quote('draft'), 'expire', 'system')).toBeNull();
   });
 
+  it('aceptada: el contrato que vence sin firmas o sin pago la deja Vencida (N8, decisión del 28 de diciembre)', () => {
+    expect(transition(quote('accepted'), 'lapse', 'system')).toBe('expired');
+    expect(transition(counter('accepted'), 'lapse', 'system')).toBe('expired');
+    expect(transition(quote('accepted'), 'lapse', 'host')).toBeNull();
+    expect(transition(quote('sent'), 'lapse', 'system')).toBeNull();
+    expect(transition(quote('accepted'), 'expire', 'system')).toBeNull();
+  });
+
   it('los estados finales no cambian', () => {
     for (const status of ['rejected', 'withdrawn', 'expired', 'converted', 'countered'] as const) {
-      for (const event of ['send', 'view', 'counter', 'accept', 'reject', 'withdraw', 'expire', 'convert'] as const) {
+      for (const event of ['send', 'view', 'counter', 'accept', 'reject', 'withdraw', 'expire', 'convert', 'lapse'] as const) {
         for (const actor of ['client', 'host', 'system'] as const) expect(transition(quote(status), event, actor)).toBeNull();
       }
     }

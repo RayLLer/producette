@@ -61,10 +61,10 @@ Hay como máximo 20 líneas, con una cantidad entera de 1 a 999 y un precio mayo
 | `sent` | Enviada. |
 | `viewed` | Vista: el Cliente abrió la conversación (o la tenía abierta cuando llegó). |
 | `countered` | El Cliente contraofertó (7b). |
-| `accepted` / `rejected` | El Cliente la aceptó o la rechazó (7b). |
+| `accepted` / `rejected` | El Cliente la aceptó o la rechazó (7b). Aceptada sigue así mientras su contrato espera firmas y pago ([contratos.md](contratos.md)). |
 | `withdrawn` | El Host la retiró, o se retiró sola al enviar otra para la misma publicación con horario superpuesto. |
-| `expired` | Venció sin respuesta. |
-| `converted` | Se convirtió en contrato (N8). |
+| `expired` | Venció sin respuesta, o venció su contrato sin completarse (N8, evento `lapse`). |
+| `converted` | Contrato firmado y pagado (N8, parte 8b). |
 
 Las transiciones permitidas, y quién puede hacer cada una, están en `transition()` de `lib/domain/quotes.ts`. El servidor siempre bloquea la fila antes de cambiarla.
 
@@ -85,7 +85,7 @@ Mientras la cotización está Enviada o Vista y no pasó su fecha, el Cliente re
 
 | Respuesta | Qué pasa |
 | --- | --- |
-| **Aceptar** | Se comprueba de nuevo que las dos cuentas siguen activas, que la publicación sigue publicada y que el horario sigue libre (`notFree`, `listingUnavailable`). La cotización queda Aceptada y se retiran las otras activas de la conversación para la misma publicación con horario superpuesto. El contrato (N8) sale de la cotización aceptada. |
+| **Aceptar** | Se comprueba de nuevo que las dos cuentas siguen activas, que la publicación sigue publicada y que el horario sigue libre (`notFree`, `listingUnavailable`). La cotización queda Aceptada y se retiran las otras activas de la conversación para la misma publicación con horario superpuesto. En la misma transacción nace el contrato, que bloquea las horas más el margen ([contratos.md](contratos.md)); si otra reserva ya las tomó, no acepta (`notFree`). |
 | **Rechazar** | Motivo opcional (`price`, `dates`, `foundOther`, `other`) y nota opcional de hasta 500 caracteres. Se guardan en `reject_reason` y `reject_note`, y las dos partes los ven en la tarjeta. |
 | **Contraofertar** | El Cliente escribe otro precio antes del 5% (más alto o más bajo, pero distinto), una nota opcional y, si quiere, otro texto para la cláusula adicional. Es una fila nueva con `kind = 'counter'`, `previous_quote_id` y `version` + 1, con la misma publicación, horario y título. Se cobra a las tasas congeladas de la cotización (`feesAtRates` de `lib/domain/fees.ts`), no a las vigentes. La cotización queda en Contraoferta. |
 
@@ -131,8 +131,9 @@ Una conversación puede tener varias cotizaciones activas, por ejemplo para dos 
   - una cotización Aceptada a nombre del Host, con el título de la publicación;
   - la solicitud, que queda cotizada y respondida;
   - la tarjeta en el chat, con el contador de mensajes en 0;
-  - el aviso `instant-booking` al Host, con email.
-  También retira las cotizaciones activas superpuestas de la pareja, como cualquier aceptación. El Cliente va directo a la conversación. El Host no recibe el aviso de solicitud nueva.
+  - el contrato, con la firma anticipada del Host si aceptó la plantilla vigente ([contratos.md](contratos.md));
+  - el aviso `instant-booking` al Host, con email (dice si su firma ya quedó o si debe firmar en 12 h).
+  Todo corre en un savepoint: si las horas no se pueden bloquear (por ejemplo, el margen choca con otro bloqueo), se deshace y queda la solicitud normal. También retira las cotizaciones activas superpuestas de la pareja, como cualquier aceptación. El Cliente va directo a la conversación. El Host no recibe el aviso de solicitud nueva.
 - **Si no se cumple algo** al enviar (fecha antes de 10 días, cuenta de cobro deshabilitada, Reserva Inmediata apagada), sale una solicitud normal con su aviso de siempre.
 
 ## Avisos

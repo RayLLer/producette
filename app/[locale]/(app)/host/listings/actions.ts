@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { getLocale } from 'next-intl/server';
-import { requireOnboardedUser } from '@/lib/server/onboarding';
+import { headers } from 'next/headers';
+import { clientIp, clientUserAgent, requireOnboardedUser } from '@/lib/server/onboarding';
 import { createListingDraft, saveListingDraft } from '@/lib/server/listings';
 import { CATALOG_KEY, LISTING_KINDS } from '@/lib/domain/catalog';
 import { ListingDraftInput } from '@/lib/domain/listings';
@@ -54,6 +55,9 @@ const Details = z.object({
   id: z.uuid(),
   zoneKey: z.union([z.literal(''), z.string().regex(CATALOG_KEY).max(40)]).optional(),
   coversAllMiami: z.literal('on').optional(),
+  // Reserva Inmediata's advance signature (N8): typed name and "I accept" of the template.
+  instantConsentName: z.string().max(500).optional(),
+  instantConsentAgree: z.literal('on').optional(),
   address: z.string().optional(),
   lat: z.string().optional(),
   lng: z.string().optional(),
@@ -106,6 +110,12 @@ export async function saveListing(_prev: ListingFormResult | null, formData: For
   }
   if (!draft.success || Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
 
+  const h = await headers();
+  const instantConsent =
+    details.data.instantConsentAgree === 'on'
+      ? { name: details.data.instantConsentName ?? '', ip: clientIp(h), userAgent: clientUserAgent(h) }
+      : null;
+
   let pendingReview = false;
   try {
     // 3. authorization on this listing + 4. write, inside saveListingDraft's transaction
@@ -116,8 +126,10 @@ export async function saveListing(_prev: ListingFormResult | null, formData: For
       featureKeys: featureKeys.data,
       location,
       weeklyHours: weeklyHours.data,
+      instantConsent,
     });
     if (!result.ok) {
+      if (result.error.startsWith('instantConsent')) return { ok: false, fieldErrors: { instantConsent: result.error } };
       if (result.error === 'locationInvalid') return { ok: false, fieldErrors: { pin: 'locationInvalid' } };
       if (result.error === 'zoneInvalid') return { ok: false, fieldErrors: { zone: 'zoneInvalid' } };
       if (result.error === 'hoursInvalid') return { ok: false, fieldErrors: { hours: 'hoursInvalid' } };

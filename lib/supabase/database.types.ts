@@ -220,6 +220,219 @@ export type Database = {
           },
         ]
       }
+      contract_signatures: {
+        Row: {
+          contract_id: string
+          id: string
+          identity_verification_id: string
+          instant_consent_id: string | null
+          ip: unknown
+          method: string
+          party: string
+          pdf_sha256: string
+          signed_at: string
+          signed_name: string
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          contract_id: string
+          id?: string
+          identity_verification_id: string
+          instant_consent_id?: string | null
+          ip?: unknown
+          method: string
+          party: string
+          pdf_sha256: string
+          signed_at?: string
+          signed_name: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          contract_id?: string
+          id?: string
+          identity_verification_id?: string
+          instant_consent_id?: string | null
+          ip?: unknown
+          method?: string
+          party?: string
+          pdf_sha256?: string
+          signed_at?: string
+          signed_name?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_signatures_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_signatures_identity_verification_id_fkey"
+            columns: ["identity_verification_id"]
+            isOneToOne: false
+            referencedRelation: "identity_verifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_signatures_instant_consent_id_fkey"
+            columns: ["instant_consent_id"]
+            isOneToOne: false
+            referencedRelation: "instant_book_consents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_signatures_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contracts: {
+        Row: {
+          blocked_until: string
+          buffer_minutes: number
+          calendar_block_id: string | null
+          client_signed_at: string | null
+          client_user_id: string
+          conversation_id: string
+          created_at: string
+          ends_at: string
+          expired_at: string | null
+          expires_at: string
+          host_sign_due_at: string
+          host_signed_at: string | null
+          host_user_id: string
+          id: string
+          instant_consent_id: string | null
+          language: string
+          listing_id: string
+          paid_at: string | null
+          pdf_generated_at: string | null
+          project_id: string | null
+          quote_id: string
+          sha256: string | null
+          starts_at: string
+          status: string
+          storage_path: string | null
+          template_version: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_until: string
+          buffer_minutes: number
+          calendar_block_id?: string | null
+          client_signed_at?: string | null
+          client_user_id: string
+          conversation_id: string
+          created_at?: string
+          ends_at: string
+          expired_at?: string | null
+          expires_at: string
+          host_sign_due_at: string
+          host_signed_at?: string | null
+          host_user_id: string
+          id?: string
+          instant_consent_id?: string | null
+          language: string
+          listing_id: string
+          paid_at?: string | null
+          pdf_generated_at?: string | null
+          project_id?: string | null
+          quote_id: string
+          sha256?: string | null
+          starts_at: string
+          status?: string
+          storage_path?: string | null
+          template_version: string
+        }
+        Update: {
+          blocked_until?: string
+          buffer_minutes?: number
+          calendar_block_id?: string | null
+          client_signed_at?: string | null
+          client_user_id?: string
+          conversation_id?: string
+          created_at?: string
+          ends_at?: string
+          expired_at?: string | null
+          expires_at?: string
+          host_sign_due_at?: string
+          host_signed_at?: string | null
+          host_user_id?: string
+          id?: string
+          instant_consent_id?: string | null
+          language?: string
+          listing_id?: string
+          paid_at?: string | null
+          pdf_generated_at?: string | null
+          project_id?: string | null
+          quote_id?: string
+          sha256?: string | null
+          starts_at?: string
+          status?: string
+          storage_path?: string | null
+          template_version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contracts_calendar_block_id_fkey"
+            columns: ["calendar_block_id"]
+            isOneToOne: true
+            referencedRelation: "listing_calendar_blocks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_client_user_id_fkey"
+            columns: ["client_user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_host_user_id_fkey"
+            columns: ["host_user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_instant_consent_id_fkey"
+            columns: ["instant_consent_id"]
+            isOneToOne: false
+            referencedRelation: "instant_book_consents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: true
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversations: {
         Row: {
           client_last_read_at: string | null
@@ -449,6 +662,45 @@ export type Database = {
           {
             foreignKeyName: "identity_verifications_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      instant_book_consents: {
+        Row: {
+          accepted_at: string
+          host_user_id: string
+          id: string
+          ip: unknown
+          signed_name: string
+          template_version: string
+          user_agent: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          host_user_id: string
+          id?: string
+          ip?: unknown
+          signed_name: string
+          template_version: string
+          user_agent?: string | null
+        }
+        Update: {
+          accepted_at?: string
+          host_user_id?: string
+          id?: string
+          ip?: unknown
+          signed_name?: string
+          template_version?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instant_book_consents_host_user_id_fkey"
+            columns: ["host_user_id"]
             isOneToOne: false
             referencedRelation: "accounts"
             referencedColumns: ["id"]
