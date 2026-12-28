@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { requireOnboardedUser } from '@/lib/server/onboarding';
 import { acceptQuote, answerCounter, counterQuote, rejectQuote, setQuoteFavorite } from '@/lib/server/quotes';
 import { MAX_QUOTE_CENTS, REJECT_REASONS } from '@/lib/domain/quotes';
+import { generateContractPdfAfterResponse } from '@/lib/server/contracts/after-response';
 
 // Answers to a quote (N7 part 7b): the Client accepts, rejects or counter-offers from the card in
 // the chat, and the Host accepts or declines the counter-offer. Each one returns null or a key of
@@ -14,10 +15,16 @@ import { MAX_QUOTE_CENTS, REJECT_REASONS } from '@/lib/domain/quotes';
 
 const Id = z.uuid();
 
-async function run(action: () => Promise<{ ok: true } | { ok: false; error: string }>, what: string): Promise<string | null> {
+async function run(
+  action: () => Promise<{ ok: true; contractId?: string | null } | { ok: false; error: string }>,
+  what: string,
+): Promise<string | null> {
   try {
     const result = await action();
-    return result.ok ? null : result.error;
+    if (!result.ok) return result.error;
+    // An acceptance creates the contract (N8 8a); its PDF is rendered after the response.
+    generateContractPdfAfterResponse(result.contractId);
+    return null;
   } catch {
     console.error(`[quotes] could not ${what}`);
     return 'generic';

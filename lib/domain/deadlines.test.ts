@@ -17,6 +17,7 @@ describe('deadlineFrom (plazos en horas, escalables)', () => {
       requestResponse: 24,
       counterOfferResponse: 24,
       contractSignOrPay: 24,
+      contractHostSign: 12,
       releaseWindow: 48,
       noShowResponse: 48,
       reviewWindow: 7 * 24,

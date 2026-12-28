@@ -8,6 +8,7 @@ import { requireOnboardedUser } from '@/lib/server/onboarding';
 import { createBookingRequest } from '@/lib/server/booking-requests';
 import { openConversationFromListing } from '@/lib/server/chat';
 import { MAX_PEOPLE, REQUEST_MAX_HOURS } from '@/lib/domain/booking-requests';
+import { generateContractPdfAfterResponse } from '@/lib/server/contracts/after-response';
 
 // "Solicitar cotización" from the listing page (N6 part 1), or "Reservar ahora" with Reserva
 // Inmediata (N7 7c: the server decides; the button only previews it). Errors are keys of messages →
@@ -50,7 +51,9 @@ export async function sendRequest(_prev: RequestActionResult | null, formData: F
       productionTypeKey: input.type,
     });
     if (!result.ok) return { ok: false, error: result.error };
-    // Reserva Inmediata (N7 7c): booked at once; the accepted quote is a card in the chat.
+    // Reserva Inmediata (N7 7c, N8): booked at once; the accepted quote is a card in the chat and
+    // its contract waits for the Client (the Host signed in advance).
+    generateContractPdfAfterResponse(result.contractId);
     destination = result.instantQuoteId
       ? `/${locale}/account/messages/${result.conversationId}`
       : `/${locale}/account/requests?sent=${result.id}`;

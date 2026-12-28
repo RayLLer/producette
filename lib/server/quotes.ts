@@ -19,6 +19,7 @@ import { notify } from '@/lib/server/notifications';
 import { busyIntervals, getWeeklyHours } from '@/lib/server/calendar';
 import { deadlineScale } from '@/lib/server/deadline-scale';
 import { markRequestsResponded } from '@/lib/server/booking-requests';
+import { contractsOfQuotes, createContract, type ContractBadge } from '@/lib/server/contracts';
 import { JOB_BATCH_SIZE, type Job } from '@/lib/server/jobs/types';
 import { canBook, openWindows } from '@/lib/domain/availability';
 import { canCloseRequest, type RequestStatus } from '@/lib/domain/booking-requests';
@@ -435,19 +436,22 @@ export async function sendQuote(
 // ── Reserva Inmediata (7c) ───────────────────────────────────────────────────
 
 /**
- * Reserva Inmediata (alcance line 32; decisions of 2026-12-21). Called by createBookingRequest in
- * its transaction, right after storing the request. When the listing has it on, the start is at
- * least 10 days ahead and the Host can be paid right now, the request becomes a quote at the
- * catalog price (hours at the hourly rate plus the cleaning fee), already accepted, with its card
- * in the chat; the contract (N8) starts from it. Returns its id, or null: then it stays a normal
- * request for the Host to answer.
+ * Reserva Inmediata (alcance line 32; decisions of 2026-12-21 and 2026-12-28). Called by
+ * createBookingRequest in its transaction, right after storing the request. When the listing has it
+ * on, the start is at least 10 days ahead and the Host can be paid right now, the request becomes a
+ * quote at the catalog price (hours at the hourly rate plus the cleaning fee), already accepted,
+ * with its card in the chat, and its contract (N8) is created at once: the Host signed in advance
+ * when turning instant book on, so their signature lands as soon as the PDF exists. Returns the
+ * quote and contract ids, or null: then it stays a normal request for the Host to answer. That
+ * also happens when the hours can't be blocked (taken or outside the weekly hours): the whole
+ * attempt runs in a savepoint and is rolled back.
  */
 export async function createInstantQuote(
   tx: Tx,
   request: typeof bookingRequests.$inferSelect,
   listing: typeof listings.$inferSelect,
   now: Date,
-): Promise<string | null> {
+): Promise<{ quoteId: string; contractId: string } | null> {
   const start = new Date(request.startsAt);
   const end = new Date(request.endsAt);
   if (!listing.instantBook || !listing.hourlyPriceCents || !instantBookEligible({ start, now })) return null;
@@ -464,62 +468,79 @@ export async function createInstantQuote(
     hours,
   );
   const fees = calculateFees({ priceInCents: linesTotal(lines), ...(await feeInputs(tx, listing.hostUserId, request.clientUserId)) });
-  // Accepted: like any acceptance, it withdraws the active quotes of the pair over the same hours.
-  await withdrawOverlapping(tx, request.conversationId, { listingId: listing.id, start, end }, now);
-  const at = now.toISOString();
-  const [quote] = await tx
-    .insert(quotes)
-    .values({
-      conversationId: request.conversationId,
-      listingId: listing.id,
-      requestId: request.id,
-      kind: 'quote',
-      clientUserId: request.clientUserId,
-      hostUserId: listing.hostUserId,
-      status: 'accepted',
-      title: titleOf(listing),
-      startsAt: request.startsAt,
-      endsAt: request.endsAt,
-      people: request.people,
-      productionTypeKey: request.productionTypeKey,
-      priceCents: fees.priceInCents,
-      clientFeeCents: fees.clientFeeInCents,
-      clientTotalCents: fees.clientTotalInCents,
-      platformFeeCents: fees.platformFeeInCents,
-      hostNetCents: fees.hostNetInCents,
-      appliedClientBps: fees.appliedClientBps,
-      appliedPlatformBps: fees.appliedPlatformBps,
-      validityDays: 7,
-      validUntil: quoteValidUntil(now, start, deadlineScale, 7).toISOString(),
-      sentAt: at,
-      respondedAt: at,
-    })
-    .returning({ id: quotes.id });
-  if (!quote) throw new Error('instant_quote_not_created');
-  await tx.insert(quoteLines).values(lines.map((l, position) => ({ quoteId: quote.id, position, ...l })));
-  await tx
-    .update(bookingRequests)
-    .set({ status: 'quoted', respondedAt: at, closedAt: at })
-    .where(eq(bookingRequests.id, request.id));
-  // A quote reopens the chat (counter back to 0), like one the Host sends; the card is the Host's.
-  await tx
-    .update(conversations)
-    .set({ messageCount: 0, lastActivityAt: sql`now()` })
-    .where(eq(conversations.id, request.conversationId));
-  await tx.insert(messages).values({ conversationId: request.conversationId, senderUserId: listing.hostUserId, body: '', quoteId: quote.id });
-  const [client] = await tx
-    .select({ name: profiles.displayName })
-    .from(profiles)
-    .where(and(eq(profiles.userId, request.clientUserId), eq(profiles.segment, 'client')));
-  await notify(tx, {
-    userId: listing.hostUserId,
-    kind: 'instant-booking',
-    params: { title: titleOf(listing), client: publicHostName(client?.name) ?? 'none' },
-    link: conversationPath('host', request.conversationId),
-    email: true,
-  });
-  return quote.id;
+  try {
+    return await tx.transaction(async (sp) => {
+      // Accepted: like any acceptance, it withdraws the active quotes of the pair over the same hours.
+      await withdrawOverlapping(sp, request.conversationId, { listingId: listing.id, start, end }, now);
+      const at = now.toISOString();
+      const [quote] = await sp
+        .insert(quotes)
+        .values({
+          conversationId: request.conversationId,
+          listingId: listing.id,
+          requestId: request.id,
+          kind: 'quote',
+          clientUserId: request.clientUserId,
+          hostUserId: listing.hostUserId,
+          status: 'accepted',
+          title: titleOf(listing),
+          startsAt: request.startsAt,
+          endsAt: request.endsAt,
+          people: request.people,
+          productionTypeKey: request.productionTypeKey,
+          priceCents: fees.priceInCents,
+          clientFeeCents: fees.clientFeeInCents,
+          clientTotalCents: fees.clientTotalInCents,
+          platformFeeCents: fees.platformFeeInCents,
+          hostNetCents: fees.hostNetInCents,
+          appliedClientBps: fees.appliedClientBps,
+          appliedPlatformBps: fees.appliedPlatformBps,
+          validityDays: 7,
+          validUntil: quoteValidUntil(now, start, deadlineScale, 7).toISOString(),
+          sentAt: at,
+          respondedAt: at,
+        })
+        .returning();
+      if (!quote) throw new Error('instant_quote_not_created');
+      await sp.insert(quoteLines).values(lines.map((l, position) => ({ quoteId: quote.id, position, ...l })));
+      // Closed before the contract: otherwise blocking the hours would expire this very request.
+      await sp
+        .update(bookingRequests)
+        .set({ status: 'quoted', respondedAt: at, closedAt: at })
+        .where(eq(bookingRequests.id, request.id));
+      const contract = await createContract(sp, quote, now, { instant: true });
+      if (!contract.ok) throw new InstantNotFree();
+      // A quote reopens the chat (counter back to 0), like one the Host sends; the card is the Host's.
+      await sp
+        .update(conversations)
+        .set({ messageCount: 0, lastActivityAt: sql`now()` })
+        .where(eq(conversations.id, request.conversationId));
+      await sp.insert(messages).values({ conversationId: request.conversationId, senderUserId: listing.hostUserId, body: '', quoteId: quote.id });
+      const [client] = await sp
+        .select({ name: profiles.displayName })
+        .from(profiles)
+        .where(and(eq(profiles.userId, request.clientUserId), eq(profiles.segment, 'client')));
+      await notify(sp, {
+        userId: listing.hostUserId,
+        kind: 'instant-booking',
+        params: {
+          title: titleOf(listing),
+          client: publicHostName(client?.name) ?? 'none',
+          signed: contract.instantConsent ? 'yes' : 'no',
+        },
+        link: conversationPath('host', request.conversationId),
+        email: true,
+      });
+      return { quoteId: quote.id, contractId: contract.id };
+    });
+  } catch (e) {
+    if (e instanceof InstantNotFree) return null;
+    throw e;
+  }
 }
+
+/** Thrown inside the instant savepoint to roll it back when the hours can't be blocked. */
+class InstantNotFree extends Error {}
 
 // ── Withdraw and view ────────────────────────────────────────────────────────
 
@@ -614,7 +635,12 @@ async function acceptanceError(tx: Tx, q: QuoteRow): Promise<Exclude<AnswerQuote
  * with overlapping hours are withdrawn (decision of 2026-12-21); the Host gets a notice with email.
  * The contract (N8) starts from the accepted quote.
  */
-export async function acceptQuote(viewer: Viewer, id: string, conn: Conn = db, now = new Date()): Answer<AnswerQuoteError> {
+export async function acceptQuote(
+  viewer: Viewer,
+  id: string,
+  conn: Conn = db,
+  now = new Date(),
+): Promise<{ ok: true; contractId: string } | { ok: false; error: AnswerQuoteError }> {
   return conn.transaction(async (tx) => {
     const q = await lockQuote(tx, id);
     if (!q || q.clientUserId !== viewer.id || q.kind !== 'quote' || q.status === 'draft') return { ok: false as const, error: 'notFound' as const };
@@ -622,6 +648,9 @@ export async function acceptQuote(viewer: Viewer, id: string, conn: Conn = db, n
     if (!next) return { ok: false as const, error: 'notActive' as const };
     const blocked = await acceptanceError(tx, q);
     if (blocked) return { ok: false as const, error: blocked };
+    // The contract blocks the hours now (N8); if someone got them first, nothing is written.
+    const contract = await createContract(tx, { ...q, status: next }, now);
+    if (!contract.ok) return { ok: false as const, error: 'notFree' as const };
     await withdrawOverlapping(tx, q.conversationId, slotOf(q), now, q.id);
     await tx.update(quotes).set({ status: next, respondedAt: now.toISOString() }).where(eq(quotes.id, q.id));
     await notify(tx, {
@@ -631,7 +660,7 @@ export async function acceptQuote(viewer: Viewer, id: string, conn: Conn = db, n
       link: conversationPath('host', q.conversationId),
       email: true,
     });
-    return { ok: true as const };
+    return { ok: true as const, contractId: contract.id };
   });
 }
 
@@ -759,15 +788,19 @@ export async function answerCounter(
   answer: 'accept' | 'decline',
   conn: Conn = db,
   now = new Date(),
-): Answer<AnswerQuoteError> {
+): Promise<{ ok: true; contractId: string | null } | { ok: false; error: AnswerQuoteError }> {
   return conn.transaction(async (tx) => {
     const q = await lockQuote(tx, id);
     if (!q || q.hostUserId !== viewer.id || q.kind !== 'counter') return { ok: false as const, error: 'notFound' as const };
     const next = openTransition(q, answer === 'accept' ? 'accept' : 'reject', 'host', now);
     if (!next) return { ok: false as const, error: 'notActive' as const };
+    let contractId: string | null = null;
     if (answer === 'accept') {
       const blocked = await acceptanceError(tx, q);
       if (blocked) return { ok: false as const, error: blocked };
+      const contract = await createContract(tx, { ...q, status: next }, now);
+      if (!contract.ok) return { ok: false as const, error: 'notFree' as const };
+      contractId = contract.id;
       await withdrawOverlapping(tx, q.conversationId, slotOf(q), now, q.id);
       await tx.update(quotes).set({ status: next, respondedAt: now.toISOString() }).where(eq(quotes.id, q.id));
     } else {
@@ -780,7 +813,7 @@ export async function answerCounter(
       link: conversationPath('client', q.conversationId),
       email: true,
     });
-    return { ok: true as const };
+    return { ok: true as const, contractId };
   });
 }
 
@@ -931,6 +964,8 @@ export interface QuoteCard {
   canAnswer: boolean;
   /** The Client's star, on a quote (not on a counter-offer); null for the Host. */
   favorite: boolean | null;
+  /** Its contract (N8), once accepted. */
+  contract: ContractBadge | null;
 }
 
 /** The cards of one conversation for the viewer's side (drafts only for the Host). */
@@ -950,6 +985,7 @@ export async function listQuoteCards(viewer: Viewer, side: Side, conversationId:
     .orderBy(asc(quoteLines.quoteId), asc(quoteLines.position));
 
   const byId = new Map(rows.map((r) => [r.q.id, r.q]));
+  const contractOf = await contractsOfQuotes(viewer, rows.map((r) => r.q.id), db, now);
   const cards: Record<string, QuoteCard> = {};
   for (const { q, ...listing } of rows) {
     const status = q.status as QuoteStatus;
@@ -987,6 +1023,7 @@ export async function listQuoteCards(viewer: Viewer, side: Side, conversationId:
       canWithdraw: side === 'host' && q.kind === 'quote' && open,
       canAnswer: open && (side === 'client' ? q.kind === 'quote' : q.kind === 'counter'),
       favorite: side === 'client' && q.kind === 'quote' ? q.clientFavoriteAt !== null : null,
+      contract: contractOf.get(q.id) ?? null,
     };
   }
   return cards;

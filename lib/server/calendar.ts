@@ -104,16 +104,20 @@ export async function blockBooking(
   if (busy.some((b) => b.start < until && b.end > range.start)) return { ok: false, error: 'overlap' };
 
   try {
-    const [row] = await tx
-      .insert(listingCalendarBlocks)
-      .values({
-        listingId,
-        kind: 'booking',
-        startsAt: range.start.toISOString(),
-        endsAt: range.end.toISOString(),
-        blockedUntil: until.toISOString(),
-      })
-      .returning({ id: listingCalendarBlocks.id });
+    // In a savepoint: if the exclusion constraint refuses it, only this insert rolls back and the
+    // caller's transaction (the acceptance of a quote) can still answer "not free".
+    const [row] = await tx.transaction((sp) =>
+      sp
+        .insert(listingCalendarBlocks)
+        .values({
+          listingId,
+          kind: 'booking',
+          startsAt: range.start.toISOString(),
+          endsAt: range.end.toISOString(),
+          blockedUntil: until.toISOString(),
+        })
+        .returning({ id: listingCalendarBlocks.id }),
+    );
     return { ok: true, id: row!.id, blockedUntil: until };
   } catch (err) {
     const code = (err as { cause?: { code?: string }; code?: string })?.cause?.code ?? (err as { code?: string })?.code;

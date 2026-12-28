@@ -23,7 +23,8 @@ export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
 export const QUOTE_KINDS = ['quote', 'counter'] as const;
 export type QuoteKind = (typeof QUOTE_KINDS)[number];
 
-export type QuoteEvent = 'send' | 'view' | 'counter' | 'accept' | 'reject' | 'withdraw' | 'expire' | 'convert';
+/** `lapse`: the contract of an accepted quote expired unsigned or unpaid (N8). */
+export type QuoteEvent = 'send' | 'view' | 'counter' | 'accept' | 'reject' | 'withdraw' | 'expire' | 'convert' | 'lapse';
 export type QuoteActor = 'client' | 'host' | 'system';
 
 /** Minimum total before the Client's 5% (decision of 2026-12-21). */
@@ -56,6 +57,7 @@ const RULES: Record<QuoteKind, Partial<Record<QuoteEvent, Rule>>> = {
     withdraw: { from: ['sent', 'viewed'], to: 'withdrawn', actor: 'host' },
     expire: { from: ['sent', 'viewed'], to: 'expired', actor: 'system' },
     convert: { from: ['accepted'], to: 'converted', actor: 'system' },
+    lapse: { from: ['accepted'], to: 'expired', actor: 'system' },
   },
   counter: {
     view: { from: ['sent'], to: 'viewed', actor: 'host' },
@@ -64,6 +66,7 @@ const RULES: Record<QuoteKind, Partial<Record<QuoteEvent, Rule>>> = {
     withdraw: { from: ['sent', 'viewed'], to: 'withdrawn', actor: 'host' },
     expire: { from: ['sent', 'viewed'], to: 'expired', actor: 'system' },
     convert: { from: ['accepted'], to: 'converted', actor: 'system' },
+    lapse: { from: ['accepted'], to: 'expired', actor: 'system' },
   },
 };
 

@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { Client } from 'pg';
-import { authFile, hasSeed, scrollsSideways, seedEmail } from './support';
+import { authFile, hasSeed, removeContracts, scrollsSideways, seedEmail } from './support';
 
 // Quotes (N7 parts 7a and 7b), end to end: host1 sends a quote from the chat of a paused conversation,
 // the card reaches cliente2 without reloading (Client view: price, Pago Protegido and total; Host
@@ -102,6 +102,8 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   if (!listingId) return;
   // By listing too: a slow booking may commit its quote after the last test gave up.
+  // Accepting creates a contract (N8): it goes first, with its PDF.
+  await removeContracts(sql, listingId);
   const quotes = (await sql('select id from public.quotes where conversation_id = $1 or listing_id = $2', [conversationId, listingId])).map((r) => r.id);
   await sql('delete from public.messages where conversation_id = $1', [conversationId]);
   await sql('delete from public.quote_lines where quote_id = any($1)', [quotes]);
@@ -114,7 +116,7 @@ test.afterAll(async () => {
   await sql('delete from public.listings where id = $1', [listingId]);
   if (createdStripeRow) await sql('delete from public.host_stripe_accounts where user_id = $1 and stripe_account_id = $2', [hostId, STRIPE_ACCOUNT]);
   const notes = (
-    await sql(`select id from public.notifications where user_id = any($1) and (kind like 'quote-%' or kind like 'counter-%' or kind like 'booking-request-%' or kind = 'instant-booking') and created_at >= $2`, [[hostId, clientId], startedAt])
+    await sql(`select id from public.notifications where user_id = any($1) and (kind like 'quote-%' or kind like 'counter-%' or kind like 'booking-request-%' or kind like 'contract-%' or kind = 'instant-booking') and created_at >= $2`, [[hostId, clientId], startedAt])
   ).map((r) => r.id);
   await sql('delete from public.email_outbox where dedupe_key = any($1)', [notes.map((n) => `notification/${n}`)]);
   await sql('delete from public.notifications where id = any($1)', [notes]);
@@ -268,7 +270,7 @@ test.describe('cotizaciones desde el chat', () => {
       await page.goto('/es/notifications');
       await expect(page.getByText('Recibiste una contraoferta').first()).toBeVisible();
       await expect(page.getByText(new RegExp(`El Cliente rechazó "Sesión de moda ${stamp}"\\. Motivo: las fechas o el horario\\.`))).toBeVisible();
-      await expect(page.getByText(`El Cliente aceptó "Entrevista ${stamp}". El siguiente paso es el contrato.`)).toBeVisible();
+      await expect(page.getByText(`El Cliente aceptó "Entrevista ${stamp}". Revisa y firma el contrato en las próximas 12 horas; después el Cliente firma y paga.`)).toBeVisible();
     });
   });
 

@@ -25,6 +25,8 @@ export const DEADLINE_HOURS = {
   counterOfferResponse: 24,
   /** Generated contract must be signed and paid. */
   contractSignOrPay: 24,
+  /** Inside those 24 h, the Host signs first (decision of 2026-12-28). */
+  contractHostSign: 12,
   /** Client can confirm or report a problem after "Trabajo completado". */
   releaseWindow: 48,
   /** Provider must answer a "No se presentó" report with evidence. */
@@ -70,6 +72,17 @@ export function quoteValidUntil(sentAt: Date, bookingStart: Date, scale: number,
 /** The Host must answer a counter-offer in 24 h (scaled), never later than 24 h before the start. */
 export function counterOfferDueAt(sentAt: Date, bookingStart: Date, scale: number): Date {
   return new Date(Math.min(deadlineFrom('counterOfferResponse', sentAt, scale).getTime(), cutoffBefore(bookingStart)));
+}
+
+/**
+ * Deadlines of a generated contract (decisions of 2026-12-28): the Host signs within 12 h and the
+ * Client signs and pays before the 24 h (both scaled). Never later than the booking's start.
+ */
+export function contractDeadlines(generatedAt: Date, bookingStart: Date, scale: number): { hostSignDueAt: Date; expiresAt: Date } {
+  const start = bookingStart.getTime();
+  const expiresAt = new Date(Math.min(deadlineFrom('contractSignOrPay', generatedAt, scale).getTime(), start));
+  const hostSignDueAt = new Date(Math.min(deadlineFrom('contractHostSign', generatedAt, scale).getTime(), expiresAt.getTime()));
+  return { hostSignDueAt, expiresAt };
 }
 
 function cutoffBefore(bookingStart: Date): number {

@@ -33,7 +33,16 @@ if (missing.length > 0) {
 
 const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = {
+  // Contracts are rendered to PDF on the server (lib/server/contracts/render.tsx); the package and
+  // its font engine load from node_modules instead of being bundled.
+  serverExternalPackages: ['@react-pdf/renderer'],
+  // Its Geist fonts are read by path (process.cwd()), which the tracer can't follow: they go with
+  // every server route, since any action that accepts a quote, and sweep, renders a contract.
+  outputFileTracingIncludes: {
+    '/**': ['./lib/server/contracts/fonts/*.ttf'],
+  },
+};
 
 // Sentry wraps everything (docs/errores.md). Source maps are uploaded only when
 // SENTRY_AUTH_TOKEN exists (Vercel builds, Paso 9); local and CI builds skip the upload.

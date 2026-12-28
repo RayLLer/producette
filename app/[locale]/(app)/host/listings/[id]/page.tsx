@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { requireOnboardedUser } from '@/lib/server/onboarding';
+import { hasInstantConsent } from '@/lib/server/contracts';
 import { getListingFormCatalog, getMyListing, type MyListing } from '@/lib/server/listings';
 import { MIN_PHOTOS, missingForReview, needsOwnershipDeclaration, type MissingItem } from '@/lib/domain/listings';
 import { editsLive } from '@/lib/domain/listing-revisions';
@@ -57,10 +58,11 @@ export default async function EditListingPage({ params }: Props) {
   if (!listing) notFound();
   // The listing is the viewer's (checked above).
   const live = editsLive(listing.status);
-  const [photos, readiness, format, revision] = await Promise.all([
+  const [photos, readiness, format, instantConsent, revision] = await Promise.all([
     listListingPhotos(listing.id),
     hostReadiness(viewer.id),
     getFormatter(),
+    hasInstantConsent(viewer.id),
     live ? getRevisionView(listing.id) : Promise.resolve(null),
   ]);
 
@@ -131,6 +133,7 @@ export default async function EditListingPage({ params }: Props) {
                 zones={zones}
                 saveSecondary={editable ? missing.length === 0 : panelPaused ? revision?.status !== 'in_review' : hasPending && revision?.status === 'draft'}
                 live={live}
+                instantConsent={instantConsent}
               />
             </div>
           ) : (

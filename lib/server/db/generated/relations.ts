@@ -1,7 +1,24 @@
 import { relations } from "drizzle-orm/relations";
-import { usersInAuth, accounts, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, identityVerifications, notifications, listings, listingTypes, listingZones, listingRevisions, listingPhotos, listingLocations, listingWeeklyHours, listingReports, listingCalendarBlocks, listingRankings, bookingRequests, conversations, productionTypes, messages, quotes, messageBlocks, messagePhotos, quoteLines, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
+import { accounts, instantBookConsents, listingCalendarBlocks, contracts, conversations, listings, quotes, contractSignatures, identityVerifications, usersInAuth, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, notifications, listingTypes, listingZones, listingRevisions, listingPhotos, listingLocations, listingWeeklyHours, listingReports, listingRankings, bookingRequests, productionTypes, messages, messageBlocks, messagePhotos, quoteLines, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
+
+export const instantBookConsentsRelations = relations(instantBookConsents, ({one, many}) => ({
+	account: one(accounts, {
+		fields: [instantBookConsents.hostUserId],
+		references: [accounts.id]
+	}),
+	contracts: many(contracts),
+	contractSignatures: many(contractSignatures),
+}));
 
 export const accountsRelations = relations(accounts, ({one, many}) => ({
+	instantBookConsents: many(instantBookConsents),
+	contracts_clientUserId: many(contracts, {
+		relationName: "contracts_clientUserId_accounts_id"
+	}),
+	contracts_hostUserId: many(contracts, {
+		relationName: "contracts_hostUserId_accounts_id"
+	}),
+	contractSignatures: many(contractSignatures),
 	usersInAuth: one(usersInAuth, {
 		fields: [accounts.id],
 		references: [usersInAuth.id]
@@ -58,6 +75,161 @@ export const accountsRelations = relations(accounts, ({one, many}) => ({
 	}),
 }));
 
+export const contractsRelations = relations(contracts, ({one, many}) => ({
+	listingCalendarBlock: one(listingCalendarBlocks, {
+		fields: [contracts.calendarBlockId],
+		references: [listingCalendarBlocks.id]
+	}),
+	account_clientUserId: one(accounts, {
+		fields: [contracts.clientUserId],
+		references: [accounts.id],
+		relationName: "contracts_clientUserId_accounts_id"
+	}),
+	conversation: one(conversations, {
+		fields: [contracts.conversationId],
+		references: [conversations.id]
+	}),
+	account_hostUserId: one(accounts, {
+		fields: [contracts.hostUserId],
+		references: [accounts.id],
+		relationName: "contracts_hostUserId_accounts_id"
+	}),
+	instantBookConsent: one(instantBookConsents, {
+		fields: [contracts.instantConsentId],
+		references: [instantBookConsents.id]
+	}),
+	listing: one(listings, {
+		fields: [contracts.listingId],
+		references: [listings.id]
+	}),
+	quote: one(quotes, {
+		fields: [contracts.quoteId],
+		references: [quotes.id]
+	}),
+	contractSignatures: many(contractSignatures),
+}));
+
+export const listingCalendarBlocksRelations = relations(listingCalendarBlocks, ({one, many}) => ({
+	contracts: many(contracts),
+	listing: one(listings, {
+		fields: [listingCalendarBlocks.listingId],
+		references: [listings.id]
+	}),
+}));
+
+export const conversationsRelations = relations(conversations, ({one, many}) => ({
+	contracts: many(contracts),
+	bookingRequests: many(bookingRequests),
+	messages: many(messages),
+	account_clientUserId: one(accounts, {
+		fields: [conversations.clientUserId],
+		references: [accounts.id],
+		relationName: "conversations_clientUserId_accounts_id"
+	}),
+	account_hostUserId: one(accounts, {
+		fields: [conversations.hostUserId],
+		references: [accounts.id],
+		relationName: "conversations_hostUserId_accounts_id"
+	}),
+	messageBlocks: many(messageBlocks),
+	messagePhotos: many(messagePhotos),
+	quotes: many(quotes),
+}));
+
+export const listingsRelations = relations(listings, ({one, many}) => ({
+	contracts: many(contracts),
+	account: one(accounts, {
+		fields: [listings.hostUserId],
+		references: [accounts.id]
+	}),
+	listingType: one(listingTypes, {
+		fields: [listings.typeKey],
+		references: [listingTypes.key]
+	}),
+	listingZone: one(listingZones, {
+		fields: [listings.zoneKey],
+		references: [listingZones.key]
+	}),
+	listingRevisions: many(listingRevisions),
+	listingPhotos: many(listingPhotos),
+	listingLocations: many(listingLocations),
+	listingWeeklyHours: many(listingWeeklyHours),
+	listingReports: many(listingReports),
+	listingCalendarBlocks: many(listingCalendarBlocks),
+	listingRankings: many(listingRankings),
+	bookingRequests: many(bookingRequests),
+	quotes: many(quotes),
+	listingServiceZones: many(listingServiceZones),
+	listingFeatureLinks: many(listingFeatureLinks),
+}));
+
+export const quotesRelations = relations(quotes, ({one, many}) => ({
+	contracts: many(contracts),
+	messages: many(messages),
+	account_clientUserId: one(accounts, {
+		fields: [quotes.clientUserId],
+		references: [accounts.id],
+		relationName: "quotes_clientUserId_accounts_id"
+	}),
+	conversation: one(conversations, {
+		fields: [quotes.conversationId],
+		references: [conversations.id]
+	}),
+	account_hostUserId: one(accounts, {
+		fields: [quotes.hostUserId],
+		references: [accounts.id],
+		relationName: "quotes_hostUserId_accounts_id"
+	}),
+	listing: one(listings, {
+		fields: [quotes.listingId],
+		references: [listings.id]
+	}),
+	quote: one(quotes, {
+		fields: [quotes.previousQuoteId],
+		references: [quotes.id],
+		relationName: "quotes_previousQuoteId_quotes_id"
+	}),
+	quotes: many(quotes, {
+		relationName: "quotes_previousQuoteId_quotes_id"
+	}),
+	productionType: one(productionTypes, {
+		fields: [quotes.productionTypeKey],
+		references: [productionTypes.key]
+	}),
+	bookingRequest: one(bookingRequests, {
+		fields: [quotes.requestId],
+		references: [bookingRequests.id]
+	}),
+	quoteLines: many(quoteLines),
+}));
+
+export const contractSignaturesRelations = relations(contractSignatures, ({one}) => ({
+	contract: one(contracts, {
+		fields: [contractSignatures.contractId],
+		references: [contracts.id]
+	}),
+	identityVerification: one(identityVerifications, {
+		fields: [contractSignatures.identityVerificationId],
+		references: [identityVerifications.id]
+	}),
+	instantBookConsent: one(instantBookConsents, {
+		fields: [contractSignatures.instantConsentId],
+		references: [instantBookConsents.id]
+	}),
+	account: one(accounts, {
+		fields: [contractSignatures.userId],
+		references: [accounts.id]
+	}),
+}));
+
+export const identityVerificationsRelations = relations(identityVerifications, ({one, many}) => ({
+	contractSignatures: many(contractSignatures),
+	account: one(accounts, {
+		fields: [identityVerifications.userId],
+		references: [accounts.id]
+	}),
+}));
+
 export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
 	accounts: many(accounts),
 }));
@@ -111,44 +283,11 @@ export const legalAcceptancesRelations = relations(legalAcceptances, ({one}) => 
 	}),
 }));
 
-export const identityVerificationsRelations = relations(identityVerifications, ({one}) => ({
-	account: one(accounts, {
-		fields: [identityVerifications.userId],
-		references: [accounts.id]
-	}),
-}));
-
 export const notificationsRelations = relations(notifications, ({one}) => ({
 	account: one(accounts, {
 		fields: [notifications.userId],
 		references: [accounts.id]
 	}),
-}));
-
-export const listingsRelations = relations(listings, ({one, many}) => ({
-	account: one(accounts, {
-		fields: [listings.hostUserId],
-		references: [accounts.id]
-	}),
-	listingType: one(listingTypes, {
-		fields: [listings.typeKey],
-		references: [listingTypes.key]
-	}),
-	listingZone: one(listingZones, {
-		fields: [listings.zoneKey],
-		references: [listingZones.key]
-	}),
-	listingRevisions: many(listingRevisions),
-	listingPhotos: many(listingPhotos),
-	listingLocations: many(listingLocations),
-	listingWeeklyHours: many(listingWeeklyHours),
-	listingReports: many(listingReports),
-	listingCalendarBlocks: many(listingCalendarBlocks),
-	listingRankings: many(listingRankings),
-	bookingRequests: many(bookingRequests),
-	quotes: many(quotes),
-	listingServiceZones: many(listingServiceZones),
-	listingFeatureLinks: many(listingFeatureLinks),
 }));
 
 export const listingTypesRelations = relations(listingTypes, ({many}) => ({
@@ -210,13 +349,6 @@ export const listingReportsRelations = relations(listingReports, ({one}) => ({
 	}),
 }));
 
-export const listingCalendarBlocksRelations = relations(listingCalendarBlocks, ({one}) => ({
-	listing: one(listings, {
-		fields: [listingCalendarBlocks.listingId],
-		references: [listings.id]
-	}),
-}));
-
 export const listingRankingsRelations = relations(listingRankings, ({one}) => ({
 	listing: one(listings, {
 		fields: [listingRankings.listingId],
@@ -250,24 +382,6 @@ export const bookingRequestsRelations = relations(bookingRequests, ({one, many})
 	quotes: many(quotes),
 }));
 
-export const conversationsRelations = relations(conversations, ({one, many}) => ({
-	bookingRequests: many(bookingRequests),
-	messages: many(messages),
-	account_clientUserId: one(accounts, {
-		fields: [conversations.clientUserId],
-		references: [accounts.id],
-		relationName: "conversations_clientUserId_accounts_id"
-	}),
-	account_hostUserId: one(accounts, {
-		fields: [conversations.hostUserId],
-		references: [accounts.id],
-		relationName: "conversations_hostUserId_accounts_id"
-	}),
-	messageBlocks: many(messageBlocks),
-	messagePhotos: many(messagePhotos),
-	quotes: many(quotes),
-}));
-
 export const productionTypesRelations = relations(productionTypes, ({many}) => ({
 	bookingRequests: many(bookingRequests),
 	quotes: many(quotes),
@@ -288,45 +402,6 @@ export const messagesRelations = relations(messages, ({one, many}) => ({
 	}),
 	messageBlocks: many(messageBlocks),
 	messagePhotos: many(messagePhotos),
-}));
-
-export const quotesRelations = relations(quotes, ({one, many}) => ({
-	messages: many(messages),
-	account_clientUserId: one(accounts, {
-		fields: [quotes.clientUserId],
-		references: [accounts.id],
-		relationName: "quotes_clientUserId_accounts_id"
-	}),
-	conversation: one(conversations, {
-		fields: [quotes.conversationId],
-		references: [conversations.id]
-	}),
-	account_hostUserId: one(accounts, {
-		fields: [quotes.hostUserId],
-		references: [accounts.id],
-		relationName: "quotes_hostUserId_accounts_id"
-	}),
-	listing: one(listings, {
-		fields: [quotes.listingId],
-		references: [listings.id]
-	}),
-	quote: one(quotes, {
-		fields: [quotes.previousQuoteId],
-		references: [quotes.id],
-		relationName: "quotes_previousQuoteId_quotes_id"
-	}),
-	quotes: many(quotes, {
-		relationName: "quotes_previousQuoteId_quotes_id"
-	}),
-	productionType: one(productionTypes, {
-		fields: [quotes.productionTypeKey],
-		references: [productionTypes.key]
-	}),
-	bookingRequest: one(bookingRequests, {
-		fields: [quotes.requestId],
-		references: [bookingRequests.id]
-	}),
-	quoteLines: many(quoteLines),
 }));
 
 export const messageBlocksRelations = relations(messageBlocks, ({one}) => ({

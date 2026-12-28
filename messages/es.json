@@ -716,7 +716,7 @@
       },
       "quote-accepted": {
         "title": "Aceptaron tu cotización",
-        "body": "El Cliente aceptó \"{title}\". El siguiente paso es el contrato."
+        "body": "El Cliente aceptó \"{title}\". Revisa y firma el contrato en las próximas 12 horas; después el Cliente firma y paga."
       },
       "quote-rejected": {
         "title": "Rechazaron tu cotización",
@@ -728,7 +728,7 @@
       },
       "counter-accepted": {
         "title": "Aceptaron tu contraoferta",
-        "body": "El Host aceptó tu precio para \"{title}\". El siguiente paso es el contrato."
+        "body": "El Host aceptó tu precio para \"{title}\". Cuando firme el contrato te avisamos para que lo firmes y pagues."
       },
       "counter-declined": {
         "title": "Declinaron tu contraoferta",
@@ -744,7 +744,23 @@
       },
       "instant-booking": {
         "title": "{client, select, none {Nueva Reserva Inmediata} other {Reserva Inmediata de {client}}}",
-        "body": "\"{title}\" quedó reservada a tu precio, sin negociar. El siguiente paso es el contrato."
+        "body": "\"{title}\" quedó reservada a tu precio, sin negociar. {signed, select, yes {Tu firma quedó registrada con tu consentimiento de Reserva Inmediata: ahora el Cliente firma y paga.} other {Firma el contrato en las próximas 12 horas.}}"
+      },
+      "booking-request-slot-taken": {
+        "title": "Ese horario ya se reservó",
+        "body": "Otra reserva tomó el horario de tu solicitud para \"{title}\". No se cobró nada y puedes pedir otra fecha."
+      },
+      "contract-signed-host": {
+        "title": "Te toca firmar y pagar",
+        "body": "El Host firmó el contrato de \"{title}\". Fírmalo y paga con Pago Protegido antes de que venza."
+      },
+      "contract-expired": {
+        "title": "El contrato venció",
+        "body": "{missing, select, host {El Host no firmó a tiempo el contrato de \"{title}\".} other {El contrato de \"{title}\" venció sin tu firma y tu pago.}} El horario quedó libre y no se cobró nada."
+      },
+      "contract-expired-host": {
+        "title": "El contrato venció",
+        "body": "{missing, select, host {No firmaste a tiempo el contrato de \"{title}\".} other {El Cliente no firmó ni pagó a tiempo el contrato de \"{title}\".}} El horario quedó libre; puedes enviar una cotización nueva."
       }
     }
   },
@@ -1225,7 +1241,14 @@
         "payouts": "Configurar tus cobros",
         "hours": "Horario semanal"
       },
-      "labelInLanguage": "{label} en {language}"
+      "labelInLanguage": "{label} en {language}",
+      "instantConsent": {
+        "title": "Firma anticipada del contrato",
+        "text": "Con Reserva Inmediata no revisas cada reserva: firmas por adelantado cada contrato que se genere con la <link>plantilla del contrato</link> vigente. Si la plantilla cambia, te pediremos aceptarla otra vez.",
+        "name": "Tu nombre completo",
+        "nameHint": "Escríbelo como aparece en tu identificación.",
+        "agree": "Acepto la plantilla y firmo por adelantado los contratos de Reserva Inmediata."
+      }
     },
     "errors": {
       "titleRequired": "Escribe el título en el idioma principal.",
@@ -1246,7 +1269,10 @@
       "generic": "No se pudo guardar. Inténtalo de nuevo.",
       "revisionInReview": "El título, la descripción y la ubicación están en revisión: podrás cambiarlos cuando el equipo responda. El resto de los cambios no se guardó; vuelve a intentarlo sin tocar esos campos.",
       "hoursInvalid": "Revisa el horario: cada tramo va de 30 en 30 minutos y no puede pisar otro.",
-      "bufferInvalid": "Elige un tiempo entre reservas de la lista."
+      "bufferInvalid": "Elige un tiempo entre reservas de la lista.",
+      "instantConsentRequired": "Para activar Reserva Inmediata, escribe tu nombre completo y acepta la plantilla del contrato.",
+      "instantConsentName": "Escribe tu nombre y tu apellido.",
+      "instantConsentTooLong": "El nombre es demasiado largo."
     },
     "map": {
       "label": "Mapa para marcar el lugar",
@@ -2088,6 +2114,115 @@
       "openChat": "Abrir conversación",
       "favorite": "Favorita",
       "unfavorite": "Quitar de favoritas"
+    },
+    "contract": {
+      "title": "Contrato",
+      "open": "Ver contrato",
+      "sign": "Firmar contrato",
+      "preparing": "Preparando el contrato…",
+      "host": {
+        "awaiting_host": "Te toca firmar antes del {date}. Si no firmas, el contrato vence y las horas se liberan.",
+        "awaiting_client": "Firmaste. El Cliente tiene hasta el {date} para firmar y pagar.",
+        "awaiting_payment": "El Cliente firmó y está pagando.",
+        "paid": "Firmado por ambos y pagado con Pago Protegido.",
+        "expired": "Este contrato venció sin completarse. Las horas quedaron libres."
+      },
+      "client": {
+        "awaiting_host": "Esperando la firma del Host, hasta el {date}. Te avisaremos cuando firme.",
+        "awaiting_client": "El Host firmó. Te toca firmar y pagar antes del {date}.",
+        "awaiting_payment": "Firmaste. Estamos confirmando tu pago.",
+        "paid": "Firmado por ambos y pagado con Pago Protegido.",
+        "expired": "Este contrato venció sin completarse."
+      }
+    }
+  },
+  "Contracts": {
+    "metaTitle": "Contrato",
+    "title": "Contrato de reserva",
+    "back": "Volver a la conversación",
+    "booking": "Reserva",
+    "listing": "Publicación",
+    "when": "Fecha",
+    "host": "Host",
+    "client": "Cliente",
+    "unnamed": "Sin nombre",
+    "languageLabel": "Idioma del contrato",
+    "language": {
+      "es": "Español",
+      "en": "Inglés",
+      "bilingual": "Bilingüe (prevalece el inglés)"
+    },
+    "amounts": "Montos",
+    "status": {
+      "awaiting_host": "Espera la firma del Host",
+      "awaiting_client": "Espera al Cliente",
+      "awaiting_payment": "Pago en curso",
+      "paid": "Firmado y pagado",
+      "expired": "Vencido"
+    },
+    "turn": {
+      "host": {
+        "awaiting_host": "Te toca firmar antes del {date}. Si no firmas, el contrato vence y las horas se liberan.",
+        "awaiting_client": "Firmaste. El Cliente tiene hasta el {date} para firmar y pagar.",
+        "awaiting_payment": "El Cliente firmó y está pagando.",
+        "paid": "Firmado por ambos y pagado con Pago Protegido.",
+        "expired": "Este contrato venció sin completarse. Las horas quedaron libres."
+      },
+      "client": {
+        "awaiting_host": "Esperando la firma del Host, hasta el {date}. Te avisaremos cuando firme.",
+        "awaiting_client": "El Host firmó. Te toca firmar y pagar antes del {date}.",
+        "awaiting_payment": "Firmaste. Estamos confirmando tu pago.",
+        "paid": "Firmado por ambos y pagado con Pago Protegido.",
+        "expired": "Este contrato venció sin completarse."
+      }
+    },
+    "pdf": {
+      "title": "Documento",
+      "download": "Descargar PDF",
+      "hash": "Huella SHA-256:",
+      "version": "Plantilla {version}",
+      "preparing": "Estamos preparando el PDF. Aparece aquí en unos segundos.",
+      "none": "Este contrato venció antes de tener su PDF."
+    },
+    "signatures": {
+      "title": "Firmas",
+      "host": "Host",
+      "client": "Cliente",
+      "signed": "Firmó el {date}",
+      "signedInstant": "Firmó por adelantado con Reserva Inmediata · {date}",
+      "pending": "Pendiente"
+    },
+    "needsIdentity": "Para firmar necesitas verificar tu identidad. Hazlo antes de que venza tu plazo.",
+    "verify": "Verificar identidad",
+    "sign": {
+      "title": "Firmar y aceptar",
+      "hint": "Lee el PDF antes de firmar. Tu firma registra tu nombre, la fecha y la hora, la IP, tu verificación de identidad y la huella del documento.",
+      "name": "Tu nombre completo",
+      "nameHint": "Escríbelo como aparece en tu identificación.",
+      "agree": "Leí el contrato y lo firmo electrónicamente.",
+      "submit": "Firmar y aceptar",
+      "signing": "Firmando…"
+    },
+    "errors": {
+      "required": "Escribe tu nombre completo.",
+      "fullName": "Escribe tu nombre y tu apellido.",
+      "tooLong": "El nombre es demasiado largo.",
+      "agree": "Marca la casilla para confirmar que leíste el contrato.",
+      "notFound": "Este contrato no existe.",
+      "notYourTurn": "Ahora no te toca firmar este contrato.",
+      "notReady": "El PDF todavía se está preparando. Inténtalo en unos segundos.",
+      "expired": "El plazo para firmar venció.",
+      "notVerified": "Verifica tu identidad para poder firmar.",
+      "invalid": "Revisa los datos e inténtalo de nuevo.",
+      "generic": "No se pudo firmar. Inténtalo de nuevo."
+    },
+    "template": {
+      "metaTitle": "Plantilla del contrato",
+      "version": "Versión {version}",
+      "intro": "Este es el texto base de cada contrato de reserva en Producette. Cada contrato agrega los datos de su reserva: las partes, la publicación, la fecha y el horario, las personas, el tipo de producción, el detalle del precio y la cláusula adicional, si la hay.",
+      "bookingData": "Publicación, tipo, zona, fecha y horario, personas, tipo de producción y descripción de la reserva.",
+      "extraClause": "Si la cotización tiene una cláusula adicional, el contrato la incluye.",
+      "instantNote": "Con Reserva Inmediata, el Host acepta esta plantilla al activarla y su firma se registra sola en cada contrato de Reserva Inmediata, con el nombre que escribió al aceptarla."
     }
   }
 }

@@ -53,14 +53,14 @@ export type CreateRequestError = Exclude<CanRequest, 'ok'> | RequestError | 'pro
  * of lib/domain/booking-requests.ts and the free hours; opens the pair's conversation if it
  * doesn't exist yet, stores the request with its 24 h deadline and tells the Host (bell + email).
  * With Reserva Inmediata (N7 7c) the request becomes an accepted quote at once (createInstantQuote)
- * and instantQuoteId says so.
+ * and instantQuoteId says so (with the contractId of its contract, N8).
  */
 export async function createBookingRequest(
   viewer: Viewer,
   input: { listingId: string; start: Date; hours: number; people: number; productionTypeKey: string },
   conn: typeof db | Tx = db, // tests pass an outer transaction to roll everything back
   now = new Date(),
-): Promise<{ ok: true; id: string; conversationId: string; instantQuoteId: string | null } | { ok: false; error: CreateRequestError }> {
+): Promise<{ ok: true; id: string; conversationId: string; instantQuoteId: string | null; contractId: string | null } | { ok: false; error: CreateRequestError }> {
   return conn.transaction(async (tx) => {
     const [listing] = await tx.select().from(listings).where(eq(listings.id, input.listingId)).for('share');
     if (!listing) return { ok: false as const, error: 'notBookable' as const };
@@ -117,9 +117,15 @@ export async function createBookingRequest(
     if (!created) return { ok: false as const, error: 'alreadyRequested' as const };
 
     // Reserva Inmediata (N7 7c): an accepted quote right away, and the Host is told about that.
-    const instantQuoteId = await createInstantQuote(tx, created, listing, now);
-    if (instantQuoteId) {
-      return { ok: true as const, id: created.id, conversationId: conversation!.id, instantQuoteId };
+    const instant = await createInstantQuote(tx, created, listing, now);
+    if (instant) {
+      return {
+        ok: true as const,
+        id: created.id,
+        conversationId: conversation!.id,
+        instantQuoteId: instant.quoteId,
+        contractId: instant.contractId,
+      };
     }
 
     const [client] = await tx
@@ -133,7 +139,7 @@ export async function createBookingRequest(
       link: `/host/requests/${created.id}`,
       email: true,
     });
-    return { ok: true as const, id: created.id, conversationId: conversation!.id, instantQuoteId: null };
+    return { ok: true as const, id: created.id, conversationId: conversation!.id, instantQuoteId: null, contractId: null };
   });
 }
 
