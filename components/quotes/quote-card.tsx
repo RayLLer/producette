@@ -6,6 +6,7 @@ import { useRouter } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import { formatUsd } from '@/lib/format';
 import type { QuoteCard } from '@/lib/server/quotes';
+import { FavoriteToggle } from './favorite-toggle';
 import { COUNTER_NOTE_MAX, QUOTE_CLAUSE_MAX, REJECT_NOTE_MAX, REJECT_REASONS, type QuoteStatus, type RejectReason } from '@/lib/domain/quotes';
 import { feesAtRates } from '@/lib/domain/fees';
 import { centsToDollarsInput, dollarsToCents } from '@/lib/domain/listings';
@@ -97,7 +98,10 @@ export function QuoteCardView({ card, side }: { card: QuoteCard; side: 'client' 
     <article aria-labelledby={`quote-${card.id}`} className="grid w-full max-w-md overflow-hidden rounded-2xl border bg-card text-sm shadow-sm">
       <header className="flex items-center justify-between gap-3 bg-foreground px-4 py-2.5 text-background">
         <span className="font-semibold">{card.kind === 'counter' ? t('card.counter') : t('card.quote')}</span>
-        <span className="font-mono text-xs opacity-80">#{folio(card.id)}</span>
+        <span className="flex items-center gap-1">
+          <span className="font-mono text-xs opacity-80">#{folio(card.id)}</span>
+          {card.favorite !== null && <FavoriteToggle quoteId={card.id} favorite={card.favorite} tone="dark" />}
+        </span>
       </header>
       <div className="grid gap-3 p-4">
         <div className="grid gap-0.5">

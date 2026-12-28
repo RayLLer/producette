@@ -226,3 +226,58 @@ export function rejectError(r: { reason: RejectReason | null; note: string }): '
   if (r.note.trim().length > REJECT_NOTE_MAX) return 'note';
   return null;
 }
+
+// ── Reserva Inmediata (7c) ───────────────────────────────────────────────────
+
+/**
+ * Reserva Inmediata: the request becomes a quote at the catalog price (catalogLines: hours at the
+ * hourly rate plus the cleaning fee), accepted by the Host in advance (alcance line 32). Only for a
+ * start at least 10 days ahead; the 3-month limit is the one of every request. Closer than that,
+ * it is a normal request (decisions of 2026-12-21).
+ */
+export const INSTANT_BOOK_MIN_DAYS = 10;
+
+export function instantBookEligible(input: { start: Date; now: Date }): boolean {
+  return input.start.getTime() - input.now.getTime() >= INSTANT_BOOK_MIN_DAYS * 24 * HOUR_MS;
+}
+
+// ── "Mis cotizaciones" (7c) ──────────────────────────────────────────────────
+
+interface Version {
+  status: QuoteStatus;
+  validUntil: Date | null;
+}
+
+/** Past its date an open version already counts as expired, even if sweep hasn't marked it yet. */
+function shown(v: Version, now: Date): QuoteStatus {
+  return isActive(v.status) && v.validUntil && v.validUntil.getTime() <= now.getTime() ? 'expired' : v.status;
+}
+
+/**
+ * The status of a negotiation, one row in "Mis cotizaciones" (decision of 2026-12-21): its latest
+ * version rules. An open counter-offer shows as "Contraoferta".
+ */
+export function negotiationStatus(quote: Version, counter: Version | null, now: Date): QuoteStatus {
+  if (!counter) return shown(quote, now);
+  const status = shown(counter, now);
+  return isActive(status) ? 'countered' : status;
+}
+
+export const QUOTE_FILTERS = ['all', 'active', 'accepted', 'closed', 'favorites'] as const;
+export type QuoteFilter = (typeof QUOTE_FILTERS)[number];
+
+/** "Filtrables por estado" (alcance 114), in groups; favorites only exist for the Client. */
+export function matchesQuoteFilter(status: QuoteStatus, favorite: boolean, filter: QuoteFilter): boolean {
+  switch (filter) {
+    case 'all':
+      return true;
+    case 'active':
+      return status === 'sent' || status === 'viewed' || status === 'countered';
+    case 'accepted':
+      return status === 'accepted' || status === 'converted';
+    case 'closed':
+      return status === 'rejected' || status === 'withdrawn' || status === 'expired';
+    case 'favorites':
+      return favorite;
+  }
+}

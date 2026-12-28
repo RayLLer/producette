@@ -11,7 +11,7 @@ Dónde está cada pieza:
 - Reglas puras: `lib/domain/quotes.ts`, con sus tests (estados, líneas, montos, horario, cotizaciones en paralelo, contraoferta). Plazos en `lib/domain/deadlines.ts` (`quoteValidUntil`, `counterOfferDueAt`).
 - Servidor: `lib/server/quotes.ts`. Acciones: enviar y retirar en `app/[locale]/(app)/host/quotes/actions.ts`; responder en `app/[locale]/(app)/quote-actions.ts`.
 - Tablas: `quotes` y `quote_lines`, y `messages.quote_id` (migración `20261221152155_quotes.sql`); el motivo del rechazo (migración `20261221193016_quote_responses.sql`).
-- Pantallas: `/host/quotes/new` (`components/quotes/quote-form.tsx`) y la tarjeta del chat (`components/quotes/quote-card.tsx`).
+- Pantallas: `/host/quotes/new` (`components/quotes/quote-form.tsx`), la tarjeta del chat (`components/quotes/quote-card.tsx`) y "Mis cotizaciones": `/account/quotes` y `/host/quotes` (`components/quotes/quote-list.tsx`).
 
 ## Antes de cotizar
 
@@ -113,6 +113,28 @@ Una conversación puede tener varias cotizaciones activas, por ejemplo para dos 
 - **Cambios de estado:** el trigger `quotes_broadcast_status` emite el evento `quote` (`{id, status}`) en el canal `conversation:<id>`. Las dos páginas abiertas recargan las tarjetas desde el servidor.
 - **Bandeja:** si el último mensaje es una cotización, la bandeja muestra "Cotización".
 
+## Mis cotizaciones (7c)
+
+- **Una fila por negociación:** la cotización y, si el Cliente contraofertó, su contraoferta. Manda la última versión: su precio y su estado (`negotiationStatus`); una contraoferta abierta se ve como "Contraoferta". Las abiertas van primero, y dentro de cada grupo la de actividad más reciente.
+- **Filtros** (`?f=`, enlaces que funcionan sin JavaScript): todas, activas (enviada, vista, contraoferta), aceptadas (aceptada, convertida), cerradas (rechazada, retirada, vencida) y, solo para el Cliente, favoritas. Cada uno muestra cuántas hay.
+- **Montos:** el Cliente ve el total con el 5%; el Host, lo que recibe y el precio. Con las filas del Cliente nunca viaja el neto del Host.
+- **Acciones:** cada fila abre su conversación. Aceptar, contraofertar, rechazar, retirar y responder la contraoferta siguen en la tarjeta del chat.
+- **Favoritas:** la estrella marca `client_favorite_at` en la cotización (no en la contraoferta). No cambia el estado ni avisa a nadie. Está en la fila y en la cabecera de la tarjeta del Cliente. Solo el Cliente de la cotización puede marcarla (`setQuoteFavorite`).
+- **Menú:** "Mis cotizaciones" en Modo Cliente (también en las pestañas de la cuenta) y "Cotizaciones" en Modo Host.
+
+## Reserva Inmediata (7c)
+
+- **Dónde se ofrece:** en la ficha de una publicación con Reserva Inmediata, tarifa por hora y la cuenta de cobro del Host habilitada (`PublicListing.instantBook`). Si falta la cuenta de cobro, la ficha no la ofrece.
+- **Cuándo:** con el inicio al menos 10 días después (`instantBookEligible`, `INSTANT_BOOK_MIN_DAYS`). Para fechas antes de eso el mismo formulario envía una solicitud normal y avisa desde qué día se puede reservar al instante.
+- **Precio:** las líneas de catálogo (`catalogLines`): las horas por la tarifa por hora, más la limpieza si la publicación la cobra. La tarifa por día no se aplica sola. Comisiones con `calculateFees` y las tasas vigentes, congeladas en la fila. El formulario muestra el precio, el 5% y el total; el servidor los vuelve a calcular.
+- **Qué se crea** (`createInstantQuote`, en la misma transacción que la solicitud):
+  - una cotización Aceptada a nombre del Host, con el título de la publicación;
+  - la solicitud, que queda cotizada y respondida;
+  - la tarjeta en el chat, con el contador de mensajes en 0;
+  - el aviso `instant-booking` al Host, con email.
+  También retira las cotizaciones activas superpuestas de la pareja, como cualquier aceptación. El Cliente va directo a la conversación. El Host no recibe el aviso de solicitud nueva.
+- **Si no se cumple algo** al enviar (fecha antes de 10 días, cuenta de cobro deshabilitada, Reserva Inmediata apagada), sale una solicitud normal con su aviso de siempre.
+
 ## Avisos
 
 | Evento | A quién | Campana | Email |
@@ -128,6 +150,7 @@ Una conversación puede tener varias cotizaciones activas, por ejemplo para dos 
 | Contraoferta declinada (`counter-declined`) | Cliente | Sí | Sí |
 | Contraoferta vencida sin respuesta (`counter-expired`) | Cliente | Sí | Sí |
 | La misma, contada al Host (`counter-expired-host`) | Host | Sí | Sí |
+| Reserva Inmediata (`instant-booking`) | Host | Sí | Sí: el siguiente paso es el contrato |
 
 El retiro automático, cuando una cotización nueva reemplaza a otra, no manda aviso aparte: el Cliente ya recibe el de la nueva.
 
@@ -136,5 +159,5 @@ El retiro automático, cuando una cotización nueva reemplaza a otra, no manda a
 - **Escrituras:** el navegador no escribe `quotes` ni `quote_lines`; no tienen grants de escritura. Enviar, retirar y responder son Server Actions: sesión con onboarding, Zod, y autorización sobre la conversación y la cotización bloqueadas dentro de la transacción.
 - **Lecturas:** RLS deja leer al Host sus cotizaciones y al Cliente las que no son borrador. El grant de `quotes` es por columna: `authenticated` no puede leer `platform_fee_cents`, `host_net_cents` ni `applied_platform_bps`. Las tarjetas del Host salen del servidor.
 - **Pruebas:**
-  - `tests/rls/quotes.rls.test.ts` prueba contra dev el envío, los errores, "Vista", el retiro, el vencimiento, las respuestas de las dos partes con sus avisos, qué columnas lee cada quien y el evento de Realtime.
-  - `tests/e2e/quotes.test.ts` prueba los recorridos en dos navegadores: enviar y retirar; contraofertar y aceptar la contraoferta; rechazar con motivo y aceptar. También abre los formularios de la tarjeta en un teléfono.
+  - `tests/rls/quotes.rls.test.ts` prueba contra dev el envío, los errores, "Vista", el retiro, el vencimiento, las respuestas de las dos partes con sus avisos, la Reserva Inmediata y cuándo vuelve a ser una solicitud normal, "Mis cotizaciones" y las favoritas, qué columnas lee cada quien y el evento de Realtime.
+  - `tests/e2e/quotes.test.ts` prueba los recorridos en dos navegadores: enviar y retirar; contraofertar y aceptar la contraoferta; rechazar con motivo y aceptar; reservar con Reserva Inmediata desde la ficha, verla en "Mis cotizaciones" de los dos y marcarla favorita. También abre los formularios de la tarjeta en un teléfono.
