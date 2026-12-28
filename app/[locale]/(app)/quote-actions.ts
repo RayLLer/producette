@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import { requireOnboardedUser } from '@/lib/server/onboarding';
-import { acceptQuote, answerCounter, counterQuote, rejectQuote } from '@/lib/server/quotes';
+import { acceptQuote, answerCounter, counterQuote, rejectQuote, setQuoteFavorite } from '@/lib/server/quotes';
 import { MAX_QUOTE_CENTS, REJECT_REASONS } from '@/lib/domain/quotes';
 
 // Answers to a quote (N7 part 7b): the Client accepts, rejects or counter-offers from the card in
@@ -65,4 +65,12 @@ export async function answerCounterAction(id: string, answer: 'accept' | 'declin
   const parsed = z.object({ id: Id, answer: z.enum(['accept', 'decline']) }).safeParse({ id, answer });
   if (!parsed.success) return 'invalid';
   return run(() => answerCounter(viewer, parsed.data.id, parsed.data.answer), 'answer a counter-offer');
+}
+
+/** The Client's star on a quote (7c): from the card in the chat and from "Mis cotizaciones". */
+export async function setQuoteFavoriteAction(id: string, favorite: boolean): Promise<string | null> {
+  const viewer = await requireOnboardedUser();
+  const parsed = z.object({ id: Id, favorite: z.boolean() }).safeParse({ id, favorite });
+  if (!parsed.success) return 'invalid';
+  return run(() => setQuoteFavorite(viewer, parsed.data.id, parsed.data.favorite), 'change a favorite');
 }

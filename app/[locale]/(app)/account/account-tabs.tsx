@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 const TABS = [
   { href: '/account', key: 'home' },
   { href: '/account/requests', key: 'requests' },
+  { href: '/account/quotes', key: 'quotes' },
   { href: '/account/messages', key: 'messages' },
   { href: '/account/profile', key: 'profile' },
   { href: '/account/verification', key: 'verification' },

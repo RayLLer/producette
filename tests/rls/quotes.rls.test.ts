@@ -12,13 +12,16 @@ import {
   answerCounter,
   counterQuote,
   expireQuotes,
+  listMyQuotes,
   listQuoteCards,
   rejectQuote,
   sendQuote,
+  setQuoteFavorite,
   withdrawQuote,
   type SendQuoteInput,
 } from '@/lib/server/quotes';
 import { getCurrentFeeSettings } from '@/lib/server/site';
+import { getPublicListing } from '@/lib/server/public-listings';
 import { deadlineScale } from '@/lib/server/deadline-scale';
 import { ListingDraftInput } from '@/lib/domain/listings';
 import { calculateFees } from '@/lib/domain/fees';
@@ -657,5 +660,153 @@ describe('Realtime: cambio de estado', () => {
     } finally {
       await clientClient.removeChannel(channel);
     }
+  });
+});
+
+describe('Reserva Inmediata (7c)', () => {
+  /** A request on the test listing with Reserva Inmediata on, `days` days ahead. */
+  const book = (tx: Tx, days: number) => createBookingRequest(client(), { listingId, start: at(days), hours: 4, people: 5, productionTypeKey }, tx);
+  const instantOn = (tx: Tx) => tx.execute(sql`update public.listings set instant_book = true where id = ${listingId}`);
+
+  it('desde 10 días y con el Host listo: cotización aceptada a precio de catálogo, solicitud cotizada, tarjeta y aviso al Host', async () => {
+    const now = new Date();
+    const result = await rolledBack(async (tx) => {
+      await ready(tx);
+      await instantOn(tx);
+      const booked = await createBookingRequest(client(), { listingId, start: at(12), hours: 4, people: 5, productionTypeKey }, tx, now);
+      if (!booked.ok || !booked.instantQuoteId) return { booked };
+      const id = booked.instantQuoteId;
+      const [quote] = await rows(tx, sql`select kind, status, title, price_cents, client_fee_cents, client_total_cents, platform_fee_cents,
+        host_net_cents, request_id, responded_at is not null as responded, valid_until from public.quotes where id = ${id}`);
+      const lines = await rows(tx, sql`select kind, quantity, unit_cents from public.quote_lines where quote_id = ${id} order by position`);
+      const [req] = await rows(tx, sql`select status, responded_at is not null as responded, closed_at is not null as closed from public.booking_requests where id = ${booked.id}`);
+      const card = await rows(tx, sql`select sender_user_id, body from public.messages where quote_id = ${id}`);
+      const instant = await noticesOf(tx, hostId, 'instant-booking');
+      const received = await noticesOf(tx, hostId, 'booking-request-received');
+      return { booked, id, quote, lines, req, card, instant, received };
+    });
+    expect(result.booked).toMatchObject({ ok: true, conversationId });
+    const fees = calculateFees({ priceInCents: 67500, settings: await getCurrentFeeSettings(), hostIsFounder: false, clientReferredByThisHost: false, hostFeeBps: 1000 });
+    expect(result.quote).toMatchObject({
+      kind: 'quote',
+      status: 'accepted',
+      title: 'Cotizaciones de prueba (RLS)',
+      price_cents: 67500, // 4 h × $150 + $75 of cleaning
+      client_fee_cents: fees.clientFeeInCents,
+      client_total_cents: fees.clientTotalInCents,
+      platform_fee_cents: 6750,
+      host_net_cents: 60750,
+      request_id: (result.booked as { id: string }).id,
+      responded: true,
+    });
+    expect(result.lines).toEqual([
+      { kind: 'hours', quantity: 4, unit_cents: 15000 },
+      { kind: 'cleaning', quantity: 1, unit_cents: 7500 },
+    ]);
+    expect(result.req).toEqual({ status: 'quoted', responded: true, closed: true });
+    expect(result.card).toEqual([{ sender_user_id: hostId, body: '' }]);
+    expect(result.instant).toEqual([
+      { kind: 'instant-booking', link: `/host/messages/${conversationId}`, params: expect.objectContaining({ title: 'Cotizaciones de prueba (RLS)' }), emails: 1 },
+    ]);
+    expect(result.received).toEqual([]);
+  });
+
+  it('antes de 10 días, con el cobro sin habilitar o sin Reserva Inmediata: solicitud normal', async () => {
+    const result = await rolledBack(async (tx) => {
+      await ready(tx);
+      await instantOn(tx);
+      const soon = await book(tx, 9);
+      await tx.execute(sql`delete from public.booking_requests where listing_id = ${listingId} and client_user_id = ${clientId}`);
+      await ready(tx, 'pending');
+      const payoutsPending = await book(tx, 12);
+      await tx.execute(sql`delete from public.booking_requests where listing_id = ${listingId} and client_user_id = ${clientId}`);
+      await ready(tx);
+      await tx.execute(sql`update public.listings set instant_book = false where id = ${listingId}`);
+      const off = await book(tx, 12);
+      const quotes = await rows(tx, sql`select count(*)::int as n from public.quotes where listing_id = ${listingId} and status = 'accepted'`);
+      const received = await noticesOf(tx, hostId, 'booking-request-received');
+      return { soon, payoutsPending, off, quotes, received: received.length };
+    });
+    for (const r of [result.soon, result.payoutsPending, result.off]) expect(r).toMatchObject({ ok: true, instantQuoteId: null });
+    expect(result.quotes).toEqual([{ n: 0 }]);
+    expect(result.received).toBe(3);
+  });
+
+  it('la ficha pública ofrece Reserva Inmediata solo con el cobro del Host habilitado', async () => {
+    const result = await rolledBack(async (tx) => {
+      await ready(tx);
+      const off = (await getPublicListing(listingId, 'es', tx))?.instantBook;
+      await instantOn(tx);
+      const on = (await getPublicListing(listingId, 'es', tx))?.instantBook;
+      await ready(tx, 'restricted');
+      const restricted = (await getPublicListing(listingId, 'es', tx))?.instantBook;
+      return { off, on, restricted };
+    });
+    expect(result).toEqual({ off: false, on: true, restricted: false });
+  });
+});
+
+describe('Mis cotizaciones y favoritas (7c)', () => {
+  it('una fila por negociación con el estado y el precio de la última versión; la comisión solo para el Host', async () => {
+    const result = await rolledBack(async (tx) => {
+      await ready(tx);
+      const open = await sent(tx);
+      const countered = await sent(tx, { start: at(8) });
+      const withdrawn = await sent(tx, { start: at(9) });
+      // Each step stamps its own time, so the counter-offer is the newest activity.
+      const counter = await counterQuote(client(), countered, { priceCents: 60000, note: '', clause: '' }, tx);
+      await withdrawQuote(host(), withdrawn, tx);
+      const now = new Date();
+      const mine = [open, countered, withdrawn];
+      const pick = (list: Awaited<ReturnType<typeof listMyQuotes>>) => list.filter((q) => mine.includes(q.id));
+      return {
+        ids: { open, countered, withdrawn },
+        counter,
+        asClient: pick(await listMyQuotes(client(), 'client', tx, now)),
+        asHost: pick(await listMyQuotes(host(), 'host', tx, now)),
+        stranger: (await listMyQuotes(client(), 'host', tx, now)).filter((q) => mine.includes(q.id)),
+      };
+    });
+    expect(result.counter).toMatchObject({ ok: true });
+    const { open, countered, withdrawn } = result.ids;
+    // Open ones first (newest activity first), then the closed one.
+    expect(result.asClient.map((q) => [q.id, q.status])).toEqual([
+      [countered, 'countered'],
+      [open, 'sent'],
+      [withdrawn, 'withdrawn'],
+    ]);
+    const c = result.asClient.find((q) => q.id === countered)!;
+    expect(c).toMatchObject({ countered: true, priceCents: 60000, hostNetCents: null, favorite: false, conversationId });
+    expect(c.validUntil).not.toBeNull();
+    expect(result.asClient.find((q) => q.id === withdrawn)).toMatchObject({ validUntil: null, countered: false, priceCents: 67500 });
+    const h = result.asHost.find((q) => q.id === countered)!;
+    expect(h).toMatchObject({ status: 'countered', priceCents: 60000, hostNetCents: 54000, favorite: null });
+    expect(result.asHost).toHaveLength(3);
+    expect(result.stranger).toEqual([]);
+  });
+
+  it('solo el Cliente de la cotización la marca como favorita; no en contraofertas', async () => {
+    const result = await rolledBack(async (tx) => {
+      await ready(tx);
+      const id = await sent(tx);
+      const counter = await counterQuote(client(), id, { priceCents: 60000, note: '', clause: '' }, tx);
+      const byHost = await setQuoteFavorite(host(), id, true, tx);
+      const onCounter = counter.ok ? await setQuoteFavorite(client(), counter.id, true, tx) : null;
+      const on = await setQuoteFavorite(client(), id, true, tx);
+      const [marked] = await rows(tx, sql`select client_favorite_at is not null as favorite, status from public.quotes where id = ${id}`);
+      const listed = (await listMyQuotes(client(), 'client', tx)).find((q) => q.id === id)?.favorite;
+      const off = await setQuoteFavorite(client(), id, false, tx);
+      const [unmarked] = await rows(tx, sql`select client_favorite_at is not null as favorite from public.quotes where id = ${id}`);
+      return { byHost, onCounter, on, marked, listed, off, unmarked };
+    });
+    expect(result).toMatchObject({
+      byHost: { ok: false, error: 'notFound' },
+      onCounter: { ok: false, error: 'notFound' },
+      on: { ok: true },
+      marked: { favorite: true, status: 'countered' },
+      listed: true,
+      off: { ok: true },
+      unmarked: { favorite: false },
+    });
   });
 });

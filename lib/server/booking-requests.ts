@@ -4,6 +4,8 @@ import { db, type Tx } from '@/lib/server/db';
 import { accounts, bookingRequests, conversations, listings, productionTypes, profiles } from '@/lib/server/db/generated/schema';
 import type { Viewer } from '@/lib/server/auth';
 import { notify } from '@/lib/server/notifications';
+// quotes.ts imports markRequestsResponded from here too: both only call each other at run time.
+import { createInstantQuote } from '@/lib/server/quotes';
 import { busyIntervals, getWeeklyHours } from '@/lib/server/calendar';
 import { deadlineScale } from '@/lib/server/deadline-scale';
 import { JOB_BATCH_SIZE, type Job } from '@/lib/server/jobs/types';
@@ -50,13 +52,15 @@ export type CreateRequestError = Exclude<CanRequest, 'ok'> | RequestError | 'pro
  * "Solicitar cotización": checks the listing (public, with hours, not the Client's own), the rules
  * of lib/domain/booking-requests.ts and the free hours; opens the pair's conversation if it
  * doesn't exist yet, stores the request with its 24 h deadline and tells the Host (bell + email).
+ * With Reserva Inmediata (N7 7c) the request becomes an accepted quote at once (createInstantQuote)
+ * and instantQuoteId says so.
  */
 export async function createBookingRequest(
   viewer: Viewer,
   input: { listingId: string; start: Date; hours: number; people: number; productionTypeKey: string },
   conn: typeof db | Tx = db, // tests pass an outer transaction to roll everything back
   now = new Date(),
-): Promise<{ ok: true; id: string } | { ok: false; error: CreateRequestError }> {
+): Promise<{ ok: true; id: string; conversationId: string; instantQuoteId: string | null } | { ok: false; error: CreateRequestError }> {
   return conn.transaction(async (tx) => {
     const [listing] = await tx.select().from(listings).where(eq(listings.id, input.listingId)).for('share');
     if (!listing) return { ok: false as const, error: 'notBookable' as const };
@@ -109,8 +113,14 @@ export async function createBookingRequest(
         responseDueAt: deadlineFrom('requestResponse', now, deadlineScale).toISOString(),
       })
       .onConflictDoNothing()
-      .returning({ id: bookingRequests.id });
+      .returning();
     if (!created) return { ok: false as const, error: 'alreadyRequested' as const };
+
+    // Reserva Inmediata (N7 7c): an accepted quote right away, and the Host is told about that.
+    const instantQuoteId = await createInstantQuote(tx, created, listing, now);
+    if (instantQuoteId) {
+      return { ok: true as const, id: created.id, conversationId: conversation!.id, instantQuoteId };
+    }
 
     const [client] = await tx
       .select({ name: profiles.displayName })
@@ -123,7 +133,7 @@ export async function createBookingRequest(
       link: `/host/requests/${created.id}`,
       email: true,
     });
-    return { ok: true as const, id: created.id };
+    return { ok: true as const, id: created.id, conversationId: conversation!.id, instantQuoteId: null };
   });
 }
 

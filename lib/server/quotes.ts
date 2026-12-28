@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, asc, eq, inArray, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lte, ne, sql } from 'drizzle-orm';
 import { db, type Tx } from '@/lib/server/db';
 import {
   accounts,
@@ -27,9 +27,12 @@ import { calculateFees, DEFAULT_FEE_SETTINGS, feesAtRates, type FeeSettings } fr
 import { publicHostName } from '@/lib/domain/account-display';
 import { addDays, calendarDateIn } from '@/lib/domain/time-zone';
 import {
+  catalogLines,
   counterError,
+  instantBookEligible,
   isActive,
   lineAmount,
+  negotiationStatus,
   linesTotal,
   quoteError,
   quoteTimeError,
@@ -429,6 +432,95 @@ export async function sendQuote(
   });
 }
 
+// ── Reserva Inmediata (7c) ───────────────────────────────────────────────────
+
+/**
+ * Reserva Inmediata (alcance line 32; decisions of 2026-12-21). Called by createBookingRequest in
+ * its transaction, right after storing the request. When the listing has it on, the start is at
+ * least 10 days ahead and the Host can be paid right now, the request becomes a quote at the
+ * catalog price (hours at the hourly rate plus the cleaning fee), already accepted, with its card
+ * in the chat; the contract (N8) starts from it. Returns its id, or null: then it stays a normal
+ * request for the Host to answer.
+ */
+export async function createInstantQuote(
+  tx: Tx,
+  request: typeof bookingRequests.$inferSelect,
+  listing: typeof listings.$inferSelect,
+  now: Date,
+): Promise<string | null> {
+  const start = new Date(request.startsAt);
+  const end = new Date(request.endsAt);
+  if (!listing.instantBook || !listing.hourlyPriceCents || !instantBookEligible({ start, now })) return null;
+  if ((await hostQuoteReadiness(listing.hostUserId, tx)) !== 'ok') return null;
+
+  const hours = Math.round((end.getTime() - start.getTime()) / HOUR_MS);
+  const lines = catalogLines(
+    {
+      hourlyPriceCents: listing.hourlyPriceCents,
+      dailyPriceCents: listing.dailyPriceCents,
+      overtimeHourlyCents: listing.overtimeHourlyCents,
+      cleaningFeeCents: listing.cleaningFeeCents,
+    },
+    hours,
+  );
+  const fees = calculateFees({ priceInCents: linesTotal(lines), ...(await feeInputs(tx, listing.hostUserId, request.clientUserId)) });
+  // Accepted: like any acceptance, it withdraws the active quotes of the pair over the same hours.
+  await withdrawOverlapping(tx, request.conversationId, { listingId: listing.id, start, end }, now);
+  const at = now.toISOString();
+  const [quote] = await tx
+    .insert(quotes)
+    .values({
+      conversationId: request.conversationId,
+      listingId: listing.id,
+      requestId: request.id,
+      kind: 'quote',
+      clientUserId: request.clientUserId,
+      hostUserId: listing.hostUserId,
+      status: 'accepted',
+      title: titleOf(listing),
+      startsAt: request.startsAt,
+      endsAt: request.endsAt,
+      people: request.people,
+      productionTypeKey: request.productionTypeKey,
+      priceCents: fees.priceInCents,
+      clientFeeCents: fees.clientFeeInCents,
+      clientTotalCents: fees.clientTotalInCents,
+      platformFeeCents: fees.platformFeeInCents,
+      hostNetCents: fees.hostNetInCents,
+      appliedClientBps: fees.appliedClientBps,
+      appliedPlatformBps: fees.appliedPlatformBps,
+      validityDays: 7,
+      validUntil: quoteValidUntil(now, start, deadlineScale, 7).toISOString(),
+      sentAt: at,
+      respondedAt: at,
+    })
+    .returning({ id: quotes.id });
+  if (!quote) throw new Error('instant_quote_not_created');
+  await tx.insert(quoteLines).values(lines.map((l, position) => ({ quoteId: quote.id, position, ...l })));
+  await tx
+    .update(bookingRequests)
+    .set({ status: 'quoted', respondedAt: at, closedAt: at })
+    .where(eq(bookingRequests.id, request.id));
+  // A quote reopens the chat (counter back to 0), like one the Host sends; the card is the Host's.
+  await tx
+    .update(conversations)
+    .set({ messageCount: 0, lastActivityAt: sql`now()` })
+    .where(eq(conversations.id, request.conversationId));
+  await tx.insert(messages).values({ conversationId: request.conversationId, senderUserId: listing.hostUserId, body: '', quoteId: quote.id });
+  const [client] = await tx
+    .select({ name: profiles.displayName })
+    .from(profiles)
+    .where(and(eq(profiles.userId, request.clientUserId), eq(profiles.segment, 'client')));
+  await notify(tx, {
+    userId: listing.hostUserId,
+    kind: 'instant-booking',
+    params: { title: titleOf(listing), client: publicHostName(client?.name) ?? 'none' },
+    link: conversationPath('host', request.conversationId),
+    email: true,
+  });
+  return quote.id;
+}
+
 // ── Withdraw and view ────────────────────────────────────────────────────────
 
 export type WithdrawQuoteError = 'notFound' | 'notActive';
@@ -692,6 +784,111 @@ export async function answerCounter(
   });
 }
 
+// ── "Mis cotizaciones" (7c) ──────────────────────────────────────────────────
+
+/**
+ * One negotiation, one row (decision of 2026-12-21): the quote and, if the Client answered with a
+ * counter-offer, that counter, whose price and status rule (negotiationStatus). The Client never
+ * gets the Host's commission or net.
+ */
+export interface QuoteSummary {
+  /** The quote (kind quote); the favorite and the folio belong to it. */
+  id: string;
+  conversationId: string;
+  title: string;
+  listingId: string;
+  listingTitle: string;
+  /** The other person: the Host for the Client, the Client for the Host ("First L."). */
+  otherName: string | null;
+  startsAt: string;
+  endsAt: string;
+  status: QuoteStatus;
+  /** There is a counter-offer, and these amounts are its. */
+  countered: boolean;
+  priceCents: number;
+  clientTotalCents: number;
+  /** Only for the Host. */
+  hostNetCents: number | null;
+  /** While it is open: until when it can be answered. */
+  validUntil: string | null;
+  /** Only for the Client (null for the Host). */
+  favorite: boolean | null;
+  updatedAt: string;
+}
+
+const QUOTE_LIST_LIMIT = 200;
+
+/** The viewer's negotiations on one side: open ones first, then the rest, the newest first. */
+export async function listMyQuotes(viewer: Viewer, side: Side, conn: Conn = db, now = new Date()): Promise<QuoteSummary[]> {
+  const mine = side === 'client' ? quotes.clientUserId : quotes.hostUserId;
+  const other = side === 'client' ? quotes.hostUserId : quotes.clientUserId;
+  const rows = await conn
+    .select({
+      q: quotes,
+      primaryLocale: listings.primaryLocale,
+      titleEs: listings.titleEs,
+      titleEn: listings.titleEn,
+      otherName: profiles.displayName,
+    })
+    .from(quotes)
+    .innerJoin(listings, eq(listings.id, quotes.listingId))
+    .leftJoin(profiles, and(eq(profiles.userId, other), eq(profiles.segment, side === 'client' ? 'host' : 'client')))
+    .where(and(eq(mine, viewer.id), eq(quotes.kind, 'quote'), side === 'client' ? ne(quotes.status, 'draft') : undefined))
+    .orderBy(desc(quotes.createdAt))
+    .limit(QUOTE_LIST_LIMIT);
+  if (rows.length === 0) return [];
+
+  // One counter-offer per quote at most (7a); the newest wins should that ever change.
+  const counters = await conn
+    .select()
+    .from(quotes)
+    .where(and(eq(quotes.kind, 'counter'), eq(mine, viewer.id), inArray(quotes.previousQuoteId, rows.map((r) => r.q.id))))
+    .orderBy(asc(quotes.createdAt));
+  const counterOf = new Map(counters.map((c) => [c.previousQuoteId!, c]));
+
+  const version = (v: QuoteRow) => ({ status: v.status as QuoteStatus, validUntil: v.validUntil ? new Date(v.validUntil) : null });
+  const summaries = rows.map(({ q, otherName, ...listing }): QuoteSummary => {
+    const counter = counterOf.get(q.id) ?? null;
+    const latest = counter ?? q;
+    const status = negotiationStatus(version(q), counter ? version(counter) : null, now);
+    const open = status === 'sent' || status === 'viewed' || status === 'countered';
+    return {
+      id: q.id,
+      conversationId: q.conversationId,
+      title: q.title,
+      listingId: q.listingId,
+      listingTitle: titleOf(listing),
+      otherName: publicHostName(otherName),
+      startsAt: new Date(q.startsAt).toISOString(),
+      endsAt: new Date(q.endsAt).toISOString(),
+      status,
+      countered: counter !== null,
+      priceCents: latest.priceCents,
+      clientTotalCents: latest.clientTotalCents,
+      hostNetCents: side === 'host' ? latest.hostNetCents : null,
+      validUntil: open && latest.validUntil ? new Date(latest.validUntil).toISOString() : null,
+      favorite: side === 'client' ? q.clientFavoriteAt !== null : null,
+      updatedAt: new Date(latest.closedAt ?? latest.respondedAt ?? latest.sentAt ?? latest.createdAt).toISOString(),
+    };
+  });
+  const isOpen = (s: QuoteSummary) => (s.validUntil ? 1 : 0);
+  return summaries.sort((a, b) => isOpen(b) - isOpen(a) || b.updatedAt.localeCompare(a.updatedAt));
+}
+
+/**
+ * The Client marks or unmarks a quote as favorite (alcance 114). Only on their own quotes, not on
+ * drafts or counter-offers (the star belongs to the negotiation). It changes no status and no
+ * amount; one statement, so no lock.
+ */
+export async function setQuoteFavorite(viewer: Viewer, id: string, favorite: boolean, conn: Conn = db, now = new Date()): Promise<{ ok: true } | { ok: false; error: 'notFound' }> {
+  const updated = await conn
+    .update(quotes)
+    .set({ clientFavoriteAt: favorite ? now.toISOString() : null })
+    .where(and(eq(quotes.id, id), eq(quotes.clientUserId, viewer.id), eq(quotes.kind, 'quote'), ne(quotes.status, 'draft')))
+    .returning({ id: quotes.id });
+  return updated.length > 0 ? { ok: true } : { ok: false, error: 'notFound' };
+}
+
 // ── Cards ────────────────────────────────────────────────────────────────────
 
 export interface QuoteCardLine {
@@ -732,6 +929,8 @@ export interface QuoteCard {
   canWithdraw: boolean;
   /** The viewer can answer it now: the Client a quote (accept, reject, counter), the Host a counter-offer. */
   canAnswer: boolean;
+  /** The Client's star, on a quote (not on a counter-offer); null for the Host. */
+  favorite: boolean | null;
 }
 
 /** The cards of one conversation for the viewer's side (drafts only for the Host). */
@@ -787,6 +986,7 @@ export async function listQuoteCards(viewer: Viewer, side: Side, conversationId:
       rejectNote: q.rejectNote,
       canWithdraw: side === 'host' && q.kind === 'quote' && open,
       canAnswer: open && (side === 'client' ? q.kind === 'quote' : q.kind === 'counter'),
+      favorite: side === 'client' && q.kind === 'quote' ? q.clientFavoriteAt !== null : null,
     };
   }
   return cards;

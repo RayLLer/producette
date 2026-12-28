@@ -9,7 +9,8 @@ import { createBookingRequest } from '@/lib/server/booking-requests';
 import { openConversationFromListing } from '@/lib/server/chat';
 import { MAX_PEOPLE, REQUEST_MAX_HOURS } from '@/lib/domain/booking-requests';
 
-// "Solicitar cotización" from the listing page (N6 part 1). Errors are keys of messages →
+// "Solicitar cotización" from the listing page (N6 part 1), or "Reservar ahora" with Reserva
+// Inmediata (N7 7c: the server decides; the button only previews it). Errors are keys of messages →
 // PublicListing.request.errors. Without a session it returns where to log in: the login brings
 // the person back to this listing with the same choices.
 export type RequestActionResult = { ok: false; error: string } | { ok: false; login: string };
@@ -37,7 +38,7 @@ export async function sendRequest(_prev: RequestActionResult | null, formData: F
   }
   const viewer = await requireOnboardedUser(); // 1. authentication (and onboarding done)
 
-  let id: string;
+  let destination: string;
   try {
     // 3. authorization and the rules (public listing, not the viewer's own, free hours, one open
     // request per listing) are checked inside the transaction.
@@ -49,12 +50,15 @@ export async function sendRequest(_prev: RequestActionResult | null, formData: F
       productionTypeKey: input.type,
     });
     if (!result.ok) return { ok: false, error: result.error };
-    id = result.id;
+    // Reserva Inmediata (N7 7c): booked at once; the accepted quote is a card in the chat.
+    destination = result.instantQuoteId
+      ? `/${locale}/account/messages/${result.conversationId}`
+      : `/${locale}/account/requests?sent=${result.id}`;
   } catch {
     console.error('[request] could not save the request');
     return { ok: false, error: 'generic' };
   }
-  redirect(`/${locale}/account/requests?sent=${id}`);
+  redirect(destination);
 }
 
 // "Contactar al Host" (N6 2a; decision of 2026-12-15): opens the pair's conversation, the same one

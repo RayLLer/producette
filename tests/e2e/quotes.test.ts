@@ -10,7 +10,9 @@ import { authFile, hasSeed, scrollsSideways, seedEmail } from './support';
 // (those quotes are written in the database, like the server does). This pair (cliente2 ↔ host1) is used only here, so other
 // specs never touch its conversation. The listing and the conversation are built in the
 // database; host1 is verified by hosts.setup.ts and gets an active payout account here (dev has
-// no real Stripe account for the seed users). Everything is removed at the end.
+// no real Stripe account for the seed users). Everything is removed at the end. Last (7c), cliente2
+// books the listing with Reserva Inmediata, finds it in "Mis cotizaciones" and stars it, and host1
+// sees it in their notices and in "Cotizaciones".
 test.describe.configure({ mode: 'serial' });
 
 const stamp = Date.now();
@@ -99,7 +101,8 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   if (!listingId) return;
-  const quotes = (await sql('select id from public.quotes where conversation_id = $1', [conversationId])).map((r) => r.id);
+  // By listing too: a slow booking may commit its quote after the last test gave up.
+  const quotes = (await sql('select id from public.quotes where conversation_id = $1 or listing_id = $2', [conversationId, listingId])).map((r) => r.id);
   await sql('delete from public.messages where conversation_id = $1', [conversationId]);
   await sql('delete from public.quote_lines where quote_id = any($1)', [quotes]);
   await sql('delete from public.quotes where id = any($1)', [quotes]);
@@ -111,7 +114,7 @@ test.afterAll(async () => {
   await sql('delete from public.listings where id = $1', [listingId]);
   if (createdStripeRow) await sql('delete from public.host_stripe_accounts where user_id = $1 and stripe_account_id = $2', [hostId, STRIPE_ACCOUNT]);
   const notes = (
-    await sql(`select id from public.notifications where user_id = any($1) and (kind like 'quote-%' or kind like 'counter-%') and created_at >= $2`, [[hostId, clientId], startedAt])
+    await sql(`select id from public.notifications where user_id = any($1) and (kind like 'quote-%' or kind like 'counter-%' or kind like 'booking-request-%' or kind = 'instant-booking') and created_at >= $2`, [[hostId, clientId], startedAt])
   ).map((r) => r.id);
   await sql('delete from public.email_outbox where dedupe_key = any($1)', [notes.map((n) => `notification/${n}`)]);
   await sql('delete from public.notifications where id = any($1)', [notes]);
@@ -308,6 +311,62 @@ test.describe('cotizaciones desde el chat', () => {
       await card.getByRole('button', { name: 'Rechazar' }).click();
       await expect(card.getByLabel('Motivo (opcional)')).toBeVisible();
       expect(await scrollsSideways(page)).toBe(false);
+    });
+  });
+
+  test.describe('Reserva Inmediata (7c)', () => {
+    test.use({ storageState: authFile('cliente2') });
+    test('cliente2 reserva desde la ficha, la ve Aceptada en el chat y en Mis cotizaciones, y la marca favorita', async ({ page }) => {
+      test.setTimeout(120_000); // booking, chat, panel and two filters against dev
+      await sql('update public.listings set instant_book = true where id = $1', [listingId]);
+      // Before 10 days ahead it stays a normal request.
+      await page.goto(`/es/listings/${listingId}?date=${miamiDate(5)}`);
+      await expect(page.getByRole('form', { name: 'Solicitar una cotización' })).toBeVisible();
+      await expect(page.getByText(/Reserva Inmediata desde el/)).toBeVisible();
+
+      await page.goto(`/es/listings/${listingId}?date=${miamiDate(16)}`);
+      const form = page.getByRole('form', { name: 'Reserva Inmediata' });
+      await expect(form).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      // 3 h × $150 = $450, plus 5% of Pago Protegido.
+      await expect(form.getByText('$472.50')).toBeVisible();
+      await form.getByLabel('Personas').fill('4');
+      await form.getByRole('button', { name: 'Reservar ahora' }).click();
+
+      await expect(page).toHaveURL(new RegExp(`/es/account/messages/${conversationId}$`), { timeout: 30_000 });
+      const card = page.getByRole('article', { name: LISTING });
+      await expect(card.getByText('Aceptada')).toBeVisible();
+      await expect(card.getByText('$472.50')).toBeVisible();
+
+      await page.goto('/es/account/quotes');
+      await expect(page.locator('h1')).toHaveText('Mis cotizaciones');
+      await page.getByRole('link', { name: /^Aceptadas/ }).click();
+      await expect(page).toHaveURL(/\/es\/account\/quotes\?f=accepted$/);
+      const row = page.getByRole('article', { name: LISTING });
+      await expect(row.getByText('Aceptada')).toBeVisible();
+      await expect(row.getByText('Total $472.50')).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      await row.getByRole('button', { name: 'Favorita' }).click();
+      await expect(row.getByRole('button', { name: 'Favorita' })).toHaveAttribute('aria-pressed', 'true');
+      await page.getByRole('link', { name: /^Favoritas/ }).click();
+      await expect(page).toHaveURL(/\/es\/account\/quotes\?f=favorites$/, { timeout: 30_000 });
+      await expect(page.getByRole('article', { name: LISTING })).toBeVisible();
+      await expect(page.getByRole('article')).toHaveCount(1);
+    });
+  });
+
+  test.describe('host1 y la Reserva Inmediata', () => {
+    test.use({ storageState: authFile('host1') });
+    test('ve el aviso y la fila en Cotizaciones con lo que recibe', async ({ page }) => {
+      await page.goto('/es/notifications');
+      await expect(page.getByText(new RegExp(`"${LISTING}" quedó reservada a tu precio`))).toBeVisible();
+      await page.goto('/es/host/quotes?f=accepted');
+      await expect(page.locator('h1')).toHaveText('Cotizaciones');
+      await expect(page.getByRole('link', { name: /^Favoritas/ })).toHaveCount(0);
+      const row = page.getByRole('article', { name: LISTING });
+      await expect(row.getByText('Aceptada')).toBeVisible();
+      // The rate depends on the pair (cliente2 came from host1's link): only the price is fixed here.
+      await expect(row.getByText(/^Recibes \$[\d.,]+ de \$450\.00$/)).toBeVisible();
     });
   });
 

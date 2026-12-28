@@ -1,8 +1,9 @@
 import 'server-only';
 import { and, asc, eq, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
-import { db } from '@/lib/server/db';
+import { db, type Tx } from '@/lib/server/db';
 import {
   accounts,
+  hostStripeAccounts,
   listingFeatureLinks,
   listingFeatures,
   listingPhotos,
@@ -88,13 +89,22 @@ export interface PublicListing {
   host: { profileId: string | null; name: string | null; initials: string; founderNumber: number | null };
   hasWeeklyHours: boolean;
   publishedAt: string | null;
+  /**
+   * Reserva Inmediata is offered: the Host turned it on and can be paid right now (Stripe payouts
+   * active; decision of 2026-12-21: hidden otherwise). The server checks it again on booking.
+   */
+  instantBook: boolean;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function getPublicListing(id: string, viewerLocale: Locale): Promise<PublicListing | null> {
+export async function getPublicListing(
+  id: string,
+  viewerLocale: Locale,
+  conn: typeof db | Tx = db, // tests pass an outer transaction to roll everything back
+): Promise<PublicListing | null> {
   if (!UUID.test(id)) return null;
-  const [row] = await db
+  const [row] = await conn
     .select({
       l: listings,
       typeNameEs: listingTypes.nameEs,
@@ -108,9 +118,11 @@ export async function getPublicListing(id: string, viewerLocale: Locale): Promis
       hostName: profiles.displayName,
       founderNumber: profiles.founderNumber,
       hasWeeklyHours: sql<boolean>`exists (select 1 from ${listingWeeklyHours} w where w.listing_id = "listings"."id")`,
+      hostTransfers: hostStripeAccounts.transfersStatus,
     })
     .from(listings)
     .innerJoin(accounts, eq(accounts.id, listings.hostUserId))
+    .leftJoin(hostStripeAccounts, eq(hostStripeAccounts.userId, listings.hostUserId))
     .innerJoin(listingTypes, eq(listingTypes.key, listings.typeKey))
     .leftJoin(listingZones, eq(listingZones.key, listings.zoneKey))
     .leftJoin(profiles, and(eq(profiles.userId, listings.hostUserId), eq(profiles.segment, 'host')))
@@ -119,18 +131,18 @@ export async function getPublicListing(id: string, viewerLocale: Locale): Promis
   const l = row.l;
 
   const [photos, features, zones] = await Promise.all([
-    db
+    conn
       .select({ id: listingPhotos.id, width: listingPhotos.width, height: listingPhotos.height })
       .from(listingPhotos)
       .where(and(eq(listingPhotos.listingId, id), eq(listingPhotos.approved, true)))
       .orderBy(asc(listingPhotos.position)),
-    db
+    conn
       .select({ group: listingFeatures.featureGroup, nameEs: listingFeatures.nameEs, nameEn: listingFeatures.nameEn })
       .from(listingFeatureLinks)
       .innerJoin(listingFeatures, eq(listingFeatures.key, listingFeatureLinks.featureKey))
       .where(eq(listingFeatureLinks.listingId, id))
       .orderBy(asc(listingFeatures.sortOrder)),
-    db
+    conn
       .select({ nameEs: listingZones.nameEs, nameEn: listingZones.nameEn })
       .from(listingServiceZones)
       .innerJoin(listingZones, eq(listingZones.key, listingServiceZones.zoneKey))
@@ -185,6 +197,7 @@ export async function getPublicListing(id: string, viewerLocale: Locale): Promis
       founderNumber: row.founderNumber,
     },
     hasWeeklyHours: row.hasWeeklyHours,
+    instantBook: l.instantBook && Boolean(l.hourlyPriceCents) && row.hostTransfers === 'active',
     publishedAt: l.publishedAt,
   };
 }

@@ -8,6 +8,7 @@ import { Link } from '@/i18n/navigation';
 import { alternatesForPaths } from '@/lib/seo';
 import { formatUsd } from '@/lib/format';
 import { getCurrentFeeSettings } from '@/lib/server/site';
+import { INSTANT_BOOK_MIN_DAYS } from '@/lib/domain/quotes';
 import { getPublicListing, getPublicMonth, type PublicListing } from '@/lib/server/public-listings';
 import { listProductionTypes } from '@/lib/server/booking-requests';
 import { earliestRequestStart, latestRequestDate } from '@/lib/domain/booking-requests';
@@ -72,15 +73,18 @@ export default async function PublicListingPage({ params, searchParams }: Props)
   const today = calendarDateIn(new Date());
   const date = publicDateWindow(Array.isArray(raw) ? raw[0] : raw, today);
   const now = new Date();
-  const [t, rates, month, productionTypes, format] = await Promise.all([
+  const [t, feeSettings, month, productionTypes, format] = await Promise.all([
     getTranslations('PublicListing'),
-    getCurrentFeeSettings().then(feePercents),
+    getCurrentFeeSettings(),
     listing.hasWeeklyHours ? getPublicMonth(listing, date, now) : Promise.resolve(null),
     listProductionTypes(locale as Locale),
     getFormatter(),
   ]);
+  const rates = feePercents(feeSettings);
   // Requests (N6): from 48 h ahead to the day 3 months ahead.
   const firstRequestDay = calendarDateIn(earliestRequestStart(now));
+  // Reserva Inmediata (N7 7c): from 10 days ahead; closer dates are normal requests.
+  const firstInstantDay = calendarDateIn(new Date(now.getTime() + INSTANT_BOOK_MIN_DAYS * 86_400_000));
   const lastRequestDay = latestRequestDate(today);
   const longDate = (d: string) => format.dateTime(new Date(`${d}T17:00:00Z`), { weekday: 'long', day: 'numeric', month: 'long' });
   const asInt = (v: string | undefined) => (v && /^\d{1,3}$/.test(v) ? Number(v) : undefined);
@@ -108,6 +112,7 @@ export default async function PublicListingPage({ params, searchParams }: Props)
         {listing.host.founderNumber !== null && (
           <span className="rounded-full border px-2.5 py-1 font-medium">{t('founder', { number: listing.host.founderNumber })}</span>
         )}
+        {listing.instantBook && <span className="rounded-full border px-2.5 py-1 font-medium">{t('instantBadge')}</span>}
         {listing.kind === 'location' && listing.capacity !== null && (
           <span className="text-muted-foreground">{t('capacity', { count: listing.capacity })}</span>
         )}
@@ -243,6 +248,16 @@ export default async function PublicListingPage({ params, searchParams }: Props)
                   productionTypes={productionTypes}
                   hostName={hostName}
                   now={now.toISOString()}
+                  instant={
+                    listing.instantBook && listing.hourlyPriceCents
+                      ? {
+                          hourlyPriceCents: listing.hourlyPriceCents,
+                          cleaningFeeCents: listing.cleaningFeeCents,
+                          clientBps: feeSettings.clientBps,
+                          fromDate: longDate(firstInstantDay),
+                        }
+                      : null
+                  }
                   initial={{ start: one(query.start), hours: asInt(one(query.hours)), people: asInt(one(query.people)), type: one(query.type) }}
                 />
               )}

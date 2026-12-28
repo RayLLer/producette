@@ -306,7 +306,9 @@
     "explore": "Explore",
     "myRequests": "My requests",
     "hostRequests": "Requests",
-    "messages": "Messages"
+    "messages": "Messages",
+    "myQuotes": "My quotes",
+    "hostQuotes": "Quotes"
   },
   "Footer": {
     "tagline": "Everything you need to turn your idea into reality, with verified people, a clear contract and Protected Payment. Bilingual, made for Miami.",
@@ -550,7 +552,8 @@
       "profile": "Profile",
       "verification": "Verification",
       "requests": "Requests",
-      "messages": "Messages"
+      "messages": "Messages",
+      "quotes": "Quotes"
     },
     "home": {
       "hello": "Hi, {name}",
@@ -738,6 +741,10 @@
       "counter-expired-host": {
         "title": "A counter-offer expired",
         "body": "You didn't answer the counter-offer for \"{title}\" in time. You can send a new quote from the chat."
+      },
+      "instant-booking": {
+        "title": "{client, select, none {New Instant Booking} other {Instant Booking from {client}}}",
+        "body": "\"{title}\" was booked at your price, without negotiating. The next step is the contract."
       }
     }
   },
@@ -1196,7 +1203,7 @@
       "allMiami": "I work all over Miami",
       "serviceZonesHint": "Or choose the areas you serve.",
       "instantBook": "Instant Booking",
-      "instantBookHint": "Clients book without negotiating, at your price and with your rules.",
+      "instantBookHint": "Clients book without negotiating, at your price and with your rules, from 10 days before the start. It is only offered while your payout account is enabled.",
       "hasFilmingPermits": "The location already has filming permits",
       "requiresCoi": "I require a certificate of insurance (COI) from the client",
       "save": "Save draft",
@@ -1517,7 +1524,16 @@
         "step": "Choose a time from the list.",
         "duration": "Choose from {min} to 24 hours.",
         "people": "Choose from 1 to {max} people."
-      }
+      },
+      "instantTitle": "Instant Booking",
+      "instantSubmit": "Book now",
+      "instantSending": "Booking…",
+      "instantNote": "Booked right away, at the listed price, without waiting for {host}. The next step is the contract: you sign it and pay with Protected Payment.",
+      "instantLater": "Instant Booking from {date}. For this date, {host} answers your request.",
+      "instantHours": "{count, plural, one {# hour} other {# hours}} × {price}",
+      "instantCleaning": "Cleaning",
+      "instantProtection": "Protected Payment ({percent}%)",
+      "instantTotal": "Total"
     },
     "contact": {
       "button": "Contact the Host",
@@ -1528,7 +1544,8 @@
         "invalid": "We couldn’t open the chat. Please try again.",
         "generic": "We couldn’t open the chat. Please try again."
       }
-    }
+    },
+    "instantBadge": "Instant Booking"
   },
   "Explore": {
     "meta": {
@@ -2038,6 +2055,39 @@
       "dates": "the dates or hours",
       "foundOther": "found another option",
       "other": "another reason"
+    },
+    "list": {
+      "client": {
+        "title": "My quotes",
+        "intro": "The quotes Hosts sent you, one per negotiation. To accept, make a counter-offer or reject, open the conversation."
+      },
+      "host": {
+        "title": "Quotes",
+        "intro": "The quotes you sent, one per negotiation, with what you receive. To withdraw one or answer a counter-offer, open the conversation."
+      },
+      "filterLabel": "Filter by status",
+      "filters": {
+        "all": "All",
+        "active": "Active",
+        "accepted": "Accepted",
+        "closed": "Closed",
+        "favorites": "Favorites"
+      },
+      "emptyClient": "You have no quotes yet. When a Host sends you one, it shows up here and in the conversation.",
+      "emptyHost": "You haven’t sent any quotes yet. You can send one from a request or from the chat.",
+      "emptyFilter": "No quotes match this filter.",
+      "withHost": "with {name}",
+      "forClient": "for {name}",
+      "unnamed": "unnamed account",
+      "when": "Date and hours",
+      "amount": "Amount",
+      "total": "Total {amount}",
+      "net": "You receive {amount} of {price}",
+      "countered": "counter-offered",
+      "validUntil": "Can be answered until {date}",
+      "openChat": "Open conversation",
+      "favorite": "Favorite",
+      "unfavorite": "Remove from favorites"
     }
   }
 }

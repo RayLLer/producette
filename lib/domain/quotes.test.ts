@@ -5,6 +5,11 @@ import {
   MIN_QUOTE_CENTS,
   catalogLines,
   counterError,
+  INSTANT_BOOK_MIN_DAYS,
+  QUOTE_FILTERS,
+  instantBookEligible,
+  matchesQuoteFilter,
+  negotiationStatus,
   REJECT_REASONS,
   rejectError,
   dayLine,
@@ -202,5 +207,51 @@ describe('rechazo (decisión de la 7b)', () => {
     expect(rejectError({ reason: 'budget' as never, note: '' })).toBe('reason');
     expect(rejectError({ reason: 'price', note: 'x'.repeat(501) })).toBe('note');
     expect(rejectError({ reason: null, note: ` ${'x'.repeat(500)} ` })).toBeNull();
+  });
+});
+
+describe('Reserva Inmediata (alcance línea 32; decisiones de la 7c)', () => {
+  it('desde 10 días antes del inicio; antes de eso es una solicitud normal', () => {
+    expect(INSTANT_BOOK_MIN_DAYS).toBe(10);
+    expect(instantBookEligible({ start: hours(10 * 24), now })).toBe(true);
+    expect(instantBookEligible({ start: hours(10 * 24 - 0.5), now })).toBe(false);
+    expect(instantBookEligible({ start: hours(48), now })).toBe(false);
+    expect(instantBookEligible({ start: hours(60 * 24), now })).toBe(true);
+  });
+});
+
+describe('"Mis cotizaciones": una fila por negociación (decisión de la 7c)', () => {
+  const future = hours(24);
+  const past = hours(-1);
+  it('sin contraoferta, el estado de la cotización (vencida si pasó su fecha aunque sweep no la marcó)', () => {
+    expect(negotiationStatus({ status: 'sent', validUntil: future }, null, now)).toBe('sent');
+    expect(negotiationStatus({ status: 'viewed', validUntil: past }, null, now)).toBe('expired');
+    expect(negotiationStatus({ status: 'accepted', validUntil: past }, null, now)).toBe('accepted');
+    expect(negotiationStatus({ status: 'withdrawn', validUntil: future }, null, now)).toBe('withdrawn');
+  });
+
+  it('con contraoferta manda la última versión: abierta se ve como Contraoferta', () => {
+    const quote = { status: 'countered' as const, validUntil: future };
+    expect(negotiationStatus(quote, { status: 'sent', validUntil: future }, now)).toBe('countered');
+    expect(negotiationStatus(quote, { status: 'viewed', validUntil: future }, now)).toBe('countered');
+    expect(negotiationStatus(quote, { status: 'viewed', validUntil: past }, now)).toBe('expired');
+    expect(negotiationStatus(quote, { status: 'accepted', validUntil: future }, now)).toBe('accepted');
+    expect(negotiationStatus(quote, { status: 'rejected', validUntil: future }, now)).toBe('rejected');
+  });
+
+  it('filtros: todas, activas, aceptadas, cerradas y favoritas', () => {
+    expect(QUOTE_FILTERS).toEqual(['all', 'active', 'accepted', 'closed', 'favorites']);
+    expect(matchesQuoteFilter('sent', false, 'active')).toBe(true);
+    expect(matchesQuoteFilter('viewed', false, 'active')).toBe(true);
+    expect(matchesQuoteFilter('countered', false, 'active')).toBe(true);
+    expect(matchesQuoteFilter('accepted', false, 'accepted')).toBe(true);
+    expect(matchesQuoteFilter('converted', false, 'accepted')).toBe(true);
+    for (const s of ['rejected', 'withdrawn', 'expired'] as const) {
+      expect(matchesQuoteFilter(s, false, 'closed')).toBe(true);
+      expect(matchesQuoteFilter(s, false, 'active')).toBe(false);
+    }
+    expect(matchesQuoteFilter('expired', true, 'favorites')).toBe(true);
+    expect(matchesQuoteFilter('sent', false, 'favorites')).toBe(false);
+    expect(matchesQuoteFilter('rejected', false, 'all')).toBe(true);
   });
 });

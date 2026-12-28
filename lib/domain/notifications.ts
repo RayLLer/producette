@@ -65,6 +65,8 @@ export const NOTIFICATION_KINDS = [
   'counter-expired',
   /** N7 7b: the same expiry, told to the Host (web + email; decision of 2026-12-21). */
   'counter-expired-host',
+  /** N7 7c: a Client booked with Reserva Inmediata; the quote is accepted (web + email: the contract follows). */
+  'instant-booking',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

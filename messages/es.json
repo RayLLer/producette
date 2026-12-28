@@ -306,7 +306,9 @@
     "explore": "Explorar",
     "myRequests": "Mis solicitudes",
     "hostRequests": "Solicitudes",
-    "messages": "Mensajes"
+    "messages": "Mensajes",
+    "myQuotes": "Mis cotizaciones",
+    "hostQuotes": "Cotizaciones"
   },
   "Footer": {
     "tagline": "Todo lo que necesitas para llevar tu idea a la realidad, con personas verificadas, contrato claro y Pago Protegido. Bilingüe, hecho para Miami.",
@@ -550,7 +552,8 @@
       "profile": "Perfil",
       "verification": "Verificación",
       "requests": "Solicitudes",
-      "messages": "Mensajes"
+      "messages": "Mensajes",
+      "quotes": "Cotizaciones"
     },
     "home": {
       "hello": "Hola, {name}",
@@ -738,6 +741,10 @@
       "counter-expired-host": {
         "title": "Venció una contraoferta",
         "body": "No respondiste a tiempo la contraoferta para \"{title}\". Puedes enviar una cotización nueva desde el chat."
+      },
+      "instant-booking": {
+        "title": "{client, select, none {Nueva Reserva Inmediata} other {Reserva Inmediata de {client}}}",
+        "body": "\"{title}\" quedó reservada a tu precio, sin negociar. El siguiente paso es el contrato."
       }
     }
   },
@@ -1196,7 +1203,7 @@
       "allMiami": "Trabajo en todo Miami",
       "serviceZonesHint": "O elige las zonas donde trabajas.",
       "instantBook": "Reserva Inmediata",
-      "instantBookHint": "El cliente reserva sin negociar, con tu precio y tus reglas.",
+      "instantBookHint": "El cliente reserva sin negociar, con tu precio y tus reglas, desde 10 días antes del inicio. Solo se ofrece mientras tu cuenta de cobro está habilitada.",
       "hasFilmingPermits": "La locación ya tiene permisos de rodaje",
       "requiresCoi": "Exijo certificado de seguro (COI) al cliente",
       "save": "Guardar borrador",
@@ -1517,7 +1524,16 @@
         "step": "Elige un horario de la lista.",
         "duration": "Elige de {min} a 24 horas.",
         "people": "Elige de 1 a {max} personas."
-      }
+      },
+      "instantTitle": "Reserva Inmediata",
+      "instantSubmit": "Reservar ahora",
+      "instantSending": "Reservando…",
+      "instantNote": "Se reserva al momento, al precio publicado, sin esperar a {host}. El siguiente paso es el contrato: lo firmas y pagas con Pago Protegido.",
+      "instantLater": "Reserva Inmediata desde el {date}. Para esta fecha, {host} responde tu solicitud.",
+      "instantHours": "{count, plural, one {# hora} other {# horas}} × {price}",
+      "instantCleaning": "Limpieza",
+      "instantProtection": "Pago Protegido ({percent}%)",
+      "instantTotal": "Total"
     },
     "contact": {
       "button": "Contactar al Host",
@@ -1528,7 +1544,8 @@
         "invalid": "No pudimos abrir el chat. Inténtalo de nuevo.",
         "generic": "No pudimos abrir el chat. Inténtalo de nuevo."
       }
-    }
+    },
+    "instantBadge": "Reserva Inmediata"
   },
   "Explore": {
     "meta": {
@@ -2038,6 +2055,39 @@
       "dates": "las fechas o el horario",
       "foundOther": "encontró otra opción",
       "other": "otro motivo"
+    },
+    "list": {
+      "client": {
+        "title": "Mis cotizaciones",
+        "intro": "Las cotizaciones que te enviaron los Hosts, una por negociación. Para aceptar, contraofertar o rechazar, abre la conversación."
+      },
+      "host": {
+        "title": "Cotizaciones",
+        "intro": "Las cotizaciones que enviaste, una por negociación, con lo que recibes. Para retirarlas o responder una contraoferta, abre la conversación."
+      },
+      "filterLabel": "Filtrar por estado",
+      "filters": {
+        "all": "Todas",
+        "active": "Activas",
+        "accepted": "Aceptadas",
+        "closed": "Cerradas",
+        "favorites": "Favoritas"
+      },
+      "emptyClient": "Aún no tienes cotizaciones. Cuando un Host te envíe una, aparecerá aquí y en la conversación.",
+      "emptyHost": "Aún no has enviado cotizaciones. Puedes enviar una desde una solicitud o desde el chat.",
+      "emptyFilter": "No hay cotizaciones con este filtro.",
+      "withHost": "con {name}",
+      "forClient": "para {name}",
+      "unnamed": "cuenta sin nombre",
+      "when": "Fecha y horas",
+      "amount": "Monto",
+      "total": "Total {amount}",
+      "net": "Recibes {amount} de {price}",
+      "countered": "con contraoferta",
+      "validUntil": "Se puede responder hasta el {date}",
+      "openChat": "Abrir conversación",
+      "favorite": "Favorita",
+      "unfavorite": "Quitar de favoritas"
     }
   }
 }
