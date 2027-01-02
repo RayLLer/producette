@@ -1,6 +1,6 @@
 import 'server-only';
 import { and, eq, isNull } from 'drizzle-orm';
-import { db } from '@/lib/server/db';
+import { db, type Tx } from '@/lib/server/db';
 import { accounts } from '@/lib/server/db/generated/schema';
 import { stripe } from '@/lib/server/stripe';
 import type { Viewer } from '@/lib/server/auth';
@@ -10,8 +10,8 @@ import type { Viewer } from '@/lib/server/auth';
  * Call it when the email is confirmed, after Google login and before any money action.
  * The idempotency key makes concurrent calls within 24 h return the same customer.
  */
-export async function ensureStripeCustomer(viewer: Viewer): Promise<string> {
-  const [account] = await db
+export async function ensureStripeCustomer(viewer: Viewer, conn: Tx | typeof db = db): Promise<string> {
+  const [account] = await conn
     .select({ customerId: accounts.stripeCustomerId, anonymizedAt: accounts.anonymizedAt })
     .from(accounts)
     .where(eq(accounts.id, viewer.id));
@@ -25,7 +25,7 @@ export async function ensureStripeCustomer(viewer: Viewer): Promise<string> {
     { idempotencyKey: `customer-${viewer.id}` },
   );
 
-  const [saved] = await db
+  const [saved] = await conn
     .update(accounts)
     .set({ stripeCustomerId: customer.id })
     .where(and(eq(accounts.id, viewer.id), isNull(accounts.stripeCustomerId)))
@@ -33,7 +33,7 @@ export async function ensureStripeCustomer(viewer: Viewer): Promise<string> {
   if (saved?.customerId) return saved.customerId;
 
   // Another request saved a customer first: keep the stored one.
-  const [current] = await db
+  const [current] = await conn
     .select({ customerId: accounts.stripeCustomerId })
     .from(accounts)
     .where(eq(accounts.id, viewer.id));

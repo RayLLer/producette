@@ -488,3 +488,10 @@ Estas decisiones completan o precisan el alcance. Si algún texto anterior parec
 - **Plazo de firma** (28 de diciembre): dentro de las 24 h del contrato, el Host tiene hasta 12 h para firmar y el Cliente firma y paga antes de que se cumplan las 24 h. Cada uno recibe un aviso cuando le toca.
 - **Contrato vencido** (28 de diciembre): si vence sin firmas o sin pago, el contrato y su cotización quedan Vencidos y el horario se libera. Para reservar otra vez hace falta una cotización nueva (o una Reserva Inmediata nueva). Los dos reciben un aviso.
 - **Tarjeta guardada** (28 de diciembre): al pagar, la tarjeta se guarda para cargos posteriores (N9), y el Cliente lo ve dicho al pagar. Un cargo adicional siempre exige su confirmación en la web.
+- **Medios de pago** (2 de enero de 2027): tarjetas y las billeteras Apple Pay y Google Pay, que se confirman en segundos y caben en el plazo de 24 h. Sin débito bancario (ACH).
+- **Aviso de tarjeta guardada** (2 de enero de 2027): "Firmar y pagar" muestra que Stripe guarda la tarjeta para cargos que el Cliente confirme después; pagar es aceptarlo, sin casilla. Nunca se cobra sin su confirmación.
+- **Chat libre** (2 de enero de 2027): desde el primer pago entre un Cliente y un Host, su conversación queda libre para siempre (sin límite de mensajes, sin filtro y con archivos), aunque esa reserva se cancele o se reembolse después.
+- **Dirección exacta** (2 de enero de 2027): el Cliente la ve desde el pago hasta 7 días después del fin de la reserva, o hasta que se cancele.
+- **Archivos en el chat libre** (2 de enero de 2027): fotos y PDF, hasta 5 por mensaje y 10 MB cada uno.
+- **Mis reservas** (2 de enero de 2027): el Cliente y el Host tienen una lista de sus reservas pagadas, con "Ver contrato" y "Descargar PDF". La N9 y la N10 agregan ahí sus acciones.
+- **Pago en curso al vencer** (2 de enero de 2027): al cumplirse las 24 h, sweep consulta el pago en Stripe. Si se cobró, la reserva queda pagada; si sigue en proceso, espera hasta 30 minutos más; si no, cancela el intento de pago y el contrato vence. Nadie paga un contrato vencido.

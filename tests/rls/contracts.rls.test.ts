@@ -16,6 +16,10 @@ import {
   recordInstantConsent,
   signContractAsHost,
 } from '@/lib/server/contracts';
+import { handlePaymentIntentEvent, settleDuePayments, startClientPayment } from '@/lib/server/payments';
+import { stripe } from '@/lib/server/stripe';
+import type { IncomingStripeEvent } from '@/lib/server/stripe/dispatch';
+import type Stripe from 'stripe';
 import { supabaseAdmin } from '@/lib/server/supabase-admin';
 import { deadlineScale } from '@/lib/server/deadline-scale';
 import { ListingDraftInput } from '@/lib/domain/listings';
@@ -56,6 +60,8 @@ let conversationId: string;
 let listingId: string;
 let productionTypeKey: string;
 const uploadedPdfs: string[] = [];
+/** PaymentIntents created in the Stripe sandbox: the ones still open are canceled at the end. */
+const intents: string[] = [];
 const host = () => ({ id: hostId, email: undefined });
 const client = () => ({ id: clientId, email: undefined });
 const other = () => ({ id: otherId, email: undefined });
@@ -165,6 +171,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  for (const id of intents) {
+    const pi = await stripe.paymentIntents.retrieve(id);
+    if (pi.status !== 'succeeded' && pi.status !== 'canceled') await stripe.paymentIntents.cancel(id);
+  }
   if (uploadedPdfs.length) await supabaseAdmin().storage.from('contracts').remove(uploadedPdfs);
   await owner.query(
     `delete from public.conversations c where c.id = $1
@@ -585,4 +595,223 @@ describe('lo que lee el navegador', () => {
       await clientClient.removeChannel(channel);
     }
   });
+});
+
+describe('el Cliente firma y paga (8b)', () => {
+  // Each test makes several calls to the Stripe sandbox inside its transaction.
+  const STRIPE_TIMEOUT = 120_000;
+  const CARD = 'Carla Gómez';
+  const pay = (tx: Tx, viewer: { id: string; email: undefined }, id: string, over: { name?: string; agree?: boolean } = {}, now = new Date()) =>
+    startClientPayment(viewer, id, { name: over.name ?? CARD, agree: over.agree ?? true, ip: IP, userAgent: 'vitest' }, tx, now);
+
+  /** A contract the Host already signed, with its PDF: the Client's turn. */
+  async function clientTurn(tx: Tx, over: Partial<SendQuoteInput> = {}): Promise<string> {
+    const id = await accepted(tx, over);
+    await tx.execute(sql`update public.contracts set storage_path = ${`${id}/v1.pdf`}, sha256 = ${'b'.repeat(64)}, pdf_generated_at = now() where id = ${id}`);
+    await verifiedCheck(tx);
+    const signed = await signContractAsHost(host(), id, { name: 'Ana Pérez', ip: IP, userAgent: 'vitest' }, tx);
+    if (!signed.ok) throw new Error(`signContractAsHost: ${signed.error}`);
+    return id;
+  }
+
+  /** Signed and with its PaymentIntent: returns the contract and the PaymentIntent ids. */
+  async function started(tx: Tx, over: Partial<SendQuoteInput> = {}): Promise<{ id: string; intentId: string }> {
+    const id = await clientTurn(tx, over);
+    const r = await pay(tx, client(), id);
+    if (!r.ok) throw new Error(`startClientPayment: ${r.error}`);
+    const intentId = r.clientSecret.split('_secret_')[0]!;
+    intents.push(intentId);
+    return { id, intentId };
+  }
+
+  /** The webhook, as the dispatcher hands it over (the same PaymentIntent Stripe returns). */
+  const event = (type: string, intent: Stripe.PaymentIntent): IncomingStripeEvent => ({
+    id: `evt_rls_${intent.id}`,
+    type,
+    source: 'platform',
+    stripeAccountId: null,
+    payload: { type, data: { object: intent } },
+  });
+
+  const paymentRow = async (tx: Tx, contractId: string) => (await rows(tx, sql`select * from public.payments where contract_id = ${contractId}`))[0];
+
+  it('registra su firma, el pago con los montos de la cotización y un solo PaymentIntent', async () => {
+    const result = await rolledBack(async (tx) => {
+      await ready(tx);
+      const id = await clientTurn(tx);
+      const byHost = await pay(tx, host(), id);
+      await tx.execute(sql`update public.host_stripe_accounts set transfers_status = 'pending' where user_id = ${hostId}`);
+      const hostNotReady = await pay(tx, client(), id);
+      const viewNotReady = await getContractView(client(), id, new Date(), tx);
+      await tx.execute(sql`update public.host_stripe_accounts set transfers_status = 'active' where user_id = ${hostId}`);
+      const oneWord = await pay(tx, client(), id, { name: 'Carla' });
+      const noAgree = await pay(tx, client(), id, { agree: false });
+      const notVerified = await pay(tx, client(), id);
+      const viewUnverified = await getContractView(client(), id, new Date(), tx);
+      const check = await verifiedCheck(tx, clientId);
+      const view = await getContractView(client(), id, new Date(), tx);
+      const ok = await pay(tx, client(), id);
+      if (ok.ok) intents.push(ok.clientSecret.split('_secret_')[0]!);
+      // A closed tab or a second click: the same PaymentIntent, and no second signature.
+      const again = await pay(tx, client(), id, { name: '' });
+      const c = await contractRow(tx, id);
+      const signatures = await rows(tx, sql`select party, signed_name, identity_verification_id, pdf_sha256 from public.contract_signatures where contract_id = ${id} order by party`);
+      const [q] = await rows(tx, sql`select client_total_cents, price_cents, client_fee_cents, platform_fee_cents, host_net_cents from public.quotes where id = ${c.quote_id as string}`);
+      return { id, byHost, hostNotReady, viewNotReady, oneWord, noAgree, notVerified, viewUnverified, check, view, ok, again, c, signatures, q, payment: await paymentRow(tx, id) };
+    });
+    expect(result).toMatchObject({
+      byHost: { ok: false, error: 'notFound' },
+      hostNotReady: { ok: false, error: 'hostNotReady' },
+      viewNotReady: { canPay: false, hostPayoutsReady: false },
+      oneWord: { ok: false, error: 'fullName' },
+      noAgree: { ok: false, error: 'agree' },
+      notVerified: { ok: false, error: 'notVerified' },
+      viewUnverified: { canPay: false, needsIdentity: true, clientMustSign: true },
+      view: { canPay: true, needsIdentity: false, clientMustSign: true, payment: null },
+      ok: { ok: true, clientSecret: expect.stringMatching(/^pi_.+_secret_/), amountCents: result.q!.client_total_cents },
+      c: { status: 'awaiting_payment', client_signed_at: expect.anything(), paid_at: null },
+    });
+    expect(result.again).toEqual(result.ok);
+    expect(result.signatures).toEqual([
+      { party: 'client', signed_name: CARD, identity_verification_id: result.check, pdf_sha256: 'b'.repeat(64) },
+      { party: 'host', signed_name: 'Ana Pérez', identity_verification_id: expect.any(String), pdf_sha256: 'b'.repeat(64) },
+    ]);
+    const p = result.payment!;
+    expect(p).toMatchObject({
+      quote_id: result.c.quote_id,
+      client_user_id: clientId,
+      host_user_id: hostId,
+      amount_cents: result.q!.client_total_cents,
+      price_cents: result.q!.price_cents,
+      client_fee_cents: result.q!.client_fee_cents,
+      platform_fee_cents: result.q!.platform_fee_cents,
+      host_net_cents: result.q!.host_net_cents,
+      currency: 'usd',
+      transfer_group: `contract_${result.id}`,
+      status: 'pending',
+      stripe_customer_id: expect.stringMatching(/^cus_/),
+    });
+    // What Stripe received: the amount frozen in the quote, the card only, saved for later charges.
+    const pi = await stripe.paymentIntents.retrieve(p.stripe_payment_intent_id as string);
+    expect(pi).toMatchObject({
+      amount: result.q!.client_total_cents,
+      currency: 'usd',
+      customer: p.stripe_customer_id,
+      setup_future_usage: 'on_session',
+      transfer_group: `contract_${result.id}`,
+      metadata: { contract_id: result.id, payment_id: p.id, quote_id: result.c.quote_id },
+      application_fee_amount: null,
+    });
+    // Captured when confirmed (Stripe's default, automatic_async): never capture_method manual.
+    expect(pi.capture_method).not.toBe('manual');
+    expect(pi.payment_method_types).toEqual(['card']);
+  }, STRIPE_TIMEOUT);
+
+  it('el navegador no lee la tabla de pagos', async () => {
+    for (const reader of [clientClient, hostClient, anonClient()]) {
+      const { error } = await reader.from('payments').select('id').limit(1);
+      expect(error?.code).toBe(PERMISSION_DENIED);
+    }
+  });
+
+  it('el webhook marca el pago: contrato pagado, cotización Convertida y aviso con email a los dos; repetido no cambia nada', async () => {
+    const result = await rolledBack(async (tx) => {
+      await ready(tx);
+      await verifiedCheck(tx, clientId);
+      const { id, intentId } = await started(tx);
+      const confirmed = await stripe.paymentIntents.confirm(intentId, { payment_method: 'pm_card_visa' });
+      // The browser's confirmation changes nothing: only the webhook does.
+      const before = await contractRow(tx, id);
+      await handlePaymentIntentEvent(event('payment_intent.succeeded', confirmed), tx);
+      await handlePaymentIntentEvent(event('payment_intent.succeeded', confirmed), tx);
+      // A late, out-of-order event doesn't move it back.
+      await handlePaymentIntentEvent(event('payment_intent.processing', { ...confirmed, status: 'processing' }), tx);
+      const c = await contractRow(tx, id);
+      return {
+        confirmed: confirmed.status,
+        before: before.status,
+        c,
+        quote: await quoteStatus(tx, c.quote_id as string),
+        payment: await paymentRow(tx, id),
+        paidAgain: await pay(tx, client(), id),
+        view: await getContractView(client(), id, new Date(), tx),
+        clientNotes: await noticesOf(tx, clientId, 'contract-paid'),
+        hostNotes: await noticesOf(tx, hostId, 'contract-paid-host'),
+      };
+    });
+    expect(result).toMatchObject({
+      confirmed: 'succeeded',
+      before: 'awaiting_payment',
+      c: { status: 'paid', paid_at: expect.anything() },
+      quote: 'converted',
+      payment: { status: 'succeeded', succeeded_at: expect.anything(), stripe_charge_id: expect.stringMatching(/^(ch|py)_/), stripe_payment_method_id: expect.stringMatching(/^pm_/) },
+      paidAgain: { ok: false, error: 'paid' },
+      view: { status: 'paid', canPay: false, payment: { status: 'succeeded' } },
+    });
+    const link = `/contracts/${result.c.id as string}`;
+    expect(result.clientNotes).toEqual([{ kind: 'contract-paid', link, params: { title: 'Rodaje de un comercial' }, emails: 1 }]);
+    expect(result.hostNotes).toEqual([{ kind: 'contract-paid-host', link, params: { title: 'Rodaje de un comercial' }, emails: 1 }]);
+  }, STRIPE_TIMEOUT);
+
+  it('una tarjeta rechazada deja el pago pendiente con su código, y el Cliente puede reintentar', async () => {
+    const result = await rolledBack(async (tx) => {
+      await ready(tx);
+      await verifiedCheck(tx, clientId);
+      const { id, intentId } = await started(tx);
+      const declined = await stripe.paymentIntents.confirm(intentId, { payment_method: 'pm_card_chargeDeclined' }).then(
+        () => null,
+        (err: { code?: string }) => err.code,
+      );
+      const intent = await stripe.paymentIntents.retrieve(intentId);
+      await handlePaymentIntentEvent(event('payment_intent.payment_failed', intent), tx);
+      return {
+        declined,
+        c: await contractRow(tx, id),
+        payment: await paymentRow(tx, id),
+        view: await getContractView(client(), id, new Date(), tx),
+        retry: await pay(tx, client(), id, { name: '' }),
+      };
+    });
+    expect(result).toMatchObject({
+      declined: 'card_declined',
+      c: { status: 'awaiting_payment' },
+      payment: { status: 'pending', last_error_code: 'generic_decline' },
+      view: { canPay: true, clientMustSign: false, payment: { status: 'pending', lastErrorCode: 'generic_decline' } },
+      retry: { ok: true },
+    });
+  }, STRIPE_TIMEOUT);
+
+  it('a las 24 h pregunta a Stripe: sin pagar cancela el PaymentIntent y vence; cobrado, lo marca pagado', async () => {
+    const result = await rolledBack(async (tx) => {
+      await ready(tx);
+      await verifiedCheck(tx, clientId);
+      const unpaid = await started(tx);
+      const charged = await started(tx, { start: at(6) });
+      await stripe.paymentIntents.confirm(charged.intentId, { payment_method: 'pm_card_visa' });
+      await tx.execute(sql`update public.contracts set host_sign_due_at = now() - interval '2 minutes', expires_at = now() - interval '1 minute' where id in (${unpaid.id}, ${charged.id})`);
+      // The contract expiry leaves a payment in progress to this job.
+      await expireContracts(new Date(), tx);
+      const afterExpire = (await contractRow(tx, unpaid.id)).status;
+      const settled = await settleDuePayments(new Date(), tx);
+      const u = await contractRow(tx, unpaid.id);
+      return {
+        afterExpire,
+        settled,
+        unpaid: { c: u, quote: await quoteStatus(tx, u.quote_id as string), payment: await paymentRow(tx, unpaid.id) },
+        charged: { c: await contractRow(tx, charged.id), payment: await paymentRow(tx, charged.id) },
+        block: (await rows(tx, sql`select count(*)::int as n from public.listing_calendar_blocks where id = ${u.calendar_block_id as string}`))[0]!.n,
+        intent: (await stripe.paymentIntents.retrieve(unpaid.intentId)).status,
+        notes: await noticesOf(tx, clientId, 'contract-expired'),
+      };
+    });
+    expect(result).toMatchObject({
+      afterExpire: 'awaiting_payment',
+      settled: 2,
+      unpaid: { c: { status: 'expired' }, quote: 'expired', payment: { status: 'canceled', canceled_at: expect.anything() } },
+      charged: { c: { status: 'paid' }, payment: { status: 'succeeded' } },
+      block: 0,
+      intent: 'canceled',
+    });
+    expect(result.notes).toEqual([expect.objectContaining({ params: { title: 'Rodaje de un comercial', missing: 'client' }, emails: 1 })]);
+  }, STRIPE_TIMEOUT);
 });

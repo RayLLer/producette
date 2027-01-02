@@ -1685,6 +1685,111 @@ export type Database = {
           },
         ]
       }
+      payments: {
+        Row: {
+          amount_cents: number
+          canceled_at: string | null
+          client_fee_cents: number
+          client_user_id: string
+          contract_id: string
+          created_at: string
+          currency: string
+          host_net_cents: number
+          host_user_id: string
+          id: string
+          last_error_code: string | null
+          platform_fee_cents: number
+          price_cents: number
+          quote_id: string
+          status: string
+          stripe_charge_id: string | null
+          stripe_customer_id: string | null
+          stripe_payment_intent_id: string | null
+          stripe_payment_method_id: string | null
+          succeeded_at: string | null
+          transfer_group: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          canceled_at?: string | null
+          client_fee_cents: number
+          client_user_id: string
+          contract_id: string
+          created_at?: string
+          currency?: string
+          host_net_cents: number
+          host_user_id: string
+          id?: string
+          last_error_code?: string | null
+          platform_fee_cents: number
+          price_cents: number
+          quote_id: string
+          status?: string
+          stripe_charge_id?: string | null
+          stripe_customer_id?: string | null
+          stripe_payment_intent_id?: string | null
+          stripe_payment_method_id?: string | null
+          succeeded_at?: string | null
+          transfer_group: string
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          canceled_at?: string | null
+          client_fee_cents?: number
+          client_user_id?: string
+          contract_id?: string
+          created_at?: string
+          currency?: string
+          host_net_cents?: number
+          host_user_id?: string
+          id?: string
+          last_error_code?: string | null
+          platform_fee_cents?: number
+          price_cents?: number
+          quote_id?: string
+          status?: string
+          stripe_charge_id?: string | null
+          stripe_customer_id?: string | null
+          stripe_payment_intent_id?: string | null
+          stripe_payment_method_id?: string | null
+          succeeded_at?: string | null
+          transfer_group?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_client_user_id_fkey"
+            columns: ["client_user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: true
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_host_user_id_fkey"
+            columns: ["host_user_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       production_types: {
         Row: {
           active: boolean

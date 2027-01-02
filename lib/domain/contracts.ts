@@ -7,6 +7,8 @@
  * Client. Unsigned or unpaid, it expires (deadlines in lib/domain/deadlines.ts).
  */
 
+import { paymentDueAt } from './payments';
+
 export const CONTRACT_STATUSES = ['awaiting_host', 'awaiting_client', 'awaiting_payment', 'paid', 'expired'] as const;
 export type ContractStatus = (typeof CONTRACT_STATUSES)[number];
 
@@ -37,10 +39,12 @@ export function isOpenContract(status: ContractStatus): boolean {
 
 /**
  * When an open contract expires now: while it waits for the Host, at the Host's 12 h; after that,
- * at the 24 h. Both dates are stored on the row when it is generated (contractDeadlines).
+ * at the 24 h (waiting for payment, at most 30 min later). Both dates are stored on the row when it is generated (contractDeadlines).
  */
 export function contractDueAt(c: { status: ContractStatus; hostSignDueAt: Date; expiresAt: Date }): Date | null {
   if (c.status === 'awaiting_host') return c.hostSignDueAt;
+  // A payment may be in progress at the 24 h: sweep asks Stripe first (settleAtExpiry).
+  if (c.status === 'awaiting_payment') return paymentDueAt(c.expiresAt);
   return isOpenContract(c.status) ? c.expiresAt : null;
 }
 

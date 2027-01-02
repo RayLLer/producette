@@ -761,6 +761,14 @@
       "contract-expired-host": {
         "title": "The agreement expired",
         "body": "{missing, select, host {You didn’t sign the agreement for \"{title}\" in time.} other {The Client didn’t sign and pay the agreement for \"{title}\" in time.}} The time is free again; you can send a new quote."
+      },
+      "contract-paid": {
+        "title": "Booking paid",
+        "body": "Your payment for \"{title}\" is confirmed with Protected Payment. Your booking is all set."
+      },
+      "contract-paid-host": {
+        "title": "The Client paid for the booking",
+        "body": "The Client signed and paid the contract for \"{title}\". The booking is confirmed."
       }
     }
   },
@@ -2130,10 +2138,12 @@
       "client": {
         "awaiting_host": "Waiting for the Host's signature, until {date}. We'll let you know when they sign.",
         "awaiting_client": "The Host signed. Your turn to sign and pay, before {date}.",
-        "awaiting_payment": "You signed. We're confirming your payment.",
+        "awaiting_payment": "You signed. Complete the payment before {date}.",
         "paid": "Signed by both and paid with Protected Payment.",
         "expired": "This contract expired before it was completed."
-      }
+      },
+      "signAndPay": "Sign and pay",
+      "pay": "Complete the payment"
     }
   },
   "Contracts": {
@@ -2171,7 +2181,7 @@
       "client": {
         "awaiting_host": "Waiting for the Host's signature, until {date}. We'll let you know when they sign.",
         "awaiting_client": "The Host signed. Your turn to sign and pay, before {date}.",
-        "awaiting_payment": "You signed. We're confirming your payment.",
+        "awaiting_payment": "You signed. Complete the payment before {date}.",
         "paid": "Signed by both and paid with Protected Payment.",
         "expired": "This contract expired before it was completed."
       }
@@ -2214,7 +2224,10 @@
       "expired": "The time to sign has passed.",
       "notVerified": "Verify your identity to be able to sign.",
       "invalid": "Check the details and try again.",
-      "generic": "Couldn't sign. Please try again."
+      "generic": "Couldn't sign. Please try again.",
+      "paid": "This contract is already paid.",
+      "hostNotReady": "The Host can't receive payments yet. Try again later.",
+      "payGeneric": "Couldn't process the payment. Please try again."
     },
     "template": {
       "metaTitle": "Contract template",
@@ -2223,6 +2236,26 @@
       "bookingData": "Listing, type, area, date and time, people, production type and booking description.",
       "extraClause": "If the quote has an additional clause, the contract includes it.",
       "instantNote": "With Instant Booking, the Host accepts this template when turning it on, and their signature is recorded automatically on each Instant Booking contract, with the name they typed when accepting it."
+    },
+    "pay": {
+      "title": "Sign and pay",
+      "titlePay": "Complete the payment",
+      "hint": "Read the PDF before signing. Your signature records your name, the date and time, your IP, your identity check and the document's fingerprint. Once you pay, the contract is signed by both parties.",
+      "hintPay": "You already signed. Complete the payment to confirm the booking.",
+      "name": "Your full name",
+      "nameHint": "Type it as it appears on your ID.",
+      "agree": "I read the contract and sign it electronically.",
+      "savedCard": "Stripe securely saves your card for charges you confirm later on Producette, such as extra hours. Producette never sees your card details.",
+      "protected": "Your payment is held with Protected Payment: the Host receives it after the booking, unless a dispute is open.",
+      "submit": "Sign and pay {total}",
+      "submitPay": "Pay {total}",
+      "paying": "Processing…",
+      "confirmingTitle": "Confirming your payment",
+      "confirming": "Stripe is confirming the payment. This page updates by itself as soon as it's done.",
+      "lastFailed": "Your last payment attempt didn't go through. Check the details or use another card.",
+      "hostNotReady": "The Host hasn't finished setting up how they get paid. You'll be able to pay as soon as they do; we'll let you know.",
+      "hostSetup": "The Client can't pay until you set up how you get paid. Do it before the contract expires.",
+      "hostSetupLink": "Set up payouts"
     }
   }
 }

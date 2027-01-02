@@ -10,6 +10,7 @@ import { cleanPhotoUploadsJob } from './clean-photo-uploads';
 import { rankListingsJob } from '@/lib/server/ranking';
 import { expireBookingRequestsJob } from '@/lib/server/booking-requests';
 import { contractPdfsJob, expireContractsJob } from '@/lib/server/contracts';
+import { settleDuePaymentsJob } from '@/lib/server/payments';
 import type { Job } from './types';
 
 /** Run every minute by /api/internal/sweep. Expiry jobs (requests, quotes, contracts,
@@ -19,6 +20,7 @@ export const SWEEP_JOBS: readonly Job[] = [
   expireBookingRequestsJob,
   expireQuotesJob,
   expireContractsJob,
+  settleDuePaymentsJob,
   contractPdfsJob,
   sendEmailOutboxJob,
 ];

@@ -222,6 +222,77 @@ export const usersInAuth = auth.table("users", {
 	check("users_email_change_confirm_status_check", sql`(email_change_confirm_status >= 0) AND (email_change_confirm_status <= 2)`),
 ]);
 
+export const payments = pgTable("payments", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	contractId: uuid("contract_id").notNull(),
+	quoteId: uuid("quote_id").notNull(),
+	clientUserId: uuid("client_user_id").notNull(),
+	hostUserId: uuid("host_user_id").notNull(),
+	amountCents: integer("amount_cents").notNull(),
+	priceCents: integer("price_cents").notNull(),
+	clientFeeCents: integer("client_fee_cents").notNull(),
+	platformFeeCents: integer("platform_fee_cents").notNull(),
+	hostNetCents: integer("host_net_cents").notNull(),
+	currency: text().default('usd').notNull(),
+	transferGroup: text("transfer_group").notNull(),
+	status: text().default('pending').notNull(),
+	stripeCustomerId: text("stripe_customer_id"),
+	stripePaymentIntentId: text("stripe_payment_intent_id"),
+	stripeChargeId: text("stripe_charge_id"),
+	stripePaymentMethodId: text("stripe_payment_method_id"),
+	lastErrorCode: text("last_error_code"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	succeededAt: timestamp("succeeded_at", { withTimezone: true, mode: 'string' }),
+	canceledAt: timestamp("canceled_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	index("payments_client_user_id_idx").using("btree", table.clientUserId.asc().nullsLast().op("uuid_ops")),
+	index("payments_host_user_id_idx").using("btree", table.hostUserId.asc().nullsLast().op("uuid_ops")),
+	index("payments_open_idx").using("btree", table.contractId.asc().nullsLast().op("uuid_ops")).where(sql`(status = ANY (ARRAY['pending'::text, 'requires_action'::text, 'processing'::text]))`),
+	index("payments_quote_id_idx").using("btree", table.quoteId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.clientUserId],
+			foreignColumns: [accounts.id],
+			name: "payments_client_user_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.contractId],
+			foreignColumns: [contracts.id],
+			name: "payments_contract_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.hostUserId],
+			foreignColumns: [accounts.id],
+			name: "payments_host_user_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.quoteId],
+			foreignColumns: [quotes.id],
+			name: "payments_quote_id_fkey"
+		}).onDelete("restrict"),
+	unique("payments_contract_id_key").on(table.contractId),
+	unique("payments_transfer_group_key").on(table.transferGroup),
+	unique("payments_stripe_payment_intent_id_key").on(table.stripePaymentIntentId),
+	check("payments_amount_cents_check", sql`amount_cents > 0`),
+	check("payments_check", sql`amount_cents = (price_cents + client_fee_cents)`),
+	check("payments_check1", sql`host_net_cents = (price_cents - platform_fee_cents)`),
+	check("payments_check2", sql`(status = 'succeeded'::text) = (succeeded_at IS NOT NULL)`),
+	check("payments_check3", sql`(status = 'canceled'::text) = (canceled_at IS NOT NULL)`),
+	check("payments_check4", sql`(status = 'pending'::text) OR (stripe_payment_intent_id IS NOT NULL)`),
+	check("payments_client_fee_cents_check", sql`client_fee_cents >= 0`),
+	check("payments_currency_check", sql`currency = 'usd'::text`),
+	check("payments_host_net_cents_check", sql`host_net_cents >= 0`),
+	check("payments_last_error_code_check", sql`char_length(last_error_code) <= 100`),
+	check("payments_platform_fee_cents_check", sql`platform_fee_cents >= 0`),
+	check("payments_price_cents_check", sql`price_cents > 0`),
+	check("payments_status_check", sql`status = ANY (ARRAY['pending'::text, 'requires_action'::text, 'processing'::text, 'succeeded'::text, 'canceled'::text])`),
+	check("payments_stripe_charge_id_check", sql`char_length(stripe_charge_id) <= 100`),
+	check("payments_stripe_customer_id_check", sql`char_length(stripe_customer_id) <= 100`),
+	check("payments_stripe_payment_intent_id_check", sql`char_length(stripe_payment_intent_id) <= 100`),
+	check("payments_stripe_payment_method_id_check", sql`char_length(stripe_payment_method_id) <= 100`),
+	check("payments_transfer_group_check", sql`char_length(transfer_group) <= 100`),
+]);
+
 export const accounts = pgTable("accounts", {
 	id: uuid().primaryKey().notNull(),
 	preferredLocale: text("preferred_locale").default('es').notNull(),
