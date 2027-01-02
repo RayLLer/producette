@@ -3,7 +3,7 @@
 El contrato de cada reserva (N8). Alcance: líneas 128 a 136 y 302 a 307. Decisiones del 28 de diciembre de 2026 en la sección 5 del alcance.
 
 - **Parte 8a** (esta): el contrato nace al aceptar; PDF inmutable con su hash; bloqueo de horas; firma del Host (a mano o anticipada con Reserva Inmediata); vencimiento a las 24 h.
-- **Parte 8b**: verificación del Cliente, "Firmar y pagar" con Pago Protegido y lo que se abre después del pago.
+- **Parte 8b**: verificación del Cliente, "Firmar y pagar" con Pago Protegido (8b1, `docs/pagos.md`) y lo que se abre después del pago (8b2).
 - **Parte 8c**: reservas de varios días.
 
 Dónde está cada pieza:
@@ -33,7 +33,7 @@ Al nacer, el contrato:
 3. **Fija los plazos** (`contractDeadlines`): el Host firma en 12 h (`host_sign_due_at`) y todo vence a las 24 h (`expires_at`). Los dos se acortan si el inicio de la reserva llega antes. En dev se escalan con `DEADLINE_SCALE`.
 4. **Elige el idioma**: el de las dos cuentas si coincide; si no, bilingüe, con la cláusula de que prevalece el inglés.
 
-La cotización sigue Aceptada mientras el contrato espera. Pasa a Convertida con el pago (8b) o a Vencida si el contrato vence.
+La cotización sigue Aceptada mientras el contrato espera. Pasa a Convertida con el pago (`docs/pagos.md`) o a Vencida si el contrato vence.
 
 Las cotizaciones activas de **otros** Clientes sobre esas horas no se retiran: si alguno la acepta, falla con `notFree`.
 
@@ -43,8 +43,8 @@ Las cotizaciones activas de **otros** Clientes sobre esas horas no se retiran: s
 | --- | --- | --- |
 | `awaiting_host` | Espera la firma del Host. | `host_sign_due_at` (12 h) |
 | `awaiting_client` | El Host firmó; el Cliente firma y paga. | `expires_at` (24 h) |
-| `awaiting_payment` | El Cliente firmó; el pago está en curso (8b). | `expires_at` |
-| `paid` | Firmado por los dos y pagado (8b). | — |
+| `awaiting_payment` | El Cliente firmó; el pago está en curso. | `expires_at`, y hasta 30 min más si Stripe todavía lo procesa (`docs/pagos.md`) |
+| `paid` | Firmado por los dos y pagado (lo marca el webhook). | — |
 | `expired` | Venció sin completarse. | — |
 
 Las transiciones, y quién hace cada una, están en `contractTransition`. Pasado su plazo, la página y la tarjeta lo muestran vencido aunque sweep todavía no lo haya marcado.
@@ -85,14 +85,16 @@ Es una firma electrónica simple (E-SIGN y UETA). El nombre debe tener al menos 
   En cada contrato de Reserva Inmediata, la firma se registra sola al generarse el PDF (método `instant_consent`, con el nombre, la IP y el navegador del consentimiento). Hace falta también una verificación de identidad; sin ella, o sin consentimiento para la versión vigente, el Host firma a mano en sus 12 h.
 
   Si cambia `CONTRACT_TEMPLATE_VERSION`, el formulario le pide aceptar la nueva.
-- **Cliente:** firma y paga en un solo paso (8b).
+- **Cliente:** firma y paga en un solo paso, con su nombre completo, la casilla y su identidad verificada. El formulario solo aparece si el Host ya puede recibir transferencias; si no, el Cliente ve que debe esperar y el Host, un aviso para configurar sus pagos. Detalle en `docs/pagos.md`.
 
 ## Vencimiento
 
 `expireContracts` (sweep, `expire-contracts`) toma en lotes, con `FOR UPDATE SKIP LOCKED`:
 
 - los `awaiting_host` pasados de `host_sign_due_at`;
-- los abiertos pasados de `expires_at`.
+- los `awaiting_host` y `awaiting_client` pasados de `expires_at`.
+
+Los `awaiting_payment` no: los vence `settleDuePayments` después de preguntar a Stripe (`docs/pagos.md`).
 
 Para cada uno:
 
@@ -110,6 +112,7 @@ Para reservar de nuevo hace falta otra cotización, o reservar otra vez al insta
 | Cotización o contraoferta aceptada (`quote-accepted`, `counter-accepted`) | Host / Cliente | Sí: el Host debe firmar en 12 h |
 | Reserva Inmediata (`instant-booking`) | Host | Sí: dice si su firma quedó o si debe firmar |
 | El Host firmó (`contract-signed-host`) | Cliente | Sí: su turno de firmar y pagar |
+| Reserva pagada (`contract-paid`, `contract-paid-host`) | Los dos | Sí |
 | Horario tomado (`booking-request-slot-taken`) | Clientes con solicitudes superpuestas | Sí |
 | Contrato vencido (`contract-expired`, `contract-expired-host`) | Los dos | Sí |
 

@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { Client } from 'pg';
+import Stripe from 'stripe';
 import { authFile, hasSeed, removeContracts, scrollsSideways, seedEmail } from './support';
 
 // Contracts (N8 part 8a), end to end: cliente1 accepts a quote of fundador1 in the chat and the
@@ -10,7 +11,9 @@ import { authFile, hasSeed, removeContracts, scrollsSideways, seedEmail } from '
 // fundador1) is used only here. The listing, the conversation and the quote are written in the
 // database (the quote form is tested in quotes.test.ts); fundador1 is verified by hosts.setup.ts
 // and gets an identity check (signatures need one) and an active payout account here. Everything
-// is removed at the end, PDFs included.
+// is removed at the end, PDFs included. Then cliente1, on a phone, signs and pays with Stripe's test
+// card in the Payment Element; the test plays Stripe's webhook (a signed payment_intent.succeeded
+// to /api/webhooks/stripe, as `stripe listen` would) and the page turns paid without reloading.
 test.describe.configure({ mode: 'serial' });
 
 const stamp = Date.now();
@@ -23,6 +26,8 @@ let hostId = '';
 let clientId = '';
 let conversationId = '';
 let identityId = '';
+let clientIdentityId = '';
+const WEBHOOK_EVENT = `evt_e2e_contracts_${stamp}`;
 let contractId = '';
 let createdStripeRow = false;
 const startedAt = new Date();
@@ -110,6 +115,8 @@ test.afterAll(async () => {
   await sql('delete from public.listings where id = $1', [listingId]);
   await sql('delete from public.instant_book_consents where host_user_id = $1 and accepted_at >= $2', [hostId, startedAt]);
   if (identityId) await sql('delete from public.identity_verifications where id = $1', [identityId]);
+  if (clientIdentityId) await sql('delete from public.identity_verifications where id = $1', [clientIdentityId]);
+  await sql('delete from public.stripe_events where id = $1', [WEBHOOK_EVENT]);
   if (createdStripeRow) await sql('delete from public.host_stripe_accounts where user_id = $1 and stripe_account_id = $2', [hostId, STRIPE_ACCOUNT]);
   const notes = (
     await sql(`select id from public.notifications where user_id = any($1) and (kind like 'quote-%' or kind like 'contract-%') and created_at >= $2`, [
@@ -169,13 +176,16 @@ test.describe('contrato y firma del Host', () => {
 
       // cliente1, still in the chat: their turn, without reloading.
       await expect(clientCard.getByText(/El Host firmó\. Te toca firmar y pagar antes del/)).toBeVisible({ timeout: 30_000 });
-      await clientCard.getByRole('link', { name: 'Ver contrato' }).click();
+      await clientCard.getByRole('link', { name: 'Firmar y pagar' }).click();
       await expect(client).toHaveURL(new RegExp(`/es/contracts/${contractId}$`));
       await expect(client.getByText('Espera al Cliente')).toBeVisible();
       await expect(client.getByText('Total que pagas')).toBeVisible();
       await expect(client.getByText('Recibes')).toHaveCount(0);
       await expect(client.getByText(SIGNER)).toBeVisible();
       await expect(client.getByRole('button', { name: 'Firmar y aceptar' })).toHaveCount(0);
+      // Without an identity check of their own, the Client is sent to verify it first.
+      await expect(client.getByText('Para firmar necesitas verificar tu identidad. Hazlo antes de que venza tu plazo.')).toBeVisible();
+      await expect(client.getByRole('form', { name: 'Firmar y pagar' })).toHaveCount(0);
 
       // The PDF: a short signed URL for the parties, nothing for anyone else.
       const pdf = await client.request.get(`/api/contracts/${contractId}`, { maxRedirects: 0 });
@@ -195,6 +205,72 @@ test.describe('contrato y firma del Host', () => {
       await client.context().close();
       await host.context().close();
     }
+  });
+
+  test.describe('el Cliente firma y paga, en un teléfono', () => {
+    test.use({ storageState: authFile('cliente1'), viewport: { width: 390, height: 844 } });
+    test('con la tarjeta de prueba; el webhook marca la reserva pagada y repetido no cambia nada', async ({ page, request }) => {
+      test.skip(!contractId, 'depende del contrato de la prueba anterior');
+      test.setTimeout(180_000); // Stripe.js, a real PaymentIntent in the sandbox and Realtime
+      const [check] = await sql(`insert into public.identity_verifications (user_id, status, verified_at) values ($1, 'verified', now()) returning id`, [clientId]);
+      clientIdentityId = check!.id;
+
+      await page.goto(`/es/contracts/${contractId}`);
+      const form = page.getByRole('form', { name: 'Firmar y pagar' });
+      await expect(form).toBeVisible();
+      await expect(form.getByText(/Stripe guarda tu tarjeta de forma segura/)).toBeVisible();
+      const submit = form.getByRole('button', { name: 'Firmar y pagar $630.00' });
+      await expect(submit).toBeEnabled({ timeout: 30_000 }); // once the Payment Element is ready
+      expect(await scrollsSideways(page)).toBe(false);
+
+      await submit.click();
+      await expect(form.getByRole('alert')).toHaveText('Escribe tu nombre completo.');
+      await form.getByLabel('Tu nombre completo').fill('Carla Cliente');
+      await form.getByLabel('Leí el contrato y lo firmo electrónicamente.').check();
+      const card = page.frameLocator('[data-testid="payment-element"] iframe').first();
+      await card.locator('input[name="number"]').fill('4242424242424242');
+      await card.locator('input[name="expiry"]').fill('12 / 34');
+      await card.locator('input[name="cvc"]').fill('123');
+      const zip = card.locator('input[name="postalCode"]');
+      if (await zip.isVisible()) await zip.fill('33127');
+      await submit.click();
+      await expect(page.getByText('Confirmando tu pago').first()).toBeVisible({ timeout: 60_000 });
+
+      // The browser confirmed the charge; the contract waits for the webhook.
+      const [payment] = await sql('select status, stripe_payment_intent_id from public.payments where contract_id = $1', [contractId]);
+      expect(payment!.stripe_payment_intent_id).toMatch(/^pi_/);
+      expect((await sql('select status from public.contracts where id = $1', [contractId]))[0]!.status).toBe('awaiting_payment');
+
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+      const intent = await stripe.paymentIntents.retrieve(payment!.stripe_payment_intent_id as string);
+      expect(intent.status).toBe('succeeded');
+      const body = JSON.stringify({ id: WEBHOOK_EVENT, object: 'event', type: 'payment_intent.succeeded', data: { object: intent } });
+      const send = () =>
+        request.post('/api/webhooks/stripe', {
+          data: body,
+          headers: {
+            'content-type': 'application/json',
+            'stripe-signature': stripe.webhooks.generateTestHeaderString({ payload: body, secret: process.env.STRIPE_WEBHOOK_SECRET! }),
+          },
+        });
+      expect((await send()).status()).toBe(200);
+
+      // Paid, without reloading: the contracts trigger broadcasts the change.
+      await expect(page.getByText('Firmado por ambos y pagado con Pago Protegido.')).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByText('Carla Cliente')).toBeVisible();
+      await expect(page.getByRole('form', { name: 'Firmar y pagar' })).toHaveCount(0);
+
+      // The same event again: answered, and nothing happens twice.
+      expect((await send()).status()).toBe(200);
+      const paid = await sql(
+        `select (select status from public.quotes where id = c.quote_id) as quote,
+           (select count(*)::int from public.notifications n where n.kind = 'contract-paid' and n.link = '/contracts/' || c.id) as notes
+         from public.contracts c where c.id = $1`,
+        [contractId],
+      );
+      expect(paid).toEqual([{ quote: 'converted', notes: 1 }]);
+      expect(await scrollsSideways(page)).toBe(false);
+    });
   });
 
   test.describe('en un teléfono', () => {

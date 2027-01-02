@@ -10,8 +10,12 @@ import { getContractView } from '@/lib/server/contracts';
 import type { ContractStatus } from '@/lib/domain/contracts';
 import { ContractLive } from '@/components/contracts/contract-live';
 import { SignContractForm } from '@/components/contracts/sign-form';
+import { PayContractForm } from '@/components/contracts/pay-form';
 
-type Props = { params: Promise<{ locale: string; id: string }> };
+type Props = {
+  params: Promise<{ locale: string; id: string }>;
+  searchParams: Promise<{ redirect_status?: string }>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
@@ -30,9 +34,10 @@ const BADGE: Record<ContractStatus, string> = {
 // A contract for its two parties (N8 8a; alcance 130-135). Common page: it does not change the
 // active mode. It shows the booking, the amounts each side sees (the Client never the Host's
 // commission), the PDF with its SHA-256, the signatures and, on the Host's turn, "Firmar y
-// aceptar". The Client's "Firmar y pagar" arrives with the payment (8b).
-export default async function ContractPage({ params }: Props) {
-  const { locale, id } = await params;
+// aceptar"; on the Client's, "Firmar y pagar" with the Payment Element (8b). The contract turns
+// paid only when the webhook says so; ContractLive refreshes the page when it does.
+export default async function ContractPage({ params, searchParams }: Props) {
+  const [{ locale, id }, { redirect_status: redirectStatus }] = await Promise.all([params, searchParams]);
   setRequestLocale(locale);
   const parsed = z.uuid().safeParse(id);
   if (!parsed.success) notFound();
@@ -47,6 +52,13 @@ export default async function ContractPage({ params }: Props) {
   const deadline = c.status === 'awaiting_host' ? c.hostSignDueAt : c.expiresAt;
   const chat = c.side === 'client' ? `/account/messages/${c.conversationId}` : `/host/messages/${c.conversationId}`;
   const signatureOf = (party: 'client' | 'host') => c.signatures.find((s) => s.party === party);
+  const open = c.status === 'awaiting_host' || c.status === 'awaiting_client' || c.status === 'awaiting_payment';
+  // Paid in Stripe, waiting for the webhook: processing in the row, or back from a redirect.
+  const confirming =
+    c.side === 'client' &&
+    c.status === 'awaiting_payment' &&
+    (c.payment?.status === 'processing' || c.payment?.status === 'succeeded' || redirectStatus === 'succeeded');
+  const lastFailed = c.side === 'client' && !confirming && c.payment?.lastErrorCode != null && c.payment.status !== 'canceled';
 
   return (
     <main className="mx-auto grid max-w-4xl gap-6 px-4 py-8 tablet:px-6 desktop:py-12">
@@ -189,6 +201,34 @@ export default async function ContractPage({ params }: Props) {
           </section>
 
           {c.canSign && <SignContractForm contractId={c.id} />}
+          {confirming && (
+            <section role="status" className="grid gap-2 rounded-lg border bg-card p-5 text-sm">
+              <h2 className="font-semibold">{t('pay.confirmingTitle')}</h2>
+              <p className="text-muted-foreground">{t('pay.confirming')}</p>
+            </section>
+          )}
+          {lastFailed && (
+            <p role="alert" className="rounded-lg border border-destructive/40 bg-card p-4 text-sm">
+              {t('pay.lastFailed')}
+            </p>
+          )}
+          {c.canPay && !confirming && (
+            <PayContractForm contractId={c.id} amountCents={c.clientTotalCents} totalLabel={money(c.clientTotalCents)} mustSign={c.clientMustSign} />
+          )}
+          {open && !c.hostPayoutsReady && c.side === 'client' && (
+            <p className="rounded-lg border bg-card p-4 text-sm">{t('pay.hostNotReady')}</p>
+          )}
+          {open && !c.hostPayoutsReady && c.side === 'host' && (
+            <section className="grid gap-3 rounded-lg border bg-card p-5 text-sm">
+              <p>{t('pay.hostSetup')}</p>
+              <Link
+                href="/host"
+                className="inline-flex min-h-11 items-center justify-self-start rounded-md border px-4 font-medium hover:bg-secondary/40"
+              >
+                {t('pay.hostSetupLink')}
+              </Link>
+            </section>
+          )}
           {c.needsIdentity && (
             <section className="grid gap-3 rounded-lg border bg-card p-5 text-sm">
               <p>{t('needsIdentity')}</p>

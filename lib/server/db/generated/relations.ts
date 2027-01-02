@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { accounts, instantBookConsents, listingCalendarBlocks, contracts, conversations, listings, quotes, contractSignatures, identityVerifications, usersInAuth, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, notifications, listingTypes, listingZones, listingRevisions, listingPhotos, listingLocations, listingWeeklyHours, listingReports, listingRankings, bookingRequests, productionTypes, messages, messageBlocks, messagePhotos, quoteLines, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
+import { accounts, instantBookConsents, listingCalendarBlocks, contracts, conversations, listings, quotes, contractSignatures, identityVerifications, payments, usersInAuth, feeSettings, panelUsers, auditLog, hostStripeAccounts, profiles, emailOutbox, legalAcceptances, notifications, listingTypes, listingZones, listingRevisions, listingPhotos, listingLocations, listingWeeklyHours, listingReports, listingRankings, bookingRequests, productionTypes, messages, messageBlocks, messagePhotos, quoteLines, listingServiceZones, listingFeatures, listingFeatureLinks } from "./schema";
 
 export const instantBookConsentsRelations = relations(instantBookConsents, ({one, many}) => ({
 	account: one(accounts, {
@@ -19,6 +19,12 @@ export const accountsRelations = relations(accounts, ({one, many}) => ({
 		relationName: "contracts_hostUserId_accounts_id"
 	}),
 	contractSignatures: many(contractSignatures),
+	payments_clientUserId: many(payments, {
+		relationName: "payments_clientUserId_accounts_id"
+	}),
+	payments_hostUserId: many(payments, {
+		relationName: "payments_hostUserId_accounts_id"
+	}),
 	usersInAuth: one(usersInAuth, {
 		fields: [accounts.id],
 		references: [usersInAuth.id]
@@ -107,6 +113,7 @@ export const contractsRelations = relations(contracts, ({one, many}) => ({
 		references: [quotes.id]
 	}),
 	contractSignatures: many(contractSignatures),
+	payments: many(payments),
 }));
 
 export const listingCalendarBlocksRelations = relations(listingCalendarBlocks, ({one, many}) => ({
@@ -165,6 +172,7 @@ export const listingsRelations = relations(listings, ({one, many}) => ({
 
 export const quotesRelations = relations(quotes, ({one, many}) => ({
 	contracts: many(contracts),
+	payments: many(payments),
 	messages: many(messages),
 	account_clientUserId: one(accounts, {
 		fields: [quotes.clientUserId],
@@ -227,6 +235,27 @@ export const identityVerificationsRelations = relations(identityVerifications, (
 	account: one(accounts, {
 		fields: [identityVerifications.userId],
 		references: [accounts.id]
+	}),
+}));
+
+export const paymentsRelations = relations(payments, ({one}) => ({
+	account_clientUserId: one(accounts, {
+		fields: [payments.clientUserId],
+		references: [accounts.id],
+		relationName: "payments_clientUserId_accounts_id"
+	}),
+	contract: one(contracts, {
+		fields: [payments.contractId],
+		references: [contracts.id]
+	}),
+	account_hostUserId: one(accounts, {
+		fields: [payments.hostUserId],
+		references: [accounts.id],
+		relationName: "payments_hostUserId_accounts_id"
+	}),
+	quote: one(quotes, {
+		fields: [payments.quoteId],
+		references: [quotes.id]
 	}),
 }));
 

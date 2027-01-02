@@ -21,7 +21,7 @@ Consecuencia práctica: si cambia un plazo o el calendario de feriados, el cambi
 | Validez de una cotización enviada | La elige el Host, de 1 a 7 días (7 por defecto), y nunca después de 24 h antes del inicio de la reserva (`docs/cotizaciones.md`) | Los días sí; el corte de 24 h antes del inicio no |
 | Contraoferta sin respuesta | 24 h, y nunca después de 24 h antes del inicio | Las 24 h sí; el corte no |
 | Firma del Host en un contrato | 12 h desde que nace, y nunca después del inicio (`docs/contratos.md`) | Las 12 h sí; el corte no |
-| Contrato sin firmar o sin pagar | 24 h desde que nace, y nunca después del inicio | Las 24 h sí; el corte no |
+| Contrato sin firmar o sin pagar | 24 h desde que nace, y nunca después del inicio. Con un pago en curso en Stripe, hasta 30 min más (`docs/pagos.md`) | Las 24 h sí; el corte y los 30 min no |
 | Ventana de liberación desde "Trabajo completado" | 48 h | Sí |
 | Respuesta a "No se presentó" | 48 h | Sí |
 | Ventana de reviews | 7 días | Sí |

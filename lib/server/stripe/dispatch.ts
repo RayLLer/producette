@@ -5,6 +5,7 @@ import { stripeEvents } from '@/lib/server/db/generated/schema';
 import { stripeErrorCode } from '@/lib/server/stripe';
 import { syncHostStripeAccount } from './handlers/v2-account';
 import { handleIdentityEvent } from '@/lib/server/identity';
+import { handlePaymentIntentEvent, PAYMENT_INTENT_EVENTS } from '@/lib/server/payments';
 
 export type StripeEventSource = 'platform' | 'connect' | 'v2';
 
@@ -22,7 +23,7 @@ export type { Tx };
 export type StripeEventHandler = (event: IncomingStripeEvent, tx: Tx) => Promise<void>;
 export type DispatchResult = 'processed' | 'ignored' | 'duplicate' | 'failed';
 
-// One file per handler under ./handlers. Payments, Identity, transfers and disputes come later.
+// One file per handler under ./handlers (or the module of its topic). Transfers and disputes come later.
 export const STRIPE_EVENT_HANDLERS: Readonly<Record<string, StripeEventHandler>> = {
   'v2.core.account[requirements].updated': syncHostStripeAccount,
   'v2.core.account[configuration.recipient].capability_status_updated': syncHostStripeAccount,
@@ -31,6 +32,8 @@ export const STRIPE_EVENT_HANDLERS: Readonly<Record<string, StripeEventHandler>>
   'identity.verification_session.requires_input': handleIdentityEvent,
   'identity.verification_session.verified': handleIdentityEvent,
   'identity.verification_session.canceled': handleIdentityEvent,
+  // Pago Protegido of a contract (N8 8b, lib/server/payments.ts).
+  ...Object.fromEntries(PAYMENT_INTENT_EVENTS.map((type) => [type, handlePaymentIntentEvent])),
 };
 
 /**

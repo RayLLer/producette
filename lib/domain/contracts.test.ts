@@ -80,7 +80,8 @@ describe('plazos del contrato', () => {
     const d = contractDeadlines(t0, start, 1);
     expect(contractDueAt({ status: 'awaiting_host', ...d })).toEqual(d.hostSignDueAt);
     expect(contractDueAt({ status: 'awaiting_client', ...d })).toEqual(d.expiresAt);
-    expect(contractDueAt({ status: 'awaiting_payment', ...d })).toEqual(d.expiresAt);
+    // A payment may be in progress at the 24 h: sweep asks Stripe and waits up to 30 min more.
+    expect(contractDueAt({ status: 'awaiting_payment', ...d })).toEqual(new Date(d.expiresAt.getTime() + 30 * 60_000));
     expect(contractDueAt({ status: 'paid', ...d })).toBeNull();
     expect(contractDueAt({ status: 'expired', ...d })).toBeNull();
   });

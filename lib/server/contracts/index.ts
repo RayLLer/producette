@@ -7,11 +7,13 @@ import {
   bookingRequests,
   contracts,
   contractSignatures,
+  hostStripeAccounts,
   identityVerifications,
   instantBookConsents,
   listingCalendarBlocks,
   listings,
   listingZones,
+  payments,
   productionTypes,
   profiles,
   quoteLines,
@@ -48,7 +50,7 @@ import { publicHostName } from '@/lib/domain/account-display';
 type Conn = Tx | typeof db;
 type Side = 'client' | 'host';
 type QuoteRow = typeof quotes.$inferSelect;
-type ContractRow = typeof contracts.$inferSelect;
+export type ContractRow = typeof contracts.$inferSelect;
 
 const BUCKET = 'contracts';
 /** Signed URLs of a contract PDF last 2 minutes (CLAUDE.md: short signed URLs). */
@@ -227,7 +229,7 @@ async function contractData(conn: Conn, c: ContractRow): Promise<ContractData> {
 }
 
 /** The newest verified identity check of a person, the "ID verificado con KYC" of a signature. */
-async function verifiedIdentity(conn: Conn, userId: string): Promise<string | null> {
+export async function verifiedIdentity(conn: Conn, userId: string): Promise<string | null> {
   const [row] = await conn
     .select({ id: identityVerifications.id })
     .from(identityVerifications)
@@ -381,16 +383,17 @@ export async function signContractAsHost(
 
 /**
  * Open contracts past their deadline expire (decisions of 2026-12-28): the Host's 12 h while it
- * waits for them, otherwise the 24 h. The hours are freed, the accepted quote ends as Vencida and
- * both get a notice with email. One bounded batch with FOR UPDATE SKIP LOCKED; the update repeats
- * the condition, so one signed meanwhile stays as it is.
+ * waits for them, the 24 h while it waits for the Client's signature. One waiting for payment is
+ * settled by lib/server/payments.ts (settleDuePayments), which asks Stripe first. One bounded
+ * batch with FOR UPDATE SKIP LOCKED; the update repeats the condition, so one signed meanwhile
+ * stays as it is.
  */
 export async function expireContracts(now = new Date(), conn: Conn = db): Promise<number> {
   return conn.transaction(async (tx) => {
     const at = now.toISOString();
     const dueCondition = or(
       and(eq(contracts.status, 'awaiting_host'), lte(contracts.hostSignDueAt, at)),
-      and(inArray(contracts.status, ['awaiting_host', 'awaiting_client', 'awaiting_payment']), lte(contracts.expiresAt, at)),
+      and(inArray(contracts.status, ['awaiting_host', 'awaiting_client']), lte(contracts.expiresAt, at)),
     );
     const due = await tx
       .select()
@@ -402,28 +405,38 @@ export async function expireContracts(now = new Date(), conn: Conn = db): Promis
 
     let expired = 0;
     for (const c of due) {
-      const [updated] = await tx
-        .update(contracts)
-        .set({ status: 'expired', expiredAt: at })
-        .where(and(eq(contracts.id, c.id), dueCondition))
-        .returning({ id: contracts.id });
-      if (!updated) continue;
-      expired++;
-      // Free the hours: the block goes, and the contract keeps its range for the record.
-      if (c.calendarBlockId) await tx.delete(listingCalendarBlocks).where(eq(listingCalendarBlocks.id, c.calendarBlockId));
-      const [q] = await tx
-        .update(quotes)
-        .set({ status: 'expired', closedAt: at })
-        .where(and(eq(quotes.id, c.quoteId), eq(quotes.status, 'accepted')))
-        .returning({ title: quotes.title });
-      const title = q?.title ?? (await tx.select({ title: quotes.title }).from(quotes).where(eq(quotes.id, c.quoteId)))[0]?.title ?? '';
-      // Who didn't do their part: the Host (signature) or the Client (signature and payment).
-      const missing = c.status === 'awaiting_host' ? 'host' : 'client';
-      await notify(tx, { userId: c.clientUserId, kind: 'contract-expired', params: { title, missing }, link: conversationPath('client', c.conversationId), email: true });
-      await notify(tx, { userId: c.hostUserId, kind: 'contract-expired-host', params: { title, missing }, link: conversationPath('host', c.conversationId), email: true });
+      if (await expireContract(tx, c, now, dueCondition)) expired++;
     }
     return expired;
   });
+}
+
+/**
+ * Expires one open contract, locked by the caller: frees the hours (the block goes; the contract
+ * keeps its range for the record), the accepted quote ends as Vencida and both get a notice with
+ * email saying who didn't do their part. `condition` is repeated in the update, so a contract
+ * that changed meanwhile stays as it is. Returns whether it expired.
+ */
+export async function expireContract(tx: Tx, c: ContractRow, now: Date, condition?: ReturnType<typeof or>): Promise<boolean> {
+  const at = now.toISOString();
+  const [updated] = await tx
+    .update(contracts)
+    .set({ status: 'expired', expiredAt: at })
+    .where(and(eq(contracts.id, c.id), inArray(contracts.status, ['awaiting_host', 'awaiting_client', 'awaiting_payment']), condition))
+    .returning({ id: contracts.id });
+  if (!updated) return false;
+  if (c.calendarBlockId) await tx.delete(listingCalendarBlocks).where(eq(listingCalendarBlocks.id, c.calendarBlockId));
+  const [q] = await tx
+    .update(quotes)
+    .set({ status: 'expired', closedAt: at })
+    .where(and(eq(quotes.id, c.quoteId), eq(quotes.status, 'accepted')))
+    .returning({ title: quotes.title });
+  const title = q?.title ?? (await tx.select({ title: quotes.title }).from(quotes).where(eq(quotes.id, c.quoteId)))[0]?.title ?? '';
+  // Who didn't do their part: the Host (signature) or the Client (signature and payment).
+  const missing = c.status === 'awaiting_host' ? 'host' : 'client';
+  await notify(tx, { userId: c.clientUserId, kind: 'contract-expired', params: { title, missing }, link: conversationPath('client', c.conversationId), email: true });
+  await notify(tx, { userId: c.hostUserId, kind: 'contract-expired-host', params: { title, missing }, link: conversationPath('host', c.conversationId), email: true });
+  return true;
 }
 
 export const expireContractsJob: Job = { name: 'expire-contracts', run: () => expireContracts() };
@@ -485,8 +498,16 @@ export interface ContractView {
   signatures: { party: Side; name: string; signedAt: string; instant: boolean }[];
   /** The Host can sign it now. */
   canSign: boolean;
-  /** The Host could sign but has no verified identity check yet (alcance 133: ID verified with KYC). */
+  /** It's the viewer's turn but they have no verified identity check yet (alcance 133: ID verified with KYC). */
   needsIdentity: boolean;
+  /** The Client can sign and pay (or pay, if they already signed) now (8b). */
+  canPay: boolean;
+  /** The Client still has to sign: "Firmar y pagar" asks for their name. */
+  clientMustSign: boolean;
+  /** The Host can receive the transfer; without it the Client can't pay (alcance, 13 de diciembre). */
+  hostPayoutsReady: boolean;
+  /** The Client's payment, as the webhook left it (null for the Host, or before signing). */
+  payment: { status: 'pending' | 'requires_action' | 'processing' | 'succeeded' | 'canceled'; lastErrorCode: string | null } | null;
 }
 
 export async function getContractView(viewer: Viewer, id: string, now = new Date(), conn: Conn = db): Promise<ContractView | null> {
@@ -513,7 +534,15 @@ export async function getContractView(viewer: Viewer, id: string, now = new Date
   const status = shownStatus(c, now);
   const { q } = row;
   const hostTurn = side === 'host' && status === 'awaiting_host' && Boolean(c.sha256);
-  const verified = hostTurn ? Boolean(await verifiedIdentity(conn, viewer.id)) : false;
+  // The Client starts paying only before the 24 h; a payment already in progress carries on.
+  const clientTurn =
+    side === 'client' && (status === 'awaiting_client' || status === 'awaiting_payment') && new Date(c.expiresAt).getTime() > now.getTime();
+  const verified = hostTurn || clientTurn ? Boolean(await verifiedIdentity(conn, viewer.id)) : false;
+  const [payout] = await conn.select({ transfers: hostStripeAccounts.transfersStatus }).from(hostStripeAccounts).where(eq(hostStripeAccounts.userId, c.hostUserId));
+  const hostPayoutsReady = payout?.transfers === 'active';
+  const [payment] =
+    side === 'client' ? await conn.select({ status: payments.status, lastErrorCode: payments.lastErrorCode }).from(payments).where(eq(payments.contractId, c.id)) : [];
+  const paying = payment?.status === 'processing' || payment?.status === 'succeeded';
   return {
     id: c.id,
     side,
@@ -536,7 +565,11 @@ export async function getContractView(viewer: Viewer, id: string, now = new Date
     host: side === 'host' ? { platformFeeCents: q.platformFeeCents, hostNetCents: q.hostNetCents, platformBps: q.appliedPlatformBps } : null,
     signatures: signatures.map((s) => ({ party: s.party as Side, name: s.name, signedAt: new Date(s.signedAt).toISOString(), instant: s.method === 'instant_consent' })),
     canSign: hostTurn && verified,
-    needsIdentity: hostTurn && !verified,
+    needsIdentity: (hostTurn || clientTurn) && !verified,
+    canPay: clientTurn && verified && hostPayoutsReady && !paying && Boolean(c.sha256),
+    clientMustSign: status === 'awaiting_client',
+    hostPayoutsReady,
+    payment: payment ? { status: payment.status as NonNullable<ContractView['payment']>['status'], lastErrorCode: payment.lastErrorCode } : null,
   };
 }
 

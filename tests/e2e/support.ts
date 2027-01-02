@@ -61,6 +61,7 @@ export async function removeContracts(sql: (text: string, values?: unknown[]) =>
   const { createClient } = await import('@supabase/supabase-js');
   const bucket = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } }).storage.from('contracts');
   await sql('delete from public.contract_signatures where contract_id = any($1)', [ids]);
+  await sql('delete from public.payments where contract_id = any($1)', [ids]);
   await sql('delete from public.contracts where id = any($1)', [ids]);
   await bucket.remove(ids.map((id) => `${id}/v1.pdf`));
 }

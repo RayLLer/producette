@@ -55,7 +55,7 @@ export default async function NewQuotePage({ params, searchParams }: Props) {
           <p className="font-semibold">{t(`readiness.${context.readiness}.title`)}</p>
           <p>{t(`readiness.${context.readiness}.body`)}</p>
           <Link
-            href={context.readiness === 'notVerified' ? '/account/verification' : '/host/payouts'}
+            href={context.readiness === 'notVerified' ? '/account/verification' : '/host'}
             className="inline-flex min-h-11 w-fit items-center rounded-md border bg-card px-4 font-medium hover:bg-secondary/40"
           >
             {t(`readiness.${context.readiness}.action`)}

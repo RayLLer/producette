@@ -200,6 +200,7 @@ export function QuoteCardView({ card, side }: { card: QuoteCard; side: 'client' 
         {/* Its contract (N8): where it stands and the way to it. */}
         {card.contract && (
           <div className="grid gap-2 rounded-md bg-muted p-3">
+            {/* black, not coral: a thread may show several cards at once */}
             <p className="font-medium">{t('contract.title')}</p>
             <p>
               {t(`contract.${side}.${card.contract.status}`, {
@@ -211,10 +212,19 @@ export function QuoteCardView({ card, side }: { card: QuoteCard; side: 'client' 
                 href={`/contracts/${card.contract.id}`}
                 className={cn(
                   'inline-flex items-center justify-self-start',
-                  side === 'host' && card.contract.status === 'awaiting_host' ? strong : button,
+                  (side === 'host' && card.contract.status === 'awaiting_host') ||
+                    (side === 'client' && (card.contract.status === 'awaiting_client' || card.contract.status === 'awaiting_payment'))
+                    ? strong
+                    : button,
                 )}
               >
-                {side === 'host' && card.contract.status === 'awaiting_host' ? t('contract.sign') : t('contract.open')}
+                {side === 'host' && card.contract.status === 'awaiting_host'
+                  ? t('contract.sign')
+                  : side === 'client' && card.contract.status === 'awaiting_client'
+                    ? t('contract.signAndPay')
+                    : side === 'client' && card.contract.status === 'awaiting_payment'
+                      ? t('contract.pay')
+                      : t('contract.open')}
               </Link>
             ) : (
               card.contract.status !== 'expired' && <p className="text-xs text-muted-foreground">{t('contract.preparing')}</p>

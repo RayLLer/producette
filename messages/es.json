@@ -761,6 +761,14 @@
       "contract-expired-host": {
         "title": "El contrato venció",
         "body": "{missing, select, host {No firmaste a tiempo el contrato de \"{title}\".} other {El Cliente no firmó ni pagó a tiempo el contrato de \"{title}\".}} El horario quedó libre; puedes enviar una cotización nueva."
+      },
+      "contract-paid": {
+        "title": "Reserva pagada",
+        "body": "Tu pago de \"{title}\" quedó confirmado con Pago Protegido. La reserva está lista."
+      },
+      "contract-paid-host": {
+        "title": "El Cliente pagó la reserva",
+        "body": "El Cliente firmó y pagó el contrato de \"{title}\". La reserva está confirmada."
       }
     }
   },
@@ -2130,10 +2138,12 @@
       "client": {
         "awaiting_host": "Esperando la firma del Host, hasta el {date}. Te avisaremos cuando firme.",
         "awaiting_client": "El Host firmó. Te toca firmar y pagar antes del {date}.",
-        "awaiting_payment": "Firmaste. Estamos confirmando tu pago.",
+        "awaiting_payment": "Firmaste. Completa el pago antes del {date}.",
         "paid": "Firmado por ambos y pagado con Pago Protegido.",
         "expired": "Este contrato venció sin completarse."
-      }
+      },
+      "signAndPay": "Firmar y pagar",
+      "pay": "Completar el pago"
     }
   },
   "Contracts": {
@@ -2171,7 +2181,7 @@
       "client": {
         "awaiting_host": "Esperando la firma del Host, hasta el {date}. Te avisaremos cuando firme.",
         "awaiting_client": "El Host firmó. Te toca firmar y pagar antes del {date}.",
-        "awaiting_payment": "Firmaste. Estamos confirmando tu pago.",
+        "awaiting_payment": "Firmaste. Completa el pago antes del {date}.",
         "paid": "Firmado por ambos y pagado con Pago Protegido.",
         "expired": "Este contrato venció sin completarse."
       }
@@ -2214,7 +2224,10 @@
       "expired": "El plazo para firmar venció.",
       "notVerified": "Verifica tu identidad para poder firmar.",
       "invalid": "Revisa los datos e inténtalo de nuevo.",
-      "generic": "No se pudo firmar. Inténtalo de nuevo."
+      "generic": "No se pudo firmar. Inténtalo de nuevo.",
+      "paid": "Este contrato ya está pagado.",
+      "hostNotReady": "El Host todavía no puede recibir pagos. Inténtalo más tarde.",
+      "payGeneric": "No se pudo procesar el pago. Inténtalo de nuevo."
     },
     "template": {
       "metaTitle": "Plantilla del contrato",
@@ -2223,6 +2236,26 @@
       "bookingData": "Publicación, tipo, zona, fecha y horario, personas, tipo de producción y descripción de la reserva.",
       "extraClause": "Si la cotización tiene una cláusula adicional, el contrato la incluye.",
       "instantNote": "Con Reserva Inmediata, el Host acepta esta plantilla al activarla y su firma se registra sola en cada contrato de Reserva Inmediata, con el nombre que escribió al aceptarla."
+    },
+    "pay": {
+      "title": "Firmar y pagar",
+      "titlePay": "Completar el pago",
+      "hint": "Lee el PDF antes de firmar. Tu firma registra tu nombre, la fecha y hora, tu IP, tu verificación de identidad y la huella del documento. Al pagar, el contrato queda firmado por los dos.",
+      "hintPay": "Ya firmaste. Completa el pago para confirmar la reserva.",
+      "name": "Tu nombre completo",
+      "nameHint": "Escríbelo como aparece en tu identificación.",
+      "agree": "Leí el contrato y lo firmo electrónicamente.",
+      "savedCard": "Stripe guarda tu tarjeta de forma segura para cobros que tú confirmes más adelante en Producette, como horas extra. Producette nunca ve los datos de tu tarjeta.",
+      "protected": "Tu pago queda en Pago Protegido: el Host lo recibe después de la reserva, si no hay una disputa abierta.",
+      "submit": "Firmar y pagar {total}",
+      "submitPay": "Pagar {total}",
+      "paying": "Procesando…",
+      "confirmingTitle": "Confirmando tu pago",
+      "confirming": "Stripe está confirmando el pago. Esta página se actualiza sola en cuanto termine.",
+      "lastFailed": "Tu último intento de pago no se completó. Revisa los datos o usa otra tarjeta.",
+      "hostNotReady": "El Host todavía no termina de configurar cómo recibe sus pagos. Podrás pagar en cuanto lo haga; te avisaremos.",
+      "hostSetup": "El Cliente no puede pagar hasta que configures cómo recibes tus pagos. Hazlo antes de que venza el contrato.",
+      "hostSetupLink": "Configurar pagos"
     }
   }
 }

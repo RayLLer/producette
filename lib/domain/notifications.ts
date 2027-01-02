@@ -75,6 +75,10 @@ export const NOTIFICATION_KINDS = [
   'contract-expired',
   /** N8 8a: the same expiry, told to the Host (web + email). */
   'contract-expired-host',
+  /** N8 8b: the payment went through; the booking is confirmed (web + email to the Client). */
+  'contract-paid',
+  /** N8 8b: the same, told to the Host (web + email). */
+  'contract-paid-host',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
